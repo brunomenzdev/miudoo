@@ -18,13 +18,17 @@ Use Portuguese for product discussion and user-facing copy (pt-BR initially); us
 
 ## Working method
 
+Start with [project context](docs/project-context.md). Use the [lifecycle](methodology/lifecycle.md) to locate the first unmet prerequisite and select one [workflow](workflows/README.md). Apply the current [profile](methodology/profiles.md) and consult only relevant guides and templates. Reuse accepted decisions. Framework examples and next steps grant no authority to expand scope.
+
+Follow [documentation governance](methodology/documentation-governance.md) when evidence, assumptions or decisions conflict. Pause only affected work. Keep the context's resume point, blockers and evidence links current when they change. Review actual renders for every UI change and report missing visual checks as open.
+
 Inspect existing code, Git status, relevant tests and documentation before editing. Reuse existing conventions. For nontrivial tasks, briefly describe the approach and acceptance criteria; keep plans in the conversation unless persistence is needed. Implement the smallest coherent change. Do not silently broaden scope, refactor unrelated code or overwrite human changes. Prefer readable code and explicit boundaries over speculative abstractions. Do not introduce services, packages or frameworks merely because they are fashionable.
 
 Run relevant tests, lint, type checks and builds using actual repository commands. Add or update tests for behavior changed, including negative and authorization cases where relevant. If a check cannot run, report why and what remains unverified. Never weaken tests to make them pass. Review the diff before completion. Summarize changes, verification, limitations and decisions concisely. Do not commit, push, publish, deploy or modify production unless explicitly authorized.
 
 ## Architecture and engineering
 
-Proposed baseline: Flutter/Dart mobile; ASP.NET Core/C# modular monolith; PostgreSQL; GCP Cloud Run and private object storage; Terraform, CI/CD and OpenTelemetry. Treat unconfirmed choices as proposals, not established infrastructure. Follow accepted ADRs and existing implementation. Keep content and progression independent of discipline and mobile releases, but avoid building hypothetical extension points without a real need. Prefer explicit domain invariants, cohesive modules, clear API contracts, deterministic progression, versioned content and idempotent writes where relevant. No premature microservices or Kubernetes. Verify current official documentation and package licenses before adopting dependencies; record consequential choices.
+Keep Flutter/Dart for mobile. ASP.NET Core/C# modular monolith, PostgreSQL, GCP Cloud Run, private object storage, Terraform, CI/CD and OpenTelemetry remain proposals. Follow accepted ADRs and existing implementation. Keep content and progression independent of discipline and mobile releases, but avoid building hypothetical extension points without a real need. Prefer explicit domain invariants, cohesive modules, clear API contracts, deterministic progression, versioned content and idempotent writes where relevant. No premature microservices or Kubernetes. Verify current official documentation and package licenses before adopting dependencies; record consequential choices.
 
 ## Product, pedagogy and design guardrails
 
