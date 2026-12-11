@@ -1,0 +1,19 @@
+{
+    "name": "Miudoo English",
+    "short_name": "Miudoo",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#F3EEE3",
+    "theme_color": "#354C35",
+    "description": "Protótipo local de aprendizagem para responsáveis.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "miudoo.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}
