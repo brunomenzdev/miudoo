@@ -1,12 +1,12 @@
 # Miudoo project context
 
-Reviewed 2026-12-11 · Owner: human product owner and software architect · Stage: focused discovery before MVP scope
+Reviewed 2026-12-12 · Owner: human product owner and software architect · Stage: ready for scope discussion
 
-**Resume with [product discovery](../workflows/discover-product.md), steps 1–3.** The owner approved methodology adoption and onboarding. The first MVP scope, family outreach, data collection, implementation and release still need authorization.
+**Resume with [scope definition](../workflows/define-product-scope.md), step 1.** The owner selected the [priority audience and task](product/product-discovery.md). Map a successful choice and recovery when the suggested activity does not fit. MVP scope, outreach, data collection, implementation and release remain unapproved.
 
 ## Product and authority
 
-Miudoo English is the first commercial offering on a shared family education platform. The initial audience is Brazilian caregivers who want to introduce English into family routines and may lack confidence or preparation time. The adult uses the app in pt-BR. The child can participate entirely away from the screen.
+Miudoo English is the first commercial offering on a shared family education platform. Prioritize Brazilian caregivers with intermediate English or some fluency who want guidance for children aged 6 months to 3 years. The adult uses the app in pt-BR. The child can participate entirely away from the screen.
 
 The [agreed vision](product/product-vision.md) defines the intended outcome and exclusions. Preserve the adult focus, flexible participation, human content review and child privacy. The brand remains provisional. Demand, willingness to pay, a family subscription and the proposed weekly experience metric remain hypotheses.
 
@@ -18,8 +18,8 @@ The owner chose [Lean](../methodology/profiles.md) on 2026-12-11 for a solo mobi
 
 | Stage | Evidence and remaining decision |
 | --- | --- |
-| Initialization and discovery | Product direction and owner established. No documented family observations or current workaround found in the repository. Check for existing evidence before proposing research. |
-| Product scope and MVP planning | Choose one audience, task, exclusions, success measure, failure recovery and stop rule. Sequence work only after scope approval. Budget, timing and pilot platform remain open. |
+| Initialization and discovery | Product direction and owner established. Published alternatives compared. The founder wants daily guidance within a longer journey, a choice of alternatives and freedom to explore. New content and detailed history are separate purchase and renewal hypotheses. Independent demand and family use remain unverified. |
+| Product scope and MVP planning | Decide catalog coverage, exclusions, success measure, failure recovery and stop rule. Sequence work only after scope approval. Budget, timing and pilot platform remain open. |
 | UX and visual discovery | The prototype illustrates a flow. Map interruption, cancellation and return with the chosen audience. The named inspirations still need permitted examples, provenance and analysis. |
 | Art direction and design system | [Design principles](design/design-principles.md) guide exploration. The owner has yet to approve an original visual direction, semantic tokens and component states. |
 | Architecture and implementation | Local Flutter prototype exists. Determine persistence, content updates, access boundaries and offline needs from the accepted scope. Record consequential commitments as [ADRs](../methodology/architecture/decision-records.md). |
@@ -30,14 +30,13 @@ The owner chose [Lean](../methodology/profiles.md) on 2026-12-11 for a solo mobi
 Source review at Miudoo revision `56bb5b1`. The [Flutter app](../src/miudoo_english/lib/app.dart) uses an [embedded catalog](../src/miudoo_english/lib/content/catalog.dart) and [in-memory state](../src/miudoo_english/lib/state/prototype_state.dart). Android and web targets exist. There is no versioned iOS target, account service or durable storage. Restarting the process loses drafts and history. Use synthetic data only.
 
 - Completing the adult exercises earns XP and drives active days. [Recording an experience](../src/miudoo_english/lib/screens/application_screen.dart) is a separate action. Distinguish rehearsal, activity with a child and adult study when evaluating value.
+- The [onboarding age options](../src/miudoo_english/lib/content/strings.dart) end at six months. The prototype cannot demonstrate recommendations across the priority age range.
 - Confident adults can skip explanation but still need both exercises to complete a lesson. Check whether this blocks the intended advanced path before making it a requirement.
 - [State tests](../src/miudoo_english/test/prototype_state_test.dart) and [widget tests](../src/miudoo_english/test/experience_flow_test.dart) cover retry, resume, rewards and recording rules. See [local commands](../README.md#local-prototype). No runtime results or rendered review were established by this onboarding.
 
 ## Next decision
 
-1. Ask the owner for any existing, anonymized evidence of a recent attempt to introduce English during a routine. Identify the trigger, workaround, friction and outcome. If evidence is unavailable, label the account hypothetical and compare alternatives including doing nothing.
-2. **Candidate for discussion only.** Can a caregiver prepare one expression, put the phone away and use it naturally? A possible walkthrough uses the existing prototype and synthetic data. Look for understanding and independent preparation. Treat continued screen dependence, confusion after interruption or a simpler existing workaround as reasons to revise the idea. A walkthrough alone cannot establish real family use.
-3. Agree what evidence would advance, narrow or stop the experiment. Obtain authorization before any outreach or collection. When the need is clear, use [scope definition](../workflows/define-product-scope.md) to agree on a minimal journey, an observable outcome, explicit exclusions and one failure case. The first implementation increment is **unapproved**.
+Compare a short journey per phase with deeper coverage of a single phase. Preserve the ability to start lessons outside the recommended phase while keeping readiness and safety guidance visible. The proposed adult-only study uses synthetic histories to compare guided choice with catalog browsing. It cannot establish pedagogical suitability, actual family use or commercial demand.
 
 ## Checks triggered by risk
 
