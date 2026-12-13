@@ -6,9 +6,9 @@
 
 ## 1. Identidade e propósito
 
-Miudoo é uma EdTech familiar que capacita mães, pais e responsáveis a ensinar seus filhos desde a primeira infância por meio de jornadas educacionais estruturadas, experiências práticas e aprendizagem compartilhada, sem exigir telas da criança.
+Miudoo é uma EdTech familiar dedicada exclusivamente à aprendizagem e ao desenvolvimento da criança. O responsável usa o aplicativo para conduzir atividades no mundo real. A criança participa sem precisar de tela.
 
-**Missão:** democratizar a educação complementar familiar, tornando conhecimentos e métodos pedagógicos acessíveis a responsáveis sem formação especializada.
+**Missão:** democratizar a educação complementar na infância com atividades que as famílias consigam realizar no cotidiano, mesmo sem formação especializada.
 
 **Visão:** ser uma plataforma de referência internacional em educação familiar, com disciplinas que acompanham diferentes fases da infância.
 
@@ -36,31 +36,33 @@ Referências de princípios: Duolingo (progressão e hábitos), Flo (personaliza
 
 ## 4. Pilares
 
-- **Aprender:** preparar o adulto para ensinar, com explicações e prática ajustadas ao seu conhecimento.
+- **Aprender:** oferecer à criança oportunidades de descobrir, explorar e experimentar na própria rotina.
 - **Ensinar:** transformar conceitos em experiências reais, simples e lúdicas.
-- **Evoluir:** oferecer progressão estruturada, revisão e constância flexível.
+- **Evoluir:** tornar visíveis as experiências vividas pela criança, as repetições e o caminho percorrido.
 - **Desconectar:** minimizar a necessidade de tecnologia durante a interação com a criança.
-- **Conectar:** fortalecer vínculos e valorizar o aprendizado compartilhado.
+- **Conectar:** fortalecer vínculos durante a interação em família.
 
 Ciência, pedagogia, segurança, inclusão e privacidade são requisitos transversais.
 
 ## 5. Modelo educacional
 
-A unidade de valor não é uma aula consumida na tela, mas uma experiência vivida em família. Hierarquia conceitual: Disciplina > Jornada > Capítulo > Lição. O foco é a aprendizagem da criança na interação com o responsável. A própria atividade oferece ao adulto a preparação que ele pode consultar quando precisar. Lições e exercícios são opcionais. O adulto pode realizar e registrar a experiência diretamente. O motor suporta sequências, pré-requisitos pedagógicos, repetição, alternativas, revisão espaçada e caminhos adaptados. Não exigir que uma criança demonstre uma habilidade para desbloquear conteúdo.
+A unidade educacional é a atividade. A unidade de progresso é cada realização com a criança confirmada pelo responsável. A estrutura é disciplina → jornada → capítulo → atividade. A mesma atividade reúne objetivo, instruções e apoio opcional. Basta consultar o necessário para conduzi-la. O aplicativo não mede nem recompensa o uso desse apoio ou a fluência do responsável.
 
-Cada jornada declara objetivo educacional, público, faixa etária orientativa, critérios de prontidão, metodologia, capítulos, materiais e referências. Cada lição apresenta o que aprender, como preparar, o que fazer, por que fazer, duração estimada, materiais, alternativas acessíveis, cuidados e sinais para interromper. Experiências podem ser repetidas ou ignoradas sem punição. Atividades devem respeitar interesse, ritmo e autonomia da criança.
+A sequência editorial admite alternativas, repetições espaçadas e caminhos adaptados. Nenhum conteúdo depende de a criança demonstrar uma habilidade.
 
-Tipos de conteúdo: texto, ilustração, áudio, diálogos, exercícios de reconhecimento e memorização para adultos, quizzes, prática de pronúncia, instruções físicas, materiais imprimíveis e desafios. Não obrigar todos os tipos em todas as disciplinas. O conteúdo deve ser publicável sem release mobile.
+Cada jornada declara objetivo educacional, público, faixa etária orientativa, critérios de prontidão, metodologia, capítulos, materiais e referências. Cada atividade apresenta o objetivo, o que fazer, por que fazer, duração estimada, materiais, alternativas acessíveis, cuidados e sinais para interromper. Experiências podem ser repetidas ou ignoradas sem punição. Atividades devem respeitar interesse, ritmo e autonomia da criança.
+
+O conteúdo pode incluir texto, ilustração, áudio, diálogos, instruções físicas, materiais imprimíveis e desafios adequados à disciplina. Deve ser publicável independentemente de uma atualização do aplicativo.
 
 ## 6. Miudoo English
 
 Proposta: ajudar famílias a introduzir inglês na vida cotidiana desde o nascimento, inclusive quando os responsáveis não são fluentes. Não é um curso de inglês para a criança usar no celular, nem substitui ensino formal ou acompanhamento profissional.
 
-Personalização por idade/prontidão, exposição anterior, nível de inglês do adulto, disponibilidade e preferências. Modalidades conceituais: Aprendendo juntos (iniciante, tradução, áudio e prática); Inglês na rotina (intermediário, expressões e diálogos); Educando em dois idiomas (avançado, metodologia e experiências, sem exercícios básicos obrigatórios).
+A idade, a prontidão, o histórico de experiências e a disponibilidade orientam as sugestões. O responsável pode escolher instruções passo a passo, expressões para a rotina ou orientação direta. A preferência de apoio pode mudar a cada atividade.
 
 A cobertura começa no nascimento e se estende progressivamente a todas as idades. A faixa de 6 meses a 3 anos tem prioridade inicial. As jornadas contemplam interação verbal desde o berço, músicas e histórias, rotinas como banho e refeições, brincadeiras, vocabulário contextualizado, conversação e narrativas. A progressão não equivale a uma escala de proficiência infantil. Exposição suficiente, qualidade da interação e continuidade importam; não garantir bilinguismo com uma duração fixa diária.
 
-Exemplo: Bath time — adulto aprende e ouve expressões como “It's bath time!”, pratica antes do banho e as utiliza naturalmente durante a rotina, sem exigir repetição da criança. Áudio de referência e feedback de pronúncia destinam-se ao adulto. O celular deve ser guardado durante a atividade quando possível, especialmente em situações que exigem supervisão.
+Na hora do banho, por exemplo, o responsável pode consultar “It’s bath time!”, a tradução e o áudio de referência. Guarda o celular e usa a expressão na rotina, sem exigir resposta da criança.
 
 ## 7. Disciplinas da plataforma
 
@@ -70,28 +72,30 @@ Xadrez: exploração de tabuleiro e peças, padrões, movimentos e jogos simplif
 
 ## 8. Experiência funcional
 
-- Conta de responsável, perfis de crianças com dados mínimos, suporte a múltiplos filhos e responsáveis autorizados; convites revogáveis e progresso familiar compartilhado com autoria.
-- Onboarding com perfil da criança e conhecimento do adulto. Adequar a duração das sugestões à disponibilidade diária e oferecer a configuração da meta semanal após o primeiro treino. Permitir alterar preferências e pular perguntas não essenciais.
-- Hoje: próxima experiência recomendada, preparação breve, retomada da jornada e alternativas conforme disponibilidade.
+- Conta de responsável, perfis de crianças com dados mínimos, suporte a múltiplos filhos e responsáveis autorizados; convites revogáveis e percurso de cada criança compartilhado com autoria.
+- Onboarding com perfil da criança e preferência opcional de apoio. Adequar a duração à disponibilidade diária e oferecer a meta semanal após o primeiro registro de prática com a criança. Permitir alterar preferências e pular perguntas não essenciais.
+- Hoje apresenta uma atividade sugerida, com instruções, retomada da jornada e alternativas conforme a disponibilidade.
 - Explorar: catálogo pertinente, filtros por disciplina, idade, objetivos e materiais; detalhes da jornada antes da inscrição.
-- Jornada: capítulos, lições, progresso, revisão, repetição, pausa e retomada. Permitir acesso coerente ao conteúdo já aprendido.
+- Jornada reúne capítulos, atividades, progresso, repetição, pausa e retomada. Manter o acesso ao conteúdo disponível já percorrido.
 - Atividade: consultar o apoio se necessário, guardar o celular, vivenciar e registrar. Registro leve de realização, reação opcional e observação; foto opcional apenas se houver finalidade clara, nunca requisito.
-- Jardim: representação simbólica das jornadas e hábitos da família; conquistas e histórico de experiências, sem pontuação da criança.
+- Jardim representa o percurso de cada criança pelas experiências vividas e repetidas, com conquistas e histórico.
 - Família: perfis, responsáveis, preferências, notificações, assinatura, privacidade, exportação e exclusão.
-- Materiais: áudio, guias e recursos imprimíveis associados às lições; materiais físicos podem complementar a experiência sem se tornar condição para aprender.
+- Materiais: áudio, guias e recursos imprimíveis associados às atividades; materiais físicos podem complementar a experiência sem se tornar condição para aprender.
 - Notificações opt-in, configuráveis, sem culpa ou urgência artificial. Acesso a suporte e denúncia de conteúdo inadequado.
 
 ## 9. Gamificação saudável
 
-Gamificar a participação do adulto, não o desempenho infantil. Metas diárias ou semanais flexíveis, capítulos concluídos, coleções, conquistas e jardim simbólico (semente, broto, crescimento, florescimento). Não perder conquistas por ausência, não usar rankings entre crianças, vidas, punições, comparações de inteligência ou notificações culpabilizantes. Progresso representa experiências realizadas, não domínio infantil. Evitar incentivar registros falsos ou tempo de tela como objetivo.
+Cada prática confirmada com a criança, inclusive uma repetição, faz o jardim mudar visivelmente. Os marcos de semente, broto, crescimento e florescimento convivem com avanços menores, inclusive depois de concluir uma jornada. A evolução mostra o percurso da criança pelas atividades. Não permite deduzir competências, inteligência ou proficiência.
+
+Usar sementes, conquistas e metas semanais flexíveis conforme as [regras de progressão](mvp-scope.md#progressão-e-gamificação). Preservar conquistas durante ausências. Evitar rankings, vidas, punições, comparações entre crianças e notificações culpabilizantes. Não incentivar tempo de tela ou registros artificiais.
 
 ## 10. Personalização e IA
 
-Recomendação por regras e preferências é válida; IA não é requisito para toda funcionalidade. A experiência desejada admite recomendações contextuais, adaptação de atividades a materiais e tempo, apoio de pronúncia do adulto e revisão personalizada. Respostas e alternativas devem ser limitadas a conteúdo validado e critérios de segurança. Não gerar aconselhamento clínico, diagnóstico, avaliação de inteligência ou atividades infantis não revisadas. Não enviar dados identificáveis de crianças a modelos externos por padrão. Explicitar limitações, permitir correção e manter rastreabilidade das fontes e versões.
+O [guia de recomendações](mvp-scope.md#personalização-e-motor-de-recomendações) começa com regras editoriais, histórico e preferências por criança. A família pode entender cada sugestão, corrigir preferências e escolher outra atividade. A experiência desejada admite recomendações contextuais, adaptação de atividades a materiais e tempo, áudio de referência e repetição personalizada. Respostas e alternativas devem ser limitadas a conteúdo validado e critérios de segurança. Não gerar aconselhamento clínico, diagnóstico, avaliação de inteligência ou atividades infantis não revisadas. Não enviar dados identificáveis de crianças a modelos externos por padrão. Explicitar limitações, permitir correção e manter rastreabilidade das fontes e versões.
 
 ## 11. Conteúdo e governança editorial
 
-O conteúdo é um ativo central. Ferramenta administrativa para autoria, revisão, publicação, despublicação, versionamento e localização de disciplinas, jornadas, capítulos, lições, mídias e referências. Papéis separados de autor, revisor e publicador conforme necessidade; registrar autoria, credenciais pertinentes, fontes, data de revisão, alterações e justificativas. Fluxo editorial: rascunho, revisão, aprovação, publicação, retirada. Conteúdo publicado não deve ser alterado silenciosamente de modo a invalidar progresso; preservar identidade e versão ou definir migração explícita.
+O conteúdo é um ativo central. Ferramenta administrativa para autoria, revisão, publicação, despublicação, versionamento e localização de disciplinas, jornadas, capítulos, atividades, mídias e referências. Papéis separados de autor, revisor e publicador conforme necessidade; registrar autoria, credenciais pertinentes, fontes, data de revisão, alterações e justificativas. Fluxo editorial: rascunho, revisão, aprovação, publicação, retirada. Conteúdo publicado não deve ser alterado silenciosamente de modo a invalidar progresso; preservar identidade e versão ou definir migração explícita.
 
 Revisores devem ter competência na disciplina e faixa etária. Avaliar literatura e orientações de entidades reconhecidas, sem apresentar fontes candidatas como evidência já validada. Incluir segurança física, supervisão, materiais apropriados, inclusão e alternativas. Permitir sinalização e retirada de conteúdo problemático. Possível colaboração remunerada com especialistas e distribuição de jornadas sob curadoria; marketplace não é requisito essencial.
 
@@ -119,4 +123,4 @@ Gestão de fraldas, sono, vacinação, alimentação, consultas, prontuário, di
 
 ## 17. Critério de coerência
 
-Uma funcionalidade deve ajudar o responsável a aprender, preparar, realizar ou sustentar experiências educacionais com a criança. Se não contribui para isso, questionar sua inclusão. Este documento descreve a visão desejada, não determina ordem, prazo, MVP ou tarefas.
+Uma funcionalidade deve ajudar a escolher, conduzir, repetir ou acompanhar experiências que favoreçam a aprendizagem da criança. Se não contribui para isso, questionar sua inclusão. Este documento descreve a visão desejada, não determina ordem, prazo, MVP ou tarefas.

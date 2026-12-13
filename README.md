@@ -1,22 +1,8 @@
 # Miudoo
 
-Miudoo English helps adults prepare short English activities they can share with children away from the screen. This repository contains a local Flutter prototype and the project records for a family EdTech platform.
+Miudoo English brings English into children’s everyday routines through screen-free activities guided by caregivers. This repository contains the product decisions and working method for Miudoo. Product scope is under discussion.
 
 Start with [project context](docs/project-context.md) for the current decision and [project records](docs/README.md) for product and design guidance. Read [AGENTS.md](AGENTS.md) before making changes.
-
-## Local prototype
-
-Use synthetic data. Progress lives in memory and resets when the process ends. The repository includes Android and web targets. See [pubspec.yaml](src/miudoo_english/pubspec.yaml) for Flutter and Dart constraints.
-
-From the repository root, with Flutter and a supported target configured, run the following commands. Select an Android device or Chrome when prompted.
-
-```sh
-cd src/miudoo_english
-flutter pub get
-flutter analyze
-flutter test
-flutter run
-```
 
 ## Development method
 

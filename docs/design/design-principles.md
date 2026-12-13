@@ -22,13 +22,13 @@ Priorizar superfícies abertas, separadores discretos, espaçamento e tipografia
 
 ## 4. Experiência central
 
-Hoje apresenta uma ação clara e relevante. Explorar facilita escolha de jornada. Jornada torna a progressão compreensível sem transformar o percurso em obrigação. Lição distingue preparação do adulto de experiência física, com instruções curtas, duração, materiais, segurança e alternativa. Jardim celebra constância e experiências realizadas. Família concentra configurações e direitos de privacidade. Nomes e navegação são conceitos, não layout aprovado.
+Hoje apresenta uma ação clara e relevante. Explorar facilita escolha de jornada. Jornada torna a progressão compreensível sem transformar o percurso em obrigação. Atividade reúne instruções curtas, duração, materiais, cuidados e alternativa. Detalhes, palavras-chave e pronúncia ficam acessíveis sob demanda. Jardim representa o percurso da criança. Família concentra configurações e direitos de privacidade. Nomes e navegação são conceitos, não layout aprovado.
 
-O fluxo ideal é abrir, compreender, preparar, guardar o celular, vivenciar e registrar. Permitir retomar de onde parou. Não bloquear atividade por falta de material, perda de sequência ou ausência de foto. Áudios com controles explícitos e transcrição; nunca reprodução inesperada. Instruções críticas de segurança sempre visíveis, não escondidas em tooltip.
+O fluxo ideal é abrir, consultar as instruções necessárias, guardar o celular, vivenciar e registrar. Permitir retomar de onde parou. Não bloquear atividade por falta de material, perda de sequência ou ausência de foto. Áudios com controles explícitos e transcrição; nunca reprodução inesperada. Instruções críticas de segurança sempre visíveis, não escondidas em tooltip.
 
 ## 5. Gamificação e linguagem
 
-Jardim simbólico, capítulos, metas flexíveis e celebrações pequenas. Sem ranking, punição, vidas, contagem regressiva artificial ou comparação entre crianças. Animações breves e significativas, com respeito a redução de movimento. O jardim não deve morrer por ausência. Não confundir conclusão de lição com habilidade adquirida pela criança.
+Jardim simbólico, capítulos, metas flexíveis e celebrações pequenas. Sem ranking, punição, vidas, contagem regressiva artificial ou comparação entre crianças. Animações breves e significativas, com respeito a redução de movimento. O jardim não deve morrer por ausência. Cada prática confirmada, inclusive repetida, gera uma mudança visível e descrita em texto, mesmo após o florescimento. Consultar instruções não altera o jardim. Não apresentar a evolução da planta como medida de habilidade.
 
 Tom próximo, claro, respeitoso, inclusivo e não culpabilizante. Preferir “Vamos experimentar?”, “No ritmo de vocês”, “Experiência vivida”. Evitar “Seu filho está atrasado”, “Não perca sua sequência”, “Garanta fluência” e promessas de inteligência. Explicar termos técnicos quando necessários. Usar traduções naturais, não literais.
 

@@ -2,7 +2,7 @@
 
 ## Project context
 
-Miudoo is a family EdTech platform. Adults learn how to teach children through structured, real-world, screen-free experiences. Miudoo English is the first commercial offering; the product strategy is hybrid with a shared platform and discipline-specific positioning. The brand is provisional pending trademark clearance.
+Miudoo is a family EdTech platform. Children are the sole learners. Caregivers use the app to guide structured, real-world, screen-free activities. Miudoo English is the first commercial offering; the product strategy is hybrid with a shared platform and discipline-specific positioning. The brand is provisional pending trademark clearance.
 
 Canonical references (read the relevant sections before making product or UI decisions):
 - [Product vision](docs/product/product-vision.md)
@@ -32,7 +32,7 @@ Keep Flutter/Dart for mobile. ASP.NET Core/C# modular monolith, PostgreSQL, GCP 
 
 ## Product, pedagogy and design guardrails
 
-The adult is the app user. The child is not required to use a screen. Gamify adult participation, not child intelligence, milestones or performance. No guilt, rankings, punishment or unsupported educational promises. Do not create clinical features, generic baby tracking or a family social network. Educational content must be reviewed by qualified humans before publication; AI-generated drafts remain drafts. Respect age, readiness, supervision and physical safety. Do not invent citations or imply clinical validation.
+The adult is the app user. The child is not required to use a screen. Only confirmed activities experienced by the child, including repeats, advance the garden and earn rewards. Never track caregiver study or score child intelligence, milestones or performance. No guilt, rankings, punishment or unsupported educational promises. Do not create clinical features, generic baby tracking or a family social network. Educational content must be reviewed by qualified humans before publication; AI-generated drafts remain drafts. Respect age, readiness, supervision and physical safety. Do not invent citations or imply clinical validation.
 
 Follow design principles. Avoid generic AI UI: excessive nested rounded cards, heavy borders, decorative gradients, dashboard aesthetics and gratuitous animations. Build reusable semantic components and tokens when patterns are established. Use approved visual references and verify actual rendered screens where possible. Include accessibility, localization, error/empty/loading/offline states and real interactions. Never ship fake buttons or placeholder functionality as complete.
 
