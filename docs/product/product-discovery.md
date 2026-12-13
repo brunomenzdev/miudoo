@@ -4,7 +4,7 @@
 
 ## Público e tarefa prioritários
 
-Em 12/12/2026, o responsável pelo produto priorizou famílias brasileiras com crianças de **6 meses a 3 anos** e adultos com **inglês intermediário ou com certa fluência**. O adulto quer decidir o que praticar hoje e como dar continuidade ao inglês na rotina familiar. A preparação antes do nascimento continua na visão mais ampla.
+Em 12/12/2026, o responsável pelo produto priorizou famílias brasileiras com crianças de **6 meses a 3 anos** e adultos com **inglês intermediário ou com certa fluência**. O adulto quer decidir o que praticar hoje e como dar continuidade ao inglês na rotina familiar. A faixa prioritária não limita a cobertura. A [visão atual](product-vision.md#6-miudoo-english) começa no nascimento.
 
 **Direção confirmada.** Organizar o conteúdo por fases e orientar a escolha com base na idade, no histórico de atividades e nas avaliações do responsável. O adulto pode explorar o catálogo e iniciar uma lição indicada para uma fase anterior ou posterior. A faixa recomendada orienta a sugestão sem bloquear o acesso à lição.
 
@@ -26,8 +26,8 @@ O responsável conduz a experiência. A criança pode participar sem tela e sem 
 
 Em 12/12/2026, o fundador descreveu como gostaria de usar o guia. Estas preferências orientam a descoberta. A seleção de funcionalidades do MVP permanece aberta.
 
-- **Antes do nascimento**, entender como ensinar inglês em cada fase, começando pela preparação para os primeiros seis meses. O adulto quer conhecer métodos e planejar hábitos e rotinas. A faixa citada indica interesse do fundador. Os exemplos de músicas e repetição de palavras foram ilustrativos e seguem sem validação pedagógica.
-- **Depois do nascimento**, receber tarefas diárias ligadas a um capítulo de uma jornada maior. No dia a dia, escolher entre poucas alternativas sugeridas. Ao explorar por iniciativa própria, poder pular lições, consultar outros conteúdos e decidir o que praticar agora. A recomendação diária deve permitir pausas sem perda de conquistas.
+- **Planejamento familiar.** O interesse inicial em se preparar durante a gestação motivou a busca do fundador. Em 12/12/2026, o responsável retirou a preparação pré-natal da visão do produto.
+- **Depois do nascimento**, receber orientação diária ligada a um capítulo de uma jornada maior. A preferência inicial por poucas alternativas evoluiu para a [orientação diária confirmada no escopo](mvp-scope.md#orientação-diária-confirmada). Ao explorar por iniciativa própria, poder pular lições, consultar outros conteúdos e decidir o que praticar agora. A recomendação diária deve permitir pausas sem perda de conquistas.
 - **Ao avançar**, combinar a faixa etária orientativa e a prontidão com o percurso do adulto. Respeitar o ritmo da criança sem exigir uma habilidade em determinada idade. A gamificação deve tornar visíveis a participação do responsável e o caminho percorrido.
 - **Ao consultar uma tarefa**, encontrar instruções práticas e uma justificativa breve. Aprofundamento e fontes podem ficar em uma opção acessível, como “Por que esta atividade?”. O formato é uma proposta. Cuidados essenciais e sinais para interromper permanecem visíveis. As atividades exigem fundamentação científica e revisão humana qualificada antes de publicação, conforme a [visão](product-vision.md) e os [princípios de design](../design/design-principles.md).
 
@@ -35,10 +35,10 @@ Em 12/12/2026, o fundador descreveu como gostaria de usar o guia. Estas preferê
 
 O responsável pelo produto confirmou as seguintes direções em 12/12/2026. A escolha do que entra no MVP continua aberta.
 
-- **Preparação e prática têm reconhecimentos separados.** O adulto pode concluir a parte teórica hoje e realizar a experiência em outro momento. Concluir a preparação não registra automaticamente uma prática. O ensaio pré-natal permanece distinto da experiência com a criança.
-- **O registro deve ser breve.** A confirmação da prática deve funcionar sem escrita. Qualquer anotação fica em segundo plano e é opcional. O adulto pode avaliar a atividade por nota, dificuldade, vontade de repetir e utilidade. A utilidade pode orientar sugestões semelhantes. Essas respostas dizem respeito à experiência do adulto. A proposta é oferecê-las sem exigir um formulário para confirmar a prática.
+- **Preparação e prática têm reconhecimentos separados.** O adulto pode concluir a parte teórica hoje e realizar a experiência em outro momento. Concluir a preparação não registra automaticamente uma prática.
+- **O registro deve ser breve.** A confirmação da prática deve funcionar sem escrita. Qualquer anotação fica em segundo plano e é opcional. Os [critérios de avaliação da atividade](mvp-scope.md#avaliação-da-atividade) foram definidos no escopo. A avaliação é opcional e pode orientar sugestões futuras.
 - **As lições podem coexistir.** O adulto escolhe quando começar outra lição, sem limite de lições em andamento. Quando houver justificativa pedagógica, o guia pode recomendar a mesma atividade em vários dias e mostrar as repetições realizadas. A frequência depende de revisão especializada para cada atividade. Não há uma quantidade universal de repetições.
-- **A retomada é uma escolha.** Ao perceber uma pausa de vários dias, o guia oferece continuar de onde parou, fazer uma revisão breve ou refazer o planejamento. As conquistas permanecem. A duração que justifica a oferta e o tratamento de dias sem registro ainda precisam ser definidos.
+- **A retomada é uma escolha.** Ao perceber uma pausa de vários dias, o guia oferece continuar de onde parou, fazer uma revisão breve ou refazer o planejamento. As conquistas permanecem. O [escopo de reavaliação e retorno](mvp-scope.md#reavaliação-e-retorno) distingue essa pausa do intervalo de um dia.
 - **O progresso deve ser visível.** O fundador valoriza acumular progresso, avançar por etapas, concluir capítulos e jornadas, obter conquistas, cultivar o jardim, consultar estatísticas e histórico e cumprir metas pessoais. A linguagem deve fugir de “XP” e “nível” para recompensas. Os nomes ainda estão em aberto.
 
 A motivação declarada é perceber que o próprio esforço contribui para o desenvolvimento da criança. O aplicativo pode mostrar o que o adulto aprendeu, quais experiências realizou e o que voltou a praticar. Esses registros não permitem inferir o desenvolvimento, a inteligência ou a proficiência da criança.
@@ -70,7 +70,7 @@ O CosmoKid já anuncia orientação por rotinas. Para avaliar uma possível dife
 
 As [faixas oferecidas no protótipo](../../src/miudoo_english/lib/content/strings.dart) terminam aos 6 meses. Apenas esse limite coincide com o público prioritário. A [recomendação inicial](../../src/miudoo_english/lib/state/prototype_state.dart) distingue a fase pré-natal das demais. Ainda não há como comparar recomendações entre as fases priorizadas.
 
-O [catálogo](../../src/miudoo_english/lib/content/catalog.dart) inclui uma única lição na jornada pré-natal. Mesmo quem já fala inglês precisa acertar dois exercícios para [concluir a lição](../../src/miudoo_english/lib/state/prototype_state.dart). Essa exigência diverge da modalidade avançada prevista na seção 6 da visão. A próxima lição é a primeira pendente da jornada. O protótipo separa conclusão e registro de experiência, mas perde o histórico ao encerrar o processo. Assim, ainda não demonstra a adaptação diária por fase nem o valor de um histórico após meses de uso. Os [princípios de design](../design/design-principles.md) já preveem retomada e respeito ao ritmo da família.
+O [catálogo](../../src/miudoo_english/lib/content/catalog.dart) inclui uma única lição na jornada pré-natal. Mesmo quem já fala inglês precisa acertar dois exercícios para [concluir a lição](../../src/miudoo_english/lib/state/prototype_state.dart). O protótipo também exige a conclusão da lição para registrar a prática. Ambas as exigências divergem do [acesso direto aprovado para todas as modalidades](mvp-scope.md#conteúdo-e-experiência-educacional). A próxima lição é a primeira pendente da jornada. O protótipo separa conclusão e registro de experiência, mas perde o histórico ao encerrar o processo. Assim, ainda não demonstra a adaptação diária por fase nem o valor de um histórico após meses de uso. Os [princípios de design](../design/design-principles.md) já preveem retomada e respeito ao ritmo da família.
 
 O [estado do protótipo](../../src/miudoo_english/lib/state/prototype_state.dart) atribui XP e dias ativos à preparação e à revisão do adulto. Depois do primeiro registro, a atividade sai da lista de aplicações pendentes. Uma recomendação de repetição precisaria distinguir uma prática já realizada de uma nova oportunidade de praticar. Um dia sem registro também pode incluir uma experiência fora do aplicativo.
 
@@ -95,6 +95,6 @@ O [estado do protótipo](../../src/miudoo_english/lib/state/prototype_state.dart
 
 **Limites.** O responsável pelo produto precisa autorizar o protocolo, o contato e a coleta. Explicar finalidade, participação voluntária e possibilidade de desistir. Sem crianças presentes, dados infantis, gravações ou contas reais. Propor anotações mínimas sem identificadores fora do Git, eliminar as notas após a síntese em até sete dias e manter apenas resultados agregados. Um ensaio simulado não valida uso em família, retenção ou pagamento.
 
-## Próxima decisão do responsável pelo produto
+## Continuação no escopo
 
-Na [definição de escopo](../../workflows/define-product-scope.md), decidir a cobertura inicial do catálogo. Comparar uma jornada curta por fase com uma sequência mais profunda em uma fase. A primeira opção permite comparar escolhas entre fases. A segunda permite observar mais repetições e retomadas. Quantidade de lições, sequência de publicação e critérios de sucesso do MVP continuam em aberto.
+A [decisão sobre a cobertura inicial](mvp-scope.md#cobertura-inicial-confirmada) e as questões em aberto estão registradas na definição de escopo.

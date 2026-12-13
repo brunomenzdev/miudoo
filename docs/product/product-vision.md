@@ -46,7 +46,7 @@ Ciência, pedagogia, segurança, inclusão e privacidade são requisitos transve
 
 ## 5. Modelo educacional
 
-A unidade de valor não é uma aula consumida na tela, mas uma experiência vivida em família. Hierarquia conceitual: Disciplina > Jornada > Capítulo > Lição. Uma lição pode conter preparação do adulto, prática, experiência com a criança e reflexão opcional. O motor suporta sequências, pré-requisitos pedagógicos, repetição, alternativas, revisão espaçada e caminhos adaptados. Não exigir que uma criança demonstre uma habilidade para desbloquear conteúdo.
+A unidade de valor não é uma aula consumida na tela, mas uma experiência vivida em família. Hierarquia conceitual: Disciplina > Jornada > Capítulo > Lição. O foco é a aprendizagem da criança na interação com o responsável. A própria atividade oferece ao adulto a preparação que ele pode consultar quando precisar. Lições e exercícios são opcionais. O adulto pode realizar e registrar a experiência diretamente. O motor suporta sequências, pré-requisitos pedagógicos, repetição, alternativas, revisão espaçada e caminhos adaptados. Não exigir que uma criança demonstre uma habilidade para desbloquear conteúdo.
 
 Cada jornada declara objetivo educacional, público, faixa etária orientativa, critérios de prontidão, metodologia, capítulos, materiais e referências. Cada lição apresenta o que aprender, como preparar, o que fazer, por que fazer, duração estimada, materiais, alternativas acessíveis, cuidados e sinais para interromper. Experiências podem ser repetidas ou ignoradas sem punição. Atividades devem respeitar interesse, ritmo e autonomia da criança.
 
@@ -58,7 +58,7 @@ Proposta: ajudar famílias a introduzir inglês na vida cotidiana desde o nascim
 
 Personalização por idade/prontidão, exposição anterior, nível de inglês do adulto, disponibilidade e preferências. Modalidades conceituais: Aprendendo juntos (iniciante, tradução, áudio e prática); Inglês na rotina (intermediário, expressões e diálogos); Educando em dois idiomas (avançado, metodologia e experiências, sem exercícios básicos obrigatórios).
 
-Jornadas contemplam preparação pré-nascimento, interação verbal desde o berço, músicas e histórias, rotinas como banho e refeições, brincadeiras, vocabulário contextualizado, conversação e narrativas. A progressão não equivale a uma escala de proficiência infantil. Exposição suficiente, qualidade da interação e continuidade importam; não garantir bilinguismo com uma duração fixa diária.
+A cobertura começa no nascimento e se estende progressivamente a todas as idades. A faixa de 6 meses a 3 anos tem prioridade inicial. As jornadas contemplam interação verbal desde o berço, músicas e histórias, rotinas como banho e refeições, brincadeiras, vocabulário contextualizado, conversação e narrativas. A progressão não equivale a uma escala de proficiência infantil. Exposição suficiente, qualidade da interação e continuidade importam; não garantir bilinguismo com uma duração fixa diária.
 
 Exemplo: Bath time — adulto aprende e ouve expressões como “It's bath time!”, pratica antes do banho e as utiliza naturalmente durante a rotina, sem exigir repetição da criança. Áudio de referência e feedback de pronúncia destinam-se ao adulto. O celular deve ser guardado durante a atividade quando possível, especialmente em situações que exigem supervisão.
 
@@ -71,11 +71,11 @@ Xadrez: exploração de tabuleiro e peças, padrões, movimentos e jogos simplif
 ## 8. Experiência funcional
 
 - Conta de responsável, perfis de crianças com dados mínimos, suporte a múltiplos filhos e responsáveis autorizados; convites revogáveis e progresso familiar compartilhado com autoria.
-- Onboarding com interesses, idade ou fase pré-natal, conhecimento do adulto e ritmo escolhido; permitir alterar preferências e pular perguntas não essenciais.
+- Onboarding com perfil da criança e conhecimento do adulto. Adequar a duração das sugestões à disponibilidade diária e oferecer a configuração da meta semanal após o primeiro treino. Permitir alterar preferências e pular perguntas não essenciais.
 - Hoje: próxima experiência recomendada, preparação breve, retomada da jornada e alternativas conforme disponibilidade.
 - Explorar: catálogo pertinente, filtros por disciplina, idade, objetivos e materiais; detalhes da jornada antes da inscrição.
 - Jornada: capítulos, lições, progresso, revisão, repetição, pausa e retomada. Permitir acesso coerente ao conteúdo já aprendido.
-- Lição: aprender, preparar, guardar o celular, vivenciar, registrar. Registro leve de realização, reação opcional e observação; foto opcional apenas se houver finalidade clara, nunca requisito.
+- Atividade: consultar o apoio se necessário, guardar o celular, vivenciar e registrar. Registro leve de realização, reação opcional e observação; foto opcional apenas se houver finalidade clara, nunca requisito.
 - Jardim: representação simbólica das jornadas e hábitos da família; conquistas e histórico de experiências, sem pontuação da criança.
 - Família: perfis, responsáveis, preferências, notificações, assinatura, privacidade, exportação e exclusão.
 - Materiais: áudio, guias e recursos imprimíveis associados às lições; materiais físicos podem complementar a experiência sem se tornar condição para aprender.

@@ -1,8 +1,8 @@
 # Miudoo project context
 
-Reviewed 2026-12-12 · Owner: human product owner and software architect · Stage: ready for scope discussion
+Reviewed 2026-12-12 · Owner: human product owner and software architect · Stage: scope discussion in progress
 
-**Resume with [scope definition](../workflows/define-product-scope.md), step 1.** The owner selected the [priority audience and task](product/product-discovery.md). Map a successful choice and recovery when the suggested activity does not fit. MVP scope, outreach, data collection, implementation and release remain unapproved.
+**Resume with [scope definition](../workflows/define-product-scope.md), step 2.** The owner selected the [priority audience and task](product/product-discovery.md). Step 1 is mapped in the [scope draft](product/mvp-scope.md). The owner approved the content block. Continue with progression and gamification. MVP scope, outreach, data collection, implementation and release remain unapproved.
 
 ## Product and authority
 
@@ -19,7 +19,7 @@ The owner chose [Lean](../methodology/profiles.md) on 2026-12-11 for a solo mobi
 | Stage | Evidence and remaining decision |
 | --- | --- |
 | Initialization and discovery | Product direction and owner established. Published alternatives compared. The founder wants daily guidance within a longer journey, a choice of alternatives and freedom to explore. New content and detailed history are separate purchase and renewal hypotheses. Independent demand and family use remain unverified. |
-| Product scope and MVP planning | Decide catalog coverage, exclusions, success measure, failure recovery and stop rule. Sequence work only after scope approval. Budget, timing and pilot platform remain open. |
+| Product scope and MVP planning | The owner prioritized short journeys per phase and one prominent, low-effort recommendation at a time. Decide selection criteria, exclusions, success measure, failure recovery and stop rule. Sequence work only after scope approval. Budget, timing and pilot platform remain open. |
 | UX and visual discovery | The prototype illustrates a flow. Map interruption, cancellation and return with the chosen audience. The named inspirations still need permitted examples, provenance and analysis. |
 | Art direction and design system | [Design principles](design/design-principles.md) guide exploration. The owner has yet to approve an original visual direction, semantic tokens and component states. |
 | Architecture and implementation | Local Flutter prototype exists. Determine persistence, content updates, access boundaries and offline needs from the accepted scope. Record consequential commitments as [ADRs](../methodology/architecture/decision-records.md). |
@@ -30,13 +30,13 @@ The owner chose [Lean](../methodology/profiles.md) on 2026-12-11 for a solo mobi
 Source review at Miudoo revision `56bb5b1`. The [Flutter app](../src/miudoo_english/lib/app.dart) uses an [embedded catalog](../src/miudoo_english/lib/content/catalog.dart) and [in-memory state](../src/miudoo_english/lib/state/prototype_state.dart). Android and web targets exist. There is no versioned iOS target, account service or durable storage. Restarting the process loses drafts and history. Use synthetic data only.
 
 - Completing the adult exercises earns XP and drives active days. [Recording an experience](../src/miudoo_english/lib/screens/application_screen.dart) is a separate action. Distinguish rehearsal, activity with a child and adult study when evaluating value.
-- The [onboarding age options](../src/miudoo_english/lib/content/strings.dart) end at six months. The prototype cannot demonstrate recommendations across the priority age range.
-- Confident adults can skip explanation but still need both exercises to complete a lesson. Check whether this blocks the intended advanced path before making it a requirement.
+- The [onboarding age options](../src/miudoo_english/lib/content/strings.dart) still include a prenatal path removed from the vision and end at six months. The prototype cannot demonstrate recommendations across the priority age range.
+- Confident adults can skip explanation but still need both exercises to complete a lesson. The [prototype rules](../src/miudoo_english/lib/state/prototype_state.dart) also require a completed lesson to record an experience. Both requirements conflict with the approved scope for all support modes.
 - [State tests](../src/miudoo_english/test/prototype_state_test.dart) and [widget tests](../src/miudoo_english/test/experience_flow_test.dart) cover retry, resume, rewards and recording rules. See [local commands](../README.md#local-prototype). No runtime results or rendered review were established by this onboarding.
 
 ## Next decision
 
-Compare a short journey per phase with deeper coverage of a single phase. Preserve the ability to start lessons outside the recommended phase while keeping readiness and safety guidance visible. The proposed adult-only study uses synthetic histories to compare guided choice with catalog browsing. It cannot establish pedagogical suitability, actual family use or commercial demand.
+Define progression, chapter and journey completion, the garden, achievements, history and weekly goals together. Preserve [direct practice without adult coursework](product/mvp-scope.md#conteúdo-e-experiência-educacional). Review whether the first recorded family experience should trigger the weekly goal prompt. The sample catalog is for synthetic scenarios only. Real data collection and birthday marketing remain unapproved.
 
 ## Checks triggered by risk
 
