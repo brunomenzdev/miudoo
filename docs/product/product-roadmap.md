@@ -19,9 +19,9 @@ O plano considera uma pessoa responsável pelo produto, design e engenharia, com
 
 **PM-02 — Caderno de campo.** [Integrado no PR #2](https://github.com/brunomenzdev/miudoo/pull/2) para ensaio Android interno. Ver [limites e pendências](../project-context.md).
 
-## Próximo incremento proposto
+## Refinamento interno
 
-**PM-02.5 — Visual Identity & Experience Polish**, antes de PM-03, sujeito à aprovação do responsável. Melhorar qualidade visual, movimento, resposta emocional, ilustrações, transições, microinterações e efeitos de celebração sem mudar funcionalidades. Preservar acessibilidade, redução de movimento, privacidade infantil e aprendizagem sem tela. A criança não precisa ver a celebração. Manter as regras de confirmação e progresso.
+**PM-02.5 — Visual Identity & Experience Polish**, autorizado para revisão interna antes do PM-03 experimental local. A aprovação da identidade permanece pendente. Melhorar qualidade visual, movimento, resposta emocional, ilustrações, transições, microinterações e efeitos de celebração sem mudar funcionalidades. Preservar acessibilidade, redução de movimento, privacidade infantil e aprendizagem sem tela. A criança não precisa ver a celebração. Manter as regras de confirmação e progresso.
 
 ## Critérios de entrega aprovados
 

@@ -106,4 +106,10 @@ Mudanças de estado e de página são imediatas, sem movimento espacial, inclusi
 - Ao confirmar, anunciar “Registrando”, impedir reenvio simultâneo e devolver foco ao resumo no sucesso. Em falha incerta, verificar o resultado antes de tentar o mesmo registro. Não incrementar o resumo até confirmação. Fechar um detalhe devolve o foco ao acionador.
 - Registrar dispositivo, revisão, tema e evidências antes e depois de correções. Conferir 320 e 390 de largura lógica, fonte padrão e 200%, nomes extensos, teclado, leitor de tela, contraste, foco, redução de movimento e áreas seguras. Manter cuidados completos em leitura linear, sem depender de cor, som ou gesto. Interromper se houver barreira aos cuidados ou progresso por consulta.
 
-Direção A aprovada em 15/12/2026. A [prancha original](caderno.png) tem 390 × 844 unidades a 2×. A tipografia do estudo é provisória. Os [estudos e fontes](https://github.com/brunomenzdev/miudoo/blob/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/docs/design/pm-01/art.md) registram a procedência e os limites de uso. Não redistribuir fontes ou imagens de terceiros sem licença. A proposta PM-02.5 ainda depende de aprovação.
+Direção A aprovada em 15/12/2026. A [prancha original](caderno.png) tem 390 × 844 unidades a 2×. A tipografia do estudo é provisória. Os [estudos e fontes](https://github.com/brunomenzdev/miudoo/blob/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/docs/design/pm-01/art.md) registram a procedência e os limites de uso. Não redistribuir fontes ou imagens de terceiros sem licença. A identidade candidata do PM-02.5 aguarda avaliação do responsável.
+
+### Candidata PM-02.5
+
+Manter as margens e o papel da direção A. Hoje usa título de 44 sp, chamada curta com o motivo da escolha e tempo ajustável à direita. A gravura de Brisa mantém o sol e as aves. Em Trama a lua e as estrelas remetem às histórias. Um filete terracota identifica o texto integral dos cuidados. Na ficha, exibir a expressão em itálico e orientar o adulto a guardar o celular.
+
+A candidata permite resposta de seleção em 140 ms, entrada de 5 dp em 170 ms e abertura do ramo em 360 ms só após gravação confirmada. O resumo usa a versão estática. Com movimento reduzido, exibir os resultados diretamente. O ramo acompanha os registros e o texto informa o total exato.

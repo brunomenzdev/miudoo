@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'field.dart';
+import 'print.dart';
 import 'device.dart';
 import 'journal.dart';
 import 'pt.dart';
@@ -66,7 +67,8 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   final top = FocusNode();
   Entry? active, recording;
   Phase? initial;
-  bool seeded = true,
+  bool celebrate = false,
+      seeded = true,
       busy = false,
       conflict = false,
       playing = false,
@@ -157,6 +159,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
     if (entry != null) {
       active = entry;
     }
+    celebrate = next == Screen.success && !pop;
     setState(() => page = next);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !scroll.hasClients) return;
@@ -263,88 +266,111 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
                 children: [
                   AbsorbPointer(
                     absorbing: busy,
-                    child: SingleChildScrollView(
-                      controller: scroll,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: margin),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 54),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Wrap(
-                                    alignment: WrapAlignment.spaceBetween,
-                                    spacing: 12,
+                    child: ExcludeFocus(
+                      excluding: busy,
+                      child: ExcludeSemantics(
+                        excluding: busy,
+                        child: SingleChildScrollView(
+                          controller: scroll,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: margin,
+                                ),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 54,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
-                                      Text(
-                                        Pt.brand,
-                                        style: serif(
-                                          18,
-                                        ).copyWith(fontWeight: FontWeight.bold),
-                                      ),
-                                      if (phase != null)
-                                        Text(
-                                          Pt.phaseLabel(visiting, phase),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
+                                      Wrap(
+                                        alignment: WrapAlignment.spaceBetween,
+                                        spacing: 12,
+                                        children: [
+                                          Text(
+                                            Pt.brand,
+                                            style: serif(18).copyWith(
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
-                                        ),
+                                          if (phase != null)
+                                            Text(
+                                              Pt.phaseLabel(visiting, phase),
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
                                     ],
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ),
-                          line(true),
-                          Focus(
-                            focusNode: top,
-                            skipTraversal: true,
-                            child: Semantics(
-                              key: ValueKey(page),
-                              container: true,
-                              scopesRoute: true,
-                              explicitChildNodes: true,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (art || page == Screen.start)
-                                    Landscape(today: art),
-                                  Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      margin,
-                                      art ? 4 : 20,
-                                      margin,
-                                      36,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        ...body(),
-                                        if (ledger.current != null &&
-                                            page != Screen.failure &&
-                                            page != Screen.loading) ...[
-                                          space,
-                                          line(),
-                                          gap,
-                                          if (page != Screen.resume) ...[
-                                            label(warning),
-                                            gap,
+                              line(true),
+                              Focus(
+                                focusNode: top,
+                                skipTraversal: true,
+                                child: Semantics(
+                                  key: ValueKey(page),
+                                  container: true,
+                                  scopesRoute: true,
+                                  explicitChildNodes: true,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (art || page == Screen.start)
+                                        Landscape(
+                                          today: art,
+                                          evening:
+                                              art && j.phase == Phase.story,
+                                        ),
+                                      Padding(
+                                        padding: EdgeInsets.fromLTRB(
+                                          margin,
+                                          art ? 4 : 20,
+                                          margin,
+                                          36,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Reveal(
+                                              key: ValueKey(page),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: body(),
+                                              ),
+                                            ),
+                                            if (ledger.current != null &&
+                                                page != Screen.failure &&
+                                                page != Screen.loading) ...[
+                                              space,
+                                              line(),
+                                              gap,
+                                              if (page != Screen.resume) ...[
+                                                label(warning),
+                                                gap,
+                                              ],
+                                              Text(loss),
+                                            ],
                                           ],
-                                          Text(loss),
-                                        ],
-                                      ],
-                                    ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -371,9 +397,11 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   List<Widget> body() {
     switch (page) {
       case Screen.loading:
-        return [live(Pt.opening)];
+        return [space, live(Pt.opening), gap, line(true)];
       case Screen.failure:
         return [
+          label(Pt.rehearsal),
+          gap,
           heading(Pt.checkRecords),
           gap,
           live(conflict ? Pt.stale : Pt.unreadable),
@@ -401,6 +429,8 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
             Text(initial == Phase.breeze ? Pt.breezeInfo : Pt.storyInfo),
             gap,
           ],
+          heading(Pt.rehearsalHistory, 23),
+          gap,
           choices(
             [Pt.priorHistory, Pt.noHistory],
             seeded ? 0 : 1,
@@ -437,6 +467,8 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         return [
           heading(adjust),
           space,
+          label(Pt.timeTitle),
+          space,
           choices(
             [Pt.fiveMinutes, Pt.oneMinute],
             time == 5 ? 0 : 1,
@@ -444,9 +476,13 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
           ),
           space,
           heading(Pt.momentTitle, 23),
+          const Text(Pt.choicesHint),
           gap,
           for (final (i, t) in moments.indexed)
             CheckboxListTile(
+              key: MediaQuery.disableAnimationsOf(context)
+                  ? ValueKey((i, routines.contains(i)))
+                  : ValueKey(i),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(t),
@@ -476,7 +512,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
           gap,
           Text(active!.meta),
           gap,
-          Text(active!.care),
+          careNote(active!.care),
           gap,
           Text(active!.steps),
           gap,
@@ -517,6 +553,8 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
           gap,
           heading(recording!.name),
           gap,
+          label(Pt.dayTitle),
+          gap,
           choices(days, day, (i) => setState(() => day = i)),
           space,
           heading(Pt.participationQuestion, 24),
@@ -534,11 +572,16 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         ];
       case Screen.success:
         return [
+          Sprig(j.events.length + (j.seeded ? 1 : 0), bloom: celebrate),
+          gap,
           heading(Pt.recorded),
           gap,
           Text('${recording!.name} · ${days[day]}'),
           gap,
-          Text(totals(j, j.phase)),
+          Text(
+            totals(j, j.phase),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
           space,
           mainAction(summary, () => go(Screen.summary)),
           control(again, () => record(recording!)),
@@ -546,19 +589,24 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         ];
       case Screen.summary:
         return [
+          if (j.seeded || j.events.isNotEmpty)
+            Sprig(j.events.length + (j.seeded ? 1 : 0)),
+          gap,
           label(Pt.summaryTitle),
           gap,
           heading(journeys[j.phase.index]),
           gap,
-          Text(totals(j, j.phase)),
+          Text(
+            totals(j, j.phase),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
           if (j.phase.chapters.every(j.completed)) label(Pt.finished),
           for (final i in j.phase.chapters) ...[
             space,
             heading(moments[i], 23),
             Text(j.completed(i) ? Pt.doneChapter : Pt.pendingChapter),
             gap,
-            for (final a in widget.items.where((a) => a.chapter == i))
-              option(a, j, () => open(a)),
+            ...chapterOptions(i),
           ],
           line(true),
           gap,
@@ -568,35 +616,55 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
     }
   }
 
+  List<Widget> chapterOptions(int chapter) {
+    final entries = widget.items.where((a) => a.chapter == chapter);
+    final shared =
+        entries.length > 1 &&
+        entries.every(
+          (a) => !j.fits(a) && a.reason(j) == entries.first.reason(j),
+        );
+    return [
+      if (shared) ...[label(entries.first.reason(j)), gap],
+      for (final a in entries) option(a, j, () => open(a), explain: !shared),
+    ];
+  }
+
   List<Widget> selection() {
     final pick = j.suggest(widget.items);
     final empty = widget.items.isEmpty;
     return [
       if (pick == null) heading(days.first),
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        children: [
-          if (pick != null) label(Pt.suggested),
-          control(available(j.minutes), change),
-        ],
+      SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            if (pick != null)
+              label(j.count(pick.id) > 0 ? Pt.repeat : Pt.suggested),
+            control(available(j.minutes), change),
+          ],
+        ),
       ),
       if (empty) ...[
         heading(Pt.noCards, 26),
-        control(Pt.reload, load),
+        gap,
+        mainAction(Pt.reload, load),
+        gap,
       ] else if (pick == null) ...[
         heading(Pt.noMatch, 26),
         gap,
         const Text(Pt.adjustHint),
-        control(adjust, change),
+        gap,
+        mainAction(adjust, change),
         control(later, defer),
       ] else ...[
-        heading(pick.name, 46),
-        gap,
+        heading(pick.name, 44),
+        const SizedBox(height: 8),
         Text(pick.meta, style: const TextStyle(fontWeight: FontWeight.w600)),
         gap,
-        Text(pick.care),
+        careNote(pick.care),
         gap,
         mainAction(
           Pt.viewActivity,
@@ -643,16 +711,18 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
       if (!j.fits(a)) ...[label(Pt.consult(a.reason(j))), gap],
       heading(a.name, 36),
       gap,
-      Text(a.meta),
+      Text(a.meta, style: const TextStyle(fontWeight: FontWeight.w600)),
       gap,
-      Text(a.care),
+      careNote(a.care),
       gap,
       line(true),
       gap,
       Text(n.goal),
       gap,
-      Text(a.phrase, style: serif(26)),
+      Text(a.phrase, style: serif(24).copyWith(fontStyle: FontStyle.italic)),
       Text(n.translation),
+      gap,
+      heading(Pt.guide, 23),
       gap,
       choices(supports, support, (i) => setState(() => support = i)),
       gap,
@@ -684,20 +754,25 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         Text('${a.phrase} · ${n.translation}'),
       ],
       gap,
-      heading(Pt.why, 23),
-      Text('${a.routine} · ${a.reason(j)}'),
+      if (!visiting && j.fits(a)) ...[label(Pt.putAway), space],
+      if (j.fits(a)) ...[
+        heading(Pt.why, 23),
+        Text('${a.routine} · ${a.reason(j)}'),
+      ],
       gap,
       label(Pt.draft),
       gap,
       if (!visiting) ...[
-        mainAction(Pt.swap, today),
+        if (j.fits(a)) ...[
+          mainAction(j.count(a.id) > 0 ? again : register, () => record(a)),
+          gap,
+        ],
+        control(Pt.swap, today),
         control(adjust, change),
         if (j.previous != null)
           control(Pt.previousChoice, () => open(catalog[j.previous!])),
         control(later, defer),
         control(cancel, defer),
-        if (j.fits(a))
-          control(j.count(a.id) > 0 ? again : register, () => record(a)),
       ],
       space,
       heading(Pt.alternative, 23),

@@ -5,6 +5,8 @@ import 'package:caderno/field.dart';
 import 'package:caderno/journal.dart';
 import 'package:caderno/pt.dart';
 
+import 'package:caderno/print.dart';
+
 import 'rehearsal.dart';
 
 void main() {
@@ -93,6 +95,59 @@ void main() {
     await w.tap(confirm);
     expect(w.device.data.count(4), 2);
   });
+  testWidgets('only a saved confirmation animates the sprig once', (t) async {
+    final w = Walk(t);
+    await w.start(0, history: false);
+    await w.tap(summary);
+    expect(find.byType(Sprig), findsNothing);
+    await w.tap(home);
+    await w.tap(register);
+    await w.tap(notes.first.name);
+    w.device.unavailable = true;
+    await w.tap(confirm);
+    expect(find.byType(Sprig), findsNothing);
+    w.device.unavailable = false;
+    await w.tap(retry);
+    Sprig sprig() => t.widget<Sprig>(find.byType(Sprig));
+    expect(sprig().bloom, isTrue);
+    expect(sprig().count, 1);
+    await w.tap(summary);
+    expect(sprig().bloom, isFalse);
+    await w.tap(back);
+    expect(sprig().bloom, isFalse);
+    await w.launch();
+    expect(find.byType(Sprig), findsNothing);
+    expect(w.device.data.events, [(0, 0)]);
+  });
+  testWidgets(
+    'short screen with reduced motion preserves care and static success',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(320, 510);
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final w = Walk(t);
+      await w.start(1, history: false);
+      await w.tap(Pt.viewActivity);
+      await w.tap(supports.last);
+      expect(find.text(notes[4].care), findsOneWidget);
+      expect(find.text(Pt.putAway), findsOneWidget);
+      await w.tap(register);
+      await w.tap(confirm);
+      expect(find.text(Pt.recorded), findsOneWidget);
+      final animations = t.widgetList<TweenAnimationBuilder<double>>(
+        find.descendant(
+          of: find.byType(Reveal),
+          matching: find.byType(TweenAnimationBuilder<double>),
+        ),
+      );
+      expect(animations.every((a) => a.duration == Duration.zero), isTrue);
+    },
+  );
   testWidgets('component gallery', (t) async {
     await t.pumpWidget(
       MaterialApp(

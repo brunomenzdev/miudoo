@@ -203,7 +203,15 @@ abstract final class Pt {
   static const finished = 'Jornada concluída';
   static const doneChapter = 'Capítulo concluído';
   static const pendingChapter = 'Em aberto · escolha uma das duas';
-  static const suggested = 'Próxima atividade sugerida';
+  static const suggested = 'Cabe na rotina';
+  static const repeat = 'Para repetir';
+  static const putAway =
+      'Quando estiver pronto, guarde o celular. A criança não precisa olhar para a tela.';
+  static const timeTitle = 'Tempo disponível';
+  static const dayTitle = 'Quando foi?';
+  static const rehearsalHistory = 'Ponto de partida';
+  static const guide = 'Como fazer';
+  static const choicesHint = 'Escolha só os momentos que cabem hoje.';
   static const noCards = 'Não há fichas locais';
   static const reload = 'Recarregar';
   static const noMatch = 'Nenhuma atividade cabe agora';
