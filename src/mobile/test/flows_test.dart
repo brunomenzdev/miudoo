@@ -4,6 +4,7 @@ import 'package:miudoo_internal/journey.dart';
 import 'package:miudoo_internal/main.dart';
 import 'package:miudoo_internal/notebook.dart';
 import 'package:miudoo_internal/pt.dart';
+import 'package:miudoo_internal/reading_pt.dart';
 
 import 'journey_test.dart' show Memory;
 
@@ -78,6 +79,8 @@ void main() {
     expect(find.text(Pt.noInterest), findsOneWidget);
     await tap(Pt.home);
     expect(find.text(Pt.noMatch), findsOneWidget);
+    expect(find.text(Pt.consult('Bom dia, sol')), findsOneWidget);
+    expect(find.text(Pt.edit), findsOneWidget);
     await tap(Pt.defer);
     await tap(Pt.summary);
     expect(find.text(Pt.progress(1, 0, 1)), findsOneWidget);
@@ -87,6 +90,11 @@ void main() {
     await tap(Pt.open);
     await tap('Passo a passo');
     await reopen();
+    expect(find.text(ReadingPt.draft), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(ReadingPt.draft)).dy,
+      lessThan(tester.getTopLeft(find.text('Onde está a lua?')).dy),
+    );
     await tap(Pt.resume('Onde está a lua?'));
     await tap('Ouvir');
     expect(find.textContaining('Áudio indisponível'), findsOneWidget);

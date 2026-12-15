@@ -8,6 +8,7 @@ import 'notebook.dart';
 import 'platform.dart';
 import 'pt.dart';
 import 'reading.dart';
+import 'reading_pt.dart';
 import 'selection.dart';
 
 void main() => runApp(const Notebook(Guide()));
@@ -238,6 +239,9 @@ class _GuideState extends State<Guide> with WidgetsBindingObserver {
     return reasons.isEmpty ? null : reasons.join(' ');
   }
 
+  String returnLabel(Activity a) =>
+      warning(a) == null ? Pt.resume(a.title) : Pt.consult(a.title);
+
   List<Widget> get footer => [
     Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -250,8 +254,11 @@ class _GuideState extends State<Guide> with WidgetsBindingObserver {
         Control(Pt.defer, defer),
       ],
     ),
-    if (current.choice != null)
-      Control(Pt.resume(activity(current.choice!).title), () => go(_Page.read)),
+    if (current.choice != null) ...[
+      const SizedBox(height: 1, child: ColoredBox(color: rule)),
+      gap,
+      Control(returnLabel(activity(current.choice!)), () => go(_Page.read)),
+    ],
     Control(Pt.record, () => go(_Page.pick)),
     Control(Pt.summary, () => go(_Page.summary)),
     if (current.choice != null) Control(Pt.cancel, defer),
@@ -455,15 +462,26 @@ class _GuideState extends State<Guide> with WidgetsBindingObserver {
         return PageSheet(
           phase: a.phase,
           children: [
+            const Text(ReadingPt.draft, style: callout),
+            gap,
             const Text(Pt.resumeTitle, style: section),
             gap,
             Text(a.title, style: headline),
             gap,
-            if (a.complete) ...[Text(a.instruction), gap, Text(a.care)],
+            if (warning(a) case final String issue) ...[
+              Notice(issue, error: true),
+              gap,
+            ],
+            if (a.complete) ...[
+              Text(a.instruction),
+              gap,
+              Text(a.care),
+            ] else
+              const Notice(Pt.unavailable, error: true),
             gap,
             const Text(Pt.unknown),
             gap,
-            Control(Pt.resume(a.title), () => go(_Page.read), primary: true),
+            Control(returnLabel(a), () => go(_Page.read), primary: true),
             Control(Pt.other, () => go(_Page.today)),
             Control(Pt.cancel, defer),
           ],

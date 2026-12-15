@@ -1,4 +1,5 @@
 abstract final class Pt {
+  static String consult(String title) => '$title · Apenas para consulta';
   static const conflict =
       'Os dados mudaram em outra janela. Recarregue e confira o que ficou salvo antes de continuar.';
   static const reload = 'Recarregar dados';

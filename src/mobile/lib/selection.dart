@@ -96,8 +96,11 @@ class Selection extends StatelessWidget {
             Control(Pt.retry, reload),
           ] else ...[
             const Notice(Pt.noMatch),
-            time,
-            ...footer,
+            gap,
+            Control(Pt.edit, adjust, primary: true),
+            Text(Pt.available(journey.minutes), style: contextStyle),
+            ...footer.take(1),
+            gap,
           ],
         ],
         if (entries.any((a) => a != pick)) ...[
@@ -117,7 +120,7 @@ class Selection extends StatelessWidget {
             ),
           const SizedBox(height: 1, child: ColoredBox(color: action)),
         ],
-        if (pick != null || entries.isEmpty) ...footer,
+        if (pick != null || entries.isEmpty) ...footer else ...footer.skip(1),
       ],
     );
   }

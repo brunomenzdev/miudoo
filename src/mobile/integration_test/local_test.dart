@@ -34,9 +34,14 @@ void main() {
       if (before == null) await tap('Brisa');
       if (before == null) await waitFor(Pt.suggested);
       final initial = Journey.decode((await device.read())!);
+      await waitFor(Pt.available(initial.minutes));
       final shortRoutine = initial.phase == 'Brisa' ? 'Despedida' : 'Descanso';
       final addRoutine = !initial.routines.contains(shortRoutine);
-      await tap(Pt.available(initial.minutes));
+      await tap(
+        find.text(Pt.noMatch).evaluate().isEmpty
+            ? Pt.available(initial.minutes)
+            : Pt.edit,
+      );
       await tap('1 min');
       if (addRoutine) await tap(shortRoutine);
       await tap(Pt.apply);
@@ -44,6 +49,7 @@ void main() {
       await tap('Passo a passo');
       await tap('Expressões');
       await tap(Pt.back);
+      await waitFor(Pt.available(1));
       final restored = Journal(device);
       await restored.load();
       expect(restored.value!.minutes, 1);
