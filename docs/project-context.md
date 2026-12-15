@@ -2,7 +2,7 @@
 
 Reviewed 2026-12-15 · Owner: human product owner and software architect · Stage: PM-02 Android review
 
-**[Plan MVP](../workflows/plan-mvp.md) complete.** On 2026-12-14 the owner approved [PL-01 through PL-06](product/product-roadmap.md) for the agreed [scope](product/mvp-scope.md#limites-do-mvp-comercial). The owner approved the [PM-01 flows](design/pm-01/README.md) in the PM-02 resumption instruction. The child is the sole learner. Only confirmed activities with the child advance the journey. The owner authorized direct integration of PM-02 into main without a pull request. Outreach, real data and release remain unapproved.
+**[Plan MVP](../workflows/plan-mvp.md) complete.** On 2026-12-14 the owner approved [PL-01 through PL-06](product/product-roadmap.md) for the agreed [scope](product/mvp-scope.md#limites-do-mvp-comercial). The owner approved the [PM-01 flows](design/pm-01/README.md) in the PM-02 resumption instruction. The child is the sole learner. Only confirmed activities with the child advance the journey. The current PM-02 mandate requires a pull request and preservation of the previous implementation. Outreach, real data and release remain unapproved.
 
 ## Product and authority
 
@@ -22,12 +22,12 @@ The owner chose [Lean](../methodology/profiles.md) on 2026-12-11 for a solo mobi
 | Product scope and MVP planning | PM-01 paper walkthrough and retest complete. PM-02 uses Pixel_9 and the [local plan](engineering/implementation-plan.md). Use guided selection and the eight synthetic fixtures. PM-03 needs editorial capacity and content delivery decisions. PM-04 can be simulated before publication. PM-05 needs identity and sync decisions. PM-06 needs commercial channel validation. Baselines remain unknown. |
 | UX and visual discovery | [Synthetic flows](design/pm-01/ensaio.md) cover interruption, cancellation and return. [Three studies and provenance](design/pm-01/art.md) document limits on reference access. |
 | Art direction and design system | [Design principles](design/design-principles.md) guide exploration. On 2026-12-15 the owner approved [A — Caderno de campo](design/pm-01/a.png). The [Android system](design/pm-01/art.md) adapts A with reversible tokens and states after independent critique. |
-| Architecture and implementation | The [internal app](../src/mobile) uses synthetic content, Flutter and a private Android snapshot. Access rules and offline behavior are defined at product level. Identity provider, production persistence, content updates, synchronization and offline protection mechanisms remain open. Record consequential commitments as [ADRs](../methodology/architecture/decision-records.md). |
+| Architecture and implementation | The [independent Android app](../src/caderno) uses synthetic content, Flutter and a private Android snapshot. Access rules and offline behavior are defined at product level. Identity provider, production persistence, content updates, synchronization and offline protection mechanisms remain open. Record consequential commitments as [ADRs](../methodology/architecture/decision-records.md). |
 | Quality and release | [Android checks and captures](engineering/implementation-plan.md#verification-checkpoint) cover synthetic use. Spoken accessibility and pronunciation, editorial approval and distribution remain open. |
 
 ## Next decision
 
-Review PM-02 code c0bc81d and the [verification checkpoint](engineering/implementation-plan.md#verification-checkpoint). Verify spoken accessibility and pronunciation on Android before considering family use. The [paired study](product/product-discovery.md#experimento-proposto-para-decisão) requires separate authorization. No dates or budget are committed. Pricing, pilot platform, sales channel and renewal handling after the payer leaves remain open.
+Review the PM-02 pull request for code 3e7e7dc and the [verification checkpoint](engineering/implementation-plan.md#verification-checkpoint). Verify spoken accessibility and pronunciation on Android before considering family use. The [paired study](product/product-discovery.md#experimento-proposto-para-decisão) requires separate authorization. No dates or budget are committed. Pricing, pilot platform, sales channel and renewal handling after the payer leaves remain open.
 
 ## Checks triggered by risk
 

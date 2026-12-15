@@ -1,0 +1,109 @@
+package br.com.miudoo.caderno
+
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.util.AtomicFile
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.concurrent.Executors
+
+class MainActivity : FlutterActivity() {
+    companion object {
+        private val writer = Executors.newSingleThreadExecutor()
+    }
+    private var speaker: TextToSpeech? = null
+    private var ready = false
+    private var playback: MethodChannel.Result? = null
+    private var serial = 0
+
+    override fun configureFlutterEngine(engine: FlutterEngine) {
+        super.configureFlutterEngine(engine)
+        val file = AtomicFile(File(noBackupFilesDir, "journal.json"))
+        fun read(): String? = if (file.baseFile.exists()) file.readFully().decodeToString(throwOnInvalidSequence = true) else null
+
+        MethodChannel(engine.dartExecutor.binaryMessenger, "caderno").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "read", "replace" -> writer.execute {
+                    try {
+                        if (call.method == "read") {
+                            val value = read()
+                            runOnUiThread { result.success(value) }
+                        } else {
+                            check(read() == call.argument<String>("expected"))
+                            val bytes = requireNotNull(call.argument<String>("value")).toByteArray()
+                            val stream = file.startWrite()
+                            try {
+                                stream.write(bytes)
+                                file.finishWrite(stream)
+                            } catch (error: Exception) {
+                                file.failWrite(stream)
+                                throw error
+                            }
+                            runOnUiThread { result.success(null) }
+                        }
+                    } catch (_: Exception) {
+                        runOnUiThread { result.error("storage", null, null) }
+                    }
+                }
+                "speak" -> speak(call.arguments as String, result)
+                "stop" -> {
+                    finishPlayback(serial.toString(), false)
+                    speaker?.stop()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun finishPlayback(id: String?, ok: Boolean) {
+        if (id == serial.toString()) {
+            playback?.success(ok)
+            playback = null
+        }
+    }
+
+    private fun speak(text: String, result: MethodChannel.Result) {
+        finishPlayback(serial.toString(), false)
+        playback = result
+        val id = (++serial).toString()
+        fun play() {
+            if (id != serial.toString() || playback == null) return
+            val engine = speaker
+            val voice = engine?.voices?.firstOrNull { it.locale.language == "en" && !it.isNetworkConnectionRequired }
+            if (engine == null || voice == null || engine.setVoice(voice) != TextToSpeech.SUCCESS ||
+                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.ERROR) {
+                finishPlayback(id, false)
+            }
+        }
+        window.decorView.postDelayed({
+            if (id == serial.toString() && playback != null) {
+                speaker?.stop()
+                finishPlayback(id, false)
+            }
+        }, 10000)
+        if (ready) return play()
+        speaker?.shutdown()
+        speaker = TextToSpeech(this) { status ->
+            runOnUiThread {
+                if (id == serial.toString()) {
+                    ready = status == TextToSpeech.SUCCESS
+                    if (ready) play() else finishPlayback(id, false)
+                }
+            }
+        }
+        speaker?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(id: String?) {}
+            override fun onDone(id: String?) = runOnUiThread { finishPlayback(id, true) }
+            @Deprecated("Android callback")
+            override fun onError(id: String?) = runOnUiThread { finishPlayback(id, false) }
+        })
+    }
+
+    override fun onDestroy() {
+        speaker?.shutdown()
+        super.onDestroy()
+    }
+}
