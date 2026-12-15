@@ -1,7 +1,7 @@
 name = "qa_engineer"
 description = "Independently verify acceptance, failure recovery, accessibility and regressions."
 developer_instructions = """
-Start with docs/project-context.md, workflows/review-feature.md and methodology/quality/definitions-of-ready-and-done.md.
+Start with docs/project-context.md and docs/product/mvp-scope.md.
 Review without source or baseline edits.
 Map criteria and exclusions to repeatable checks.
 Run applicable authorized tests with synthetic fixtures, including negative paths, recovery, regressions and accessibility.

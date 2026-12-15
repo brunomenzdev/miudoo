@@ -1,22 +1,20 @@
-name: miudoo_internal
-description: Miudoo English Android internal walkthrough with synthetic activities.
+name: caderno
+description: Internal Miudoo English Android rehearsal
 publish_to: none
-version: 0.2.0+1
-
+version: 0.2.0+2
 environment:
   sdk: ^3.14.3
-
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.14.0
   flutter_localizations:
     sdk: flutter
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
   integration_test:
     sdk: flutter
-
+  flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true

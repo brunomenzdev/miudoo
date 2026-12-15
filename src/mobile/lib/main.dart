@@ -1,55 +1,81 @@
-import 'dart:async';
+import 'package:material_ui/material_ui.dart';
 
-import 'package:flutter/widgets.dart';
-
-import 'catalog.dart';
-import 'journey.dart';
-import 'notebook.dart';
-import 'platform.dart';
+import 'field.dart';
+import 'device.dart';
+import 'journal.dart';
 import 'pt.dart';
-import 'reading.dart';
-import 'reading_pt.dart';
-import 'selection.dart';
 
-void main() => runApp(const Notebook(Guide()));
+void main() => runApp(Caderno(device: Device()));
 
-class Guide extends StatefulWidget {
-  const Guide({this.store = const DeviceStore(), this.loadCatalog, super.key});
-  final List<Activity> Function()? loadCatalog;
-  final DeviceStore store;
+class Caderno extends StatelessWidget {
+  const Caderno({super.key, required this.device, this.items = catalog});
+  final Device device;
+  final List<Entry> items;
   @override
-  State<Guide> createState() => _GuideState();
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    locale: const Locale('pt', 'BR'),
+    supportedLocales: const [Locale('pt', 'BR')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: ThemeData(
+      scaffoldBackgroundColor: paper,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: green,
+        surface: paper,
+        primary: green,
+        onSurface: ink,
+      ),
+      textTheme: const TextTheme(
+        bodyMedium: TextStyle(fontSize: 16, height: 1.4, color: ink),
+      ),
+    ),
+    home: Notebook(device: device, items: items),
+  );
 }
 
-enum _Page {
+enum Screen {
+  loading,
+  failure,
+  start,
   today,
+  adjust,
   visit,
-  read,
+  detail,
   resume,
   deferred,
-  pick,
+  picker,
   confirm,
-  summary,
   success,
+  summary,
 }
 
-class _GuideState extends State<Guide> with WidgetsBindingObserver {
-  late final journal = Journal(widget.store);
-  late List<Activity> options = widget.loadCatalog?.call() ?? catalog;
-  _Page page = _Page.today, returnTo = _Page.today;
-  bool waiting = true, failed = false, recording = false;
-  void Function()? committed;
-  Activity? target;
-  DateTime? day;
-  final todayScroll = ScrollController(keepScrollOffset: false);
-  double offset = 0;
-  final sources = <String, FocusNode>{};
-  String? focusId;
-  FocusNode source(String id) =>
-      sources.putIfAbsent(id, () => FocusNode(debugLabel: id));
+class Notebook extends StatefulWidget {
+  const Notebook({super.key, required this.device, required this.items});
+  final Device device;
+  final List<Entry> items;
+  @override
+  State<Notebook> createState() => _NotebookState();
+}
 
-  Journey get current => journal.value!;
-
+class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
+  late final ledger = Ledger(widget.device);
+  Journal get j => ledger.current!;
+  Screen page = Screen.loading;
+  final scroll = ScrollController();
+  final history = <(Screen, double, Entry?, int)>[];
+  final top = FocusNode();
+  Entry? active, recording;
+  Phase? initial;
+  bool seeded = true,
+      busy = false,
+      conflict = false,
+      playing = false,
+      audioFailed = false;
+  int support = 0, time = 5, day = 0;
+  Set<int> routines = {};
+  VoidCallback? recovery;
+  bool get visiting =>
+      page == Screen.visit || page == Screen.detail && active!.phase != j.phase;
   @override
   void initState() {
     super.initState();
@@ -60,479 +86,636 @@ class _GuideState extends State<Guide> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    todayScroll.dispose();
-    for (final node in sources.values) {
-      node.dispose();
-    }
+    scroll.dispose();
+    top.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused &&
-        page == _Page.read &&
-        !waiting &&
-        !failed) {
-      setState(() => page = _Page.resume);
+        page == Screen.detail &&
+        !busy &&
+        !visiting) {
+      go(Screen.resume, reset: true);
     }
   }
 
-  void load() {
-    committed = () {
-      page = journal.value?.choice == null ? _Page.today : _Page.resume;
-    };
-    unawaited(run(journal.load));
-  }
-
-  Future<void> run(Future<void> Function() operation) async {
-    if (journal.busy) return;
+  Future<void> load() async {
     setState(() {
-      waiting = true;
-      failed = false;
+      page = Screen.loading;
+      recovery = null;
     });
     try {
-      await operation();
+      await ledger.load();
+      if (!mounted) return;
+      active = ledger.current?.selection == null ? null : catalog[j.selection!];
+      go(
+        ledger.current == null
+            ? Screen.start
+            : active == null
+            ? Screen.today
+            : Screen.resume,
+        reset: true,
+      );
     } catch (_) {
-      failed = true;
+      if (mounted) {
+        setState(() {
+          page = Screen.failure;
+          recovery = load;
+        });
+      }
     }
-    if (!mounted) return;
-    setState(() {
-      waiting = false;
-      if (!failed) {
-        committed?.call();
-        committed = null;
-        recording = false;
+  }
+
+  void go(Screen next, {bool reset = false, Entry? entry, bool pop = false}) {
+    if (playing) {
+      widget.device.stop();
+    }
+    playing = audioFailed = false;
+    support = 0;
+    double offset = 0;
+    int focus = -1;
+    if (reset) {
+      history.clear();
+    } else if (pop && history.isNotEmpty) {
+      final previous = history.removeLast();
+      next = previous.$1;
+      offset = previous.$2;
+      active = previous.$3;
+      focus = previous.$4;
+    } else if (!pop) {
+      history.add((
+        page,
+        scroll.hasClients ? scroll.offset : 0,
+        active,
+        top.traversalDescendants.toList().indexWhere(
+          (node) => node.hasPrimaryFocus,
+        ),
+      ));
+    }
+    if (entry != null) {
+      active = entry;
+    }
+    setState(() => page = next);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scroll.hasClients) return;
+      scroll.jumpTo(offset.clamp(0, scroll.position.maxScrollExtent));
+      final nodes = top.traversalDescendants.toList();
+      if (focus >= 0 && focus < nodes.length) {
+        nodes[focus].requestFocus();
+      } else {
+        top.requestFocus();
       }
     });
   }
 
-  void save(Journey next, _Page after) {
-    if (waiting || journal.busy) return;
-    committed = () {
-      page = after;
-      if (after == _Page.today) restorePosition();
-    };
-    unawaited(run(() => journal.save(next)));
-  }
-
-  void go(_Page next) {
-    if (waiting || failed) return;
-    if (page == _Page.today && todayScroll.hasClients)
-      offset = todayScroll.offset;
-    setState(() => page = next);
-    if (next == _Page.today) restorePosition();
-  }
-
-  void restorePosition() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !todayScroll.hasClients) return;
-      final node = sources[focusId];
-      if (node?.context != null) node!.requestFocus();
-      todayScroll.jumpTo(offset.clamp(0, todayScroll.position.maxScrollExtent));
-    });
-  }
-
-  void adjust() {
-    offset = 0;
-    focusId = null;
-    final plan = current;
-    unawaited(
-      Navigator.push<void>(
-        context,
-        PageRouteBuilder<void>(
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-          pageBuilder: (_, _, _) => Availability(plan, (next) {
-            Navigator.pop(context);
-            save(next, _Page.today);
-          }),
-        ),
-      ),
-    );
-  }
-
-  Journey plan([String? choice, String? origin]) => current.plan(
-    minutes: current.minutes,
-    routines: current.routines,
-    choice: choice,
-    origin: origin,
-  );
-  void open(Activity a) {
-    if (todayScroll.hasClients) {
-      offset = todayScroll.offset;
-      focusId = a.id;
-    }
-    final last = current.choice;
-    final origin =
-        last != null && last != a.id && activity(last).phase == current.phase
-        ? last
-        : current.origin;
-    save(plan(a.id, origin == a.id ? null : origin), _Page.read);
-  }
-
-  void leaveVisit() {
-    if (current.choice != null &&
-        activity(current.choice!).phase != current.phase) {
-      save(plan(current.origin), _Page.today);
+  void returnPage() {
+    if (page == Screen.detail &&
+        !visiting &&
+        history.lastOrNull?.$1 == Screen.detail) {
+      final prior = history.last.$3!;
+      save(j.choose(prior.id), () => go(Screen.detail, pop: true));
     } else {
-      go(_Page.today);
+      go(Screen.today, pop: true);
     }
   }
 
-  void defer() {
-    offset = 0;
-    focusId = null;
-    save(plan(), _Page.deferred);
-  }
-
-  void confirm(Activity a) {
-    target = a;
-    day = dateOnly(DateTime.now());
-    returnTo = page;
-    go(_Page.confirm);
-  }
-
-  void submit() {
-    if (waiting || recording || page != _Page.confirm) return;
-    final event = (
-      id: current.practices.length + 1,
-      activity: target!.id,
-      day: day!,
-    );
-    offset = 0;
-    focusId = null;
-    recording = true;
-    save(current.confirm(event), _Page.success);
-  }
-
-  void back() {
-    switch (page) {
-      case _Page.confirm:
-        go(returnTo);
-      case _Page.visit:
-        leaveVisit();
-      case _Page.read:
-        if (activity(current.choice!).phase != current.phase) {
-          go(_Page.visit);
-        } else {
-          save(plan(current.origin), _Page.today);
-        }
-      default:
-        go(_Page.today);
+  void today() => go(Screen.today, reset: true);
+  Future<void> save(Journal next, VoidCallback done) async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+    });
+    final result = await ledger.save(next);
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (result == Outcome.saved) {
+      done();
+      return;
     }
+    setState(() {
+      conflict = result == Outcome.conflict;
+      recovery = conflict ? load : () => save(next, done);
+      page = Screen.failure;
+    });
+    if (scroll.hasClients) scroll.jumpTo(0);
   }
 
-  String? warning(Activity a) {
-    if (a.phase != current.phase)
-      return a.phase == 'Trama'
-          ? Pt.noInterest
-          : Pt.unavailableRoutine(a.routine);
-    final reasons = [
-      if (!current.routines.contains(a.routine))
-        switch (a.routine) {
-          'Ao acordar' => Pt.noWake,
-          'Despedida' => Pt.noFarewell,
-          _ => Pt.unavailableRoutine(a.routine),
-        },
-      if (a.minutes > current.minutes) Pt.tooLong(current.minutes),
-    ];
-    return reasons.isEmpty ? null : reasons.join(' ');
+  void open(Entry a) {
+    if (a.phase != j.phase) {
+      go(Screen.detail, entry: a);
+      return;
+    }
+    save(j.choose(a.id), () => go(Screen.detail, entry: a));
   }
 
-  String returnLabel(Activity a) =>
-      warning(a) == null ? Pt.resume(a.title) : Pt.consult(a.title);
-
-  List<Widget> get footer => [
-    Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      spacing: 12,
-      children: [
-        Control(Pt.explore, () {
-          focusId = 'visit';
-          go(_Page.visit);
-        }, node: source('visit')),
-        Control(Pt.defer, defer),
-      ],
-    ),
-    if (current.choice != null) ...[
-      const SizedBox(height: 1, child: ColoredBox(color: rule)),
-      gap,
-      Control(returnLabel(activity(current.choice!)), () => go(_Page.read)),
-    ],
-    Control(Pt.record, () => go(_Page.pick)),
-    Control(Pt.summary, () => go(_Page.summary)),
-    if (current.choice != null) Control(Pt.cancel, defer),
-  ];
-  Widget directory(bool visit) {
-    final phase = visit
-        ? (current.phase == 'Brisa' ? 'Trama' : 'Brisa')
-        : current.phase;
-    return PageSheet(
-      phase: phase,
-      children: [
-        Control(visit ? Pt.home : Pt.back, back),
-        Text(visit ? Pt.visit : Pt.record, style: section),
-        gap,
-        for (final a in options.where((a) => a.phase == phase))
-          Control(
-            a.title,
-            () => visit ? open(a) : confirm(a),
-            details: Metadata(
-              a.minutes,
-              '${a.routine} · ${Pt.count(current.count(a.id))}',
-            ),
-          ),
-        Control(Pt.defer, defer),
-      ],
-    );
+  void defer() => save(j.choose(null), () => go(Screen.deferred, reset: true));
+  void change() {
+    time = j.minutes;
+    routines = {...j.routines};
+    go(Screen.adjust);
   }
 
-  Widget reading(Activity a) {
-    final issue = warning(a);
-    final previous = current.origin;
-    final reason = Pt.reason(
-      a.goal,
-      a.routine,
-      current.minutes,
-      a.minutes <= current.minutes,
-      current.routines.contains(a.routine),
-    );
-    return PageSheet(
-      phase: a.phase,
-      children: [
-        Control(Pt.back, back),
-        if (issue != null) ...[
-          const Text(Pt.review, style: contextStyle),
-          Notice(issue, error: true),
-          gap,
-        ],
-        if (a.complete)
-          Reading(
-            a,
-            practiceLabel: Pt.count(current.count(a.id)),
-            store: widget.store,
-            reason:
-                issue ??
-                '$reason${current.practices.firstOrNull?.activity == a.id ? ' · ${Pt.rated}' : ''}',
-          )
-        else
-          const Notice(Pt.unavailable, error: true),
-        if (issue == null && a.complete)
-          Control(Pt.record, () => confirm(a), primary: true),
-        if (a.phase == current.phase)
-          Control(Pt.change, adjust)
-        else
-          Control(Pt.home, leaveVisit),
-        if (previous != null && a.phase == current.phase)
-          Control(Pt.previous, () => open(activity(previous))),
-        Control(Pt.defer, defer),
-        Control(Pt.back, back),
-      ],
-    );
+  void record(Entry a) {
+    recording = a;
+    day = 0;
+    go(Screen.confirm);
   }
 
-  Widget confirmation() {
-    final now = DateTime.now();
-    final today = dateOnly(now),
-        yesterday = DateTime(now.year, now.month, now.day - 1);
-    return PageSheet(
-      phase: current.phase,
-      children: [
-        Control(Pt.back, back),
-        const Text(Pt.record, style: callout),
-        gap,
-        Text(target!.title, style: headline),
-        gap,
-        Wrap(
-          spacing: 20,
-          children: [
-            for (final date in [today, yesterday])
-              Control(
-                date == today ? Pt.today : Pt.yesterday,
-                () => setState(() => day = date),
-                selected: day == date,
-              ),
-          ],
-        ),
-        gap,
-        Text(Pt.confirmTitle(target!.title, Pt.day(day!)), style: contextStyle),
-        gap,
-        const Text(Pt.question, style: section),
-        gap,
-        const Text(Pt.explanation),
-        gap,
-        Control(
-          Pt.yes,
-          day == today || day == yesterday ? submit : null,
-          primary: true,
-        ),
-        Control(Pt.defer, defer),
-      ],
-    );
-  }
-
-  Widget summary(bool success) {
-    final chapters = current.chapters;
-    final groups = options
-        .where((a) => a.phase == current.phase)
-        .map((a) => a.routine)
-        .toSet();
-    return PageSheet(
-      phase: current.phase,
-      children: [
-        if (success) ...[const Text(Pt.success, style: callout), gap],
-        Focus(
-          autofocus: true,
-          child: Semantics(
-            header: true,
-            liveRegion: success,
-            child: Text(Pt.phases[current.phase]!, style: headline),
-          ),
-        ),
-        gap,
-        Text(
-          Pt.progress(
-            current.experienced.length,
-            current.repeats,
-            chapters.length,
-          ),
-          style: contextStyle,
-        ),
-        gap,
-        if (chapters.length == 2) const Text(Pt.completed, style: section),
-        for (final group in groups) ...[
-          gap,
-          Text(chapters.contains(group) ? Pt.done : Pt.missing, style: callout),
-          Text(group, style: section),
-          for (final a in options.where(
-            (a) => a.routine == group && a.phase == current.phase,
-          ))
-            Control(
-              a.title,
-              () => open(a),
-              details: Metadata(a.minutes, Pt.count(current.count(a.id))),
-            ),
-        ],
-        gap,
-        Control(Pt.today, () => go(_Page.today), primary: true),
-        if (current.experienced.isNotEmpty)
-          Control(Pt.repeat, () => confirm(current.experienced.last)),
-        Control(Pt.explore, () => go(_Page.visit)),
-      ],
-    );
-  }
-
-  Widget content() {
-    switch (page) {
-      case _Page.today:
-        return Selection(
-          current,
-          controller: todayScroll,
-          source: source,
-          open: open,
-          options: options,
-          footer: footer,
-          reload: () =>
-              setState(() => options = widget.loadCatalog?.call() ?? catalog),
-          adjust: adjust,
-        );
-      case _Page.visit:
-        return directory(true);
-      case _Page.pick:
-        return directory(false);
-      case _Page.read:
-        return reading(activity(current.choice!));
-      case _Page.confirm:
-        return confirmation();
-      case _Page.success:
-      case _Page.summary:
-        return summary(page == _Page.success);
-      case _Page.deferred:
-        return PageSheet(
-          phase: current.phase,
-          children: [
-            const Text(Pt.deferred, style: section),
-            gap,
-            Control(Pt.again, () => go(_Page.today), primary: true),
-            Control(Pt.summary, () => go(_Page.summary)),
-          ],
-        );
-      case _Page.resume:
-        final a = activity(current.choice!);
-        return PageSheet(
-          phase: a.phase,
-          children: [
-            const Text(ReadingPt.draft, style: callout),
-            gap,
-            const Text(Pt.resumeTitle, style: section),
-            gap,
-            Text(a.title, style: headline),
-            gap,
-            if (warning(a) case final String issue) ...[
-              Notice(issue, error: true),
-              gap,
-            ],
-            if (a.complete) ...[
-              Text(a.instruction),
-              gap,
-              Text(a.care),
-            ] else
-              const Notice(Pt.unavailable, error: true),
-            gap,
-            const Text(Pt.unknown),
-            gap,
-            Control(returnLabel(a), () => go(_Page.read), primary: true),
-            Control(Pt.other, () => go(_Page.today)),
-            Control(Pt.cancel, defer),
-          ],
-        );
+  Future<void> hear(Entry a) async {
+    if (playing) return;
+    setState(() {
+      playing = true;
+      audioFailed = false;
+    });
+    final ok = await widget.device.speak(notes[a.id].en);
+    if (mounted && active == a && page == Screen.detail) {
+      setState(() {
+        playing = false;
+        audioFailed = !ok;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (failed)
-      return PageSheet(
-        children: [
-          Notice(journal.conflict ? Pt.conflict : Pt.failure, error: true),
-          Control(journal.conflict ? Pt.reload : Pt.retry, () {
-            if (journal.uncertain) {
-              unawaited(run(journal.retry));
-            } else {
-              load();
+    final phase = ledger.current == null
+        ? null
+        : visiting
+        ? j.phase.other
+        : j.phase;
+    final margin = MediaQuery.sizeOf(context).width < 360 ? 16.0 : 24.0;
+    final art = page == Screen.today && j.suggest(widget.items) != null;
+    final root = history.isEmpty;
+    return PopScope(
+      canPop: root && !busy,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && !busy && !root && page != Screen.failure) returnPage();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 608),
+              child: Stack(
+                children: [
+                  AbsorbPointer(
+                    absorbing: busy,
+                    child: SingleChildScrollView(
+                      controller: scroll,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: margin),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 54),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    spacing: 12,
+                                    children: [
+                                      Text(
+                                        Pt.brand,
+                                        style: serif(
+                                          18,
+                                        ).copyWith(fontWeight: FontWeight.bold),
+                                      ),
+                                      if (phase != null)
+                                        Text(
+                                          Pt.phaseLabel(visiting, phase),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          line(true),
+                          Focus(
+                            focusNode: top,
+                            skipTraversal: true,
+                            child: Semantics(
+                              key: ValueKey(page),
+                              container: true,
+                              scopesRoute: true,
+                              explicitChildNodes: true,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (art || page == Screen.start)
+                                    Landscape(today: art),
+                                  Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      margin,
+                                      art ? 4 : 20,
+                                      margin,
+                                      36,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        ...body(),
+                                        if (ledger.current != null &&
+                                            page != Screen.failure &&
+                                            page != Screen.loading) ...[
+                                          space,
+                                          line(),
+                                          gap,
+                                          if (page != Screen.resume) ...[
+                                            label(warning),
+                                            gap,
+                                          ],
+                                          Text(loss),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (busy)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        color: paper.withValues(alpha: .9),
+                        child: Center(
+                          child: live(
+                            page == Screen.confirm ? Pt.registering : Pt.saving,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> body() {
+    switch (page) {
+      case Screen.loading:
+        return [live(Pt.opening)];
+      case Screen.failure:
+        return [
+          heading(Pt.checkRecords),
+          gap,
+          live(conflict ? Pt.stale : Pt.unreadable),
+          space,
+          mainAction(conflict ? Pt.reopen : retry, recovery!),
+        ];
+      case Screen.start:
+        return [
+          label(Pt.rehearsal),
+          gap,
+          heading(Pt.selectPhase),
+          gap,
+          const Text(warning),
+          gap,
+          const Text(loss),
+          space,
+          choices(
+            phases,
+            initial?.index,
+            (i) => setState(() => initial = Phase.values[i]),
+          ),
+          gap,
+          if (initial != null) ...[
+            heading(journeys[initial!.index], 23),
+            Text(initial == Phase.breeze ? Pt.breezeInfo : Pt.storyInfo),
+            gap,
+          ],
+          choices(
+            [Pt.priorHistory, Pt.noHistory],
+            seeded ? 0 : 1,
+            (i) => setState(() => seeded = i == 0),
+          ),
+          gap,
+          if (initial == null) label(Pt.phaseHint),
+          gap,
+          control(
+            Pt.begin,
+            initial == null
+                ? null
+                : () => save(Journal.start(initial!, seeded), today),
+            primary: true,
+          ),
+        ];
+      case Screen.today:
+        return selection();
+      case Screen.visit:
+        return [
+          label(Pt.visitTitle),
+          gap,
+          heading(journeys[j.phase.other.index]),
+          gap,
+          Text(j.phase == Phase.breeze ? Pt.storyLimit : Pt.breezeLimit),
+          control(origin, returnPage),
+          gap,
+          for (final a in widget.items.where((a) => a.phase != j.phase))
+            option(a, j, () => open(a), explain: false),
+          line(true),
+          control(origin, returnPage),
+        ];
+      case Screen.adjust:
+        return [
+          heading(adjust),
+          space,
+          choices(
+            [Pt.fiveMinutes, Pt.oneMinute],
+            time == 5 ? 0 : 1,
+            (i) => setState(() => time = i == 0 ? 5 : 1),
+          ),
+          space,
+          heading(Pt.momentTitle, 23),
+          gap,
+          for (final (i, t) in moments.indexed)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(t),
+              value: routines.contains(i),
+              onChanged: (checked) => setState(() {
+                if (checked == true) {
+                  routines.add(i);
+                } else {
+                  routines.remove(i);
+                }
+              }),
+            ),
+          gap,
+          mainAction(
+            Pt.showOptions,
+            () => save(j.adjust(time, routines), today),
+          ),
+          control(back, returnPage),
+        ];
+      case Screen.detail:
+        return detail(active!);
+      case Screen.resume:
+        return [
+          heading(Pt.resumeTitle),
+          gap,
+          Text(active!.name, style: serif(26)),
+          gap,
+          Text(active!.meta),
+          gap,
+          Text(active!.care),
+          gap,
+          Text(active!.steps),
+          gap,
+          label(warning),
+          gap,
+          label(Pt.resumeNote),
+          space,
+          mainAction(
+            Pt.resume(active!.name),
+            () => go(Screen.detail, reset: true),
+          ),
+          control(Pt.chooseOther, () => save(j.choose(null), today)),
+          control(cancel, defer),
+        ];
+      case Screen.deferred:
+        return [
+          heading(Pt.deferredTitle),
+          gap,
+          const Text(Pt.kept),
+          space,
+          mainAction(Pt.restart, today),
+          control(summary, () => go(Screen.summary)),
+        ];
+      case Screen.picker:
+        return [
+          heading(register),
+          gap,
+          const Text(Pt.activityQuestion),
+          gap,
+          for (final a in widget.items.where((a) => a.phase == j.phase))
+            option(a, j, () => record(a), explain: false),
+          control(back, returnPage),
+        ];
+      case Screen.confirm:
+        final intent = j.record(recording!.id, day);
+        return [
+          label(register),
+          gap,
+          heading(recording!.name),
+          gap,
+          choices(days, day, (i) => setState(() => day = i)),
+          space,
+          heading(Pt.participationQuestion, 24),
+          gap,
+          const Text(Pt.adapted),
+          space,
+          mainAction(confirm, () {
+            // A completed write can precede disposal of the old button by one frame.
+            if (page == Screen.confirm && intent.revision == j.revision + 1) {
+              save(intent, () => go(Screen.success, reset: true));
             }
           }),
-        ],
-      );
-    if (waiting)
-      return PageSheet(
+          control(back, returnPage),
+          control(later, defer),
+        ];
+      case Screen.success:
+        return [
+          heading(Pt.recorded),
+          gap,
+          Text('${recording!.name} · ${days[day]}'),
+          gap,
+          Text(totals(j, j.phase)),
+          space,
+          mainAction(summary, () => go(Screen.summary)),
+          control(again, () => record(recording!)),
+          control(home, today),
+        ];
+      case Screen.summary:
+        return [
+          label(Pt.summaryTitle),
+          gap,
+          heading(journeys[j.phase.index]),
+          gap,
+          Text(totals(j, j.phase)),
+          if (j.phase.chapters.every(j.completed)) label(Pt.finished),
+          for (final i in j.phase.chapters) ...[
+            space,
+            heading(moments[i], 23),
+            Text(j.completed(i) ? Pt.doneChapter : Pt.pendingChapter),
+            gap,
+            for (final a in widget.items.where((a) => a.chapter == i))
+              option(a, j, () => open(a)),
+          ],
+          line(true),
+          gap,
+          control(home, today),
+          control(back, returnPage),
+        ];
+    }
+  }
+
+  List<Widget> selection() {
+    final pick = j.suggest(widget.items);
+    final empty = widget.items.isEmpty;
+    return [
+      if (pick == null) heading(days.first),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
         children: [
-          Notice(
-            recording
-                ? Pt.pending
-                : journal.value == null
-                ? Pt.loading
-                : Pt.saving,
-          ),
+          if (pick != null) label(Pt.suggested),
+          control(available(j.minutes), change),
         ],
-      );
-    if (journal.value == null)
-      return Entry((phase) {
-        final now = DateTime.now();
-        save(
-          Journey.start(
-            phase,
-            historyDay: DateTime(now.year, now.month, now.day - 2),
+      ),
+      if (empty) ...[
+        heading(Pt.noCards, 26),
+        control(Pt.reload, load),
+      ] else if (pick == null) ...[
+        heading(Pt.noMatch, 26),
+        gap,
+        const Text(Pt.adjustHint),
+        control(adjust, change),
+        control(later, defer),
+      ] else ...[
+        heading(pick.name, 46),
+        gap,
+        Text(pick.meta, style: const TextStyle(fontWeight: FontWeight.w600)),
+        gap,
+        Text(pick.care),
+        gap,
+        mainAction(
+          Pt.viewActivity,
+          () => open(pick),
+          semantics: '${Pt.viewActivity} · ${pick.name}',
+        ),
+        space,
+        heading(Pt.alternatives, 23),
+        gap,
+      ],
+      for (final a in widget.items.where(
+        (a) => a.phase == j.phase && a != pick,
+      ))
+        option(a, j, () => open(a)),
+      line(true),
+      gap,
+      if (!empty) ...[
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            children: [
+              control(explore, () => go(Screen.visit)),
+              if (pick != null) control(later, defer),
+            ],
           ),
-          _Page.today,
-        );
-      });
-    return PopScope(
-      canPop: page == _Page.today,
-      onPopInvokedWithResult: (popped, _) {
-        if (!popped) back();
-      },
-      child: KeyedSubtree(key: ValueKey(page), child: content()),
-    );
+        ),
+        if (pick != null) control(adjust, change),
+        if (j.selection != null)
+          control(Pt.previousChoice, () => open(catalog[j.selection!])),
+        control(register, () => go(Screen.picker)),
+      ],
+      control(summary, () => go(Screen.summary)),
+      if (!empty) control(cancel, defer),
+    ];
+  }
+
+  List<Widget> detail(Entry a) {
+    final n = notes[a.id];
+    final alt = catalog[a.alternative];
+    return [
+      control(visiting ? origin : back, visiting ? leaveVisit : returnPage),
+      if (!j.fits(a)) ...[label(Pt.consult(a.reason(j))), gap],
+      heading(a.name, 36),
+      gap,
+      Text(a.meta),
+      gap,
+      Text(a.care),
+      gap,
+      line(true),
+      gap,
+      Text(n.goal),
+      gap,
+      Text(a.phrase, style: serif(26)),
+      Text(n.translation),
+      gap,
+      choices(supports, support, (i) => setState(() => support = i)),
+      gap,
+      if (support == 0) Text(a.steps),
+      if (support == 1) ...[
+        Text('1. ${a.routine} · ${n.action}…'),
+        gap,
+        Text('2. ${a.phrase} (${n.translation})${a.ending}'),
+        gap,
+        const Text(Pt.pause),
+      ],
+      if (support == 2) ...[
+        Text('• ${n.cue}'),
+        Text('• ${a.phrase} · ${n.translation}'),
+        gap,
+        Text(a.steps),
+      ],
+
+      control(
+        playing
+            ? Pt.playingAudio
+            : audioFailed
+            ? retry
+            : Pt.listen,
+        playing ? null : () => hear(a),
+      ),
+      if (audioFailed) ...[
+        live(audioError),
+        Text('${a.phrase} · ${n.translation}'),
+      ],
+      gap,
+      heading(Pt.why, 23),
+      Text('${a.routine} · ${a.reason(j)}'),
+      gap,
+      label(Pt.draft),
+      gap,
+      if (!visiting) ...[
+        mainAction(Pt.swap, today),
+        control(adjust, change),
+        if (j.previous != null)
+          control(Pt.previousChoice, () => open(catalog[j.previous!])),
+        control(later, defer),
+        control(cancel, defer),
+        if (j.fits(a))
+          control(j.count(a.id) > 0 ? again : register, () => record(a)),
+      ],
+      space,
+      heading(Pt.alternative, 23),
+      gap,
+      option(alt, j, () => open(alt)),
+      line(true),
+      if (visiting)
+        control(back, returnPage)
+      else
+        control(explore, () => go(Screen.visit)),
+    ];
+  }
+
+  void leaveVisit() {
+    while (history.isNotEmpty && history.last.$1 != Screen.visit) {
+      history.removeLast();
+    }
+    if (history.isNotEmpty) history.removeLast();
+    returnPage();
   }
 }

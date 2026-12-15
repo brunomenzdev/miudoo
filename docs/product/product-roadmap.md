@@ -13,11 +13,17 @@
 
 O plano considera uma pessoa responsável pelo produto, design e engenharia, com revisão editorial independente a designar. Disponibilidade semanal, custos, dispositivos e capacidade de revisão ainda são desconhecidos.
 
-## Agora
+## PM-01 e PM-02
 
-**PM-01 — Adaptar a escolha quando a rotina muda.** O responsável pelo produto verifica em papel se os dois caminhos da [comparação exploratória](product-discovery.md#experimento-proposto-para-decisão) permitem escolher, trocar, adiar e voltar. Usar oito atividades fictícias, sem participantes externos. O [plano do primeiro incremento](../engineering/implementation-plan.md) detalha o ensaio e os critérios de saída. A comparação com participantes depende de autorização própria. Sem ela, AV-01 permanece inconclusivo.
+**PM-01 — Adaptar a escolha quando a rotina muda.** Ensaio interno em papel concluído. O responsável aprovou troca, exploração, adiamento, retorno, aviso de incompatibilidade e confirmação. O [reteste](https://github.com/brunomenzdev/miudoo/blob/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/docs/design/pm-01/README.md) comparou escolha livre e guiada nas duas ordens com oito fichas fictícias. A [comparação com participantes](product-discovery.md#experimento-proposto-para-decisão) exige autorização separada. AV-01 permanece inconclusivo.
 
-## Em seguida
+**PM-02 — Caderno de campo.** [Integrado no PR #2](https://github.com/brunomenzdev/miudoo/pull/2) para ensaio Android interno. Ver [limites e pendências](../project-context.md).
+
+## Próximo incremento proposto
+
+**PM-02.5 — Visual Identity & Experience Polish**, antes de PM-03, sujeito à aprovação do responsável. Melhorar qualidade visual, movimento, resposta emocional, ilustrações, transições, microinterações e efeitos de celebração sem mudar funcionalidades. Preservar acessibilidade, redução de movimento, privacidade infantil e aprendizagem sem tela. A criança não precisa ver a celebração. Manter as regras de confirmação e progresso.
+
+## Critérios de entrega aprovados
 
 | ID e resultado | Dependências e responsável | Evidência de conclusão |
 | --- | --- | --- |

@@ -1,37 +1,20 @@
 # Miudoo project context
 
-Reviewed 2026-12-15 · Owner: human product owner and software architect · Stage: PM-02 Android review
-
-**[Plan MVP](../workflows/plan-mvp.md) complete.** On 2026-12-14 the owner approved [PL-01 through PL-06](product/product-roadmap.md) for the agreed [scope](product/mvp-scope.md#limites-do-mvp-comercial). The owner approved the [PM-01 flows](design/pm-01/README.md) in the PM-02 resumption instruction. The child is the sole learner. Only confirmed activities with the child advance the journey. The current PM-02 mandate requires a pull request and preservation of the previous implementation. Outreach, real data and release remain unapproved.
-
-## Product and authority
-
-Miudoo English is the first commercial offering on a shared family education platform. Prioritize Brazilian caregivers with intermediate English or some fluency who want guidance for children aged 6 months to 3 years. The adult uses the app in pt-BR. The child can participate entirely away from the screen.
-
-The [agreed vision](product/product-vision.md) defines the intended outcome and exclusions. Preserve child-centered learning, caregiver guidance, flexible participation, human content review and child privacy. The brand remains provisional. Demand, willingness to pay, a family subscription and recurring family use remain hypotheses.
-
-The owner decides scope, pedagogy, visual direction, architecture, data policy and release under [project instructions](../AGENTS.md). Keep Flutter for mobile per the owner's current direction. Section 14 of the vision describes an earlier proposed stack. Backend, infrastructure and identity choices remain open. No accepted ADR was identified at onboarding.
-
-## Profile and readiness
-
-The owner chose [Lean](../methodology/profiles.md) on 2026-12-11 for a solo mobile MVP with reversible experiments. Keep short decisions here and link [domain records](README.md) when needed. Apply deeper checks to affected work as exposure grows.
-
-| Stage | Evidence and remaining decision |
-| --- | --- |
-| Initialization and discovery | Product direction and owner established. Published alternatives compared. The founder wants daily guidance within a longer journey, a choice of alternatives and freedom to explore. New content and detailed history are separate purchase and renewal hypotheses. Independent demand and family use remain unverified. |
-| Product scope and MVP planning | PM-01 paper walkthrough and retest complete. PM-02 uses Pixel_9 and the [local plan](engineering/implementation-plan.md). Use guided selection and the eight synthetic fixtures. PM-03 needs editorial capacity and content delivery decisions. PM-04 can be simulated before publication. PM-05 needs identity and sync decisions. PM-06 needs commercial channel validation. Baselines remain unknown. |
-| UX and visual discovery | [Synthetic flows](design/pm-01/ensaio.md) cover interruption, cancellation and return. [Three studies and provenance](design/pm-01/art.md) document limits on reference access. |
-| Art direction and design system | [Design principles](design/design-principles.md) guide exploration. On 2026-12-15 the owner approved [A — Caderno de campo](design/pm-01/a.png). The [Android system](design/pm-01/art.md) adapts A with reversible tokens and states after independent critique. |
-| Architecture and implementation | The [independent Android app](../src/caderno) uses synthetic content, Flutter and a private Android snapshot. Access rules and offline behavior are defined at product level. Identity provider, production persistence, content updates, synchronization and offline protection mechanisms remain open. Record consequential commitments as [ADRs](../methodology/architecture/decision-records.md). |
-| Quality and release | [Android checks and captures](engineering/implementation-plan.md#verification-checkpoint) cover synthetic use. Spoken accessibility and pronunciation, editorial approval and distribution remain open. |
+PM-02 merged on 2026-12-15 in [PR #2](https://github.com/brunomenzdev/miudoo/pull/2). The only application is [src/mobile](../src/mobile). It implements the internal Android slice of LM-01, CA-07 and CA-08 with one fictional learner, guided choice and eight draft activities. They do not count toward CE-06 or CE-07. Outreach, personal data and distribution remain unauthorized.
 
 ## Next decision
 
-Review the PM-02 pull request for code 3e7e7dc and the [verification checkpoint](engineering/implementation-plan.md#verification-checkpoint). Verify spoken accessibility and pronunciation on Android before considering family use. The [paired study](product/product-discovery.md#experimento-proposto-para-decisão) requires separate authorization. No dates or budget are committed. Pricing, pilot platform, sales channel and renewal handling after the payer leaves remain open.
+The owner can review [PM-02.5](product/product-roadmap.md#próximo-incremento-proposto) before PM-03. The current [Caderno de campo direction](design/design-principles.md#caderno-de-campo-no-android) remains approved. Before family use, listen to TalkBack reading order and English pronunciation on Android. The [Pixel_9 results](https://github.com/brunomenzdev/miudoo/blob/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/docs/engineering/implementation-plan.md#verification-checkpoint) and [captures](https://github.com/brunomenzdev/miudoo/tree/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/docs/design/pm-02/caderno) establish prior synthetic coverage only. The retired prototype and its [tests and golden](https://github.com/brunomenzdev/miudoo/tree/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/src/mobile/test) and [integration scenario](https://github.com/brunomenzdev/miudoo/tree/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/src/mobile/integration_test) remain in Git.
+
+## Decisions and open questions
+
+- [Vision](product/product-vision.md) and [MVP scope and acceptance](product/mvp-scope.md) define the commercial target. Brand clearance, demand, sustained use, willingness to pay and baselines remain open. The [adult study](product/product-discovery.md#experimento-proposto-para-decisão) needs separate approval.
+- [Roadmap](product/product-roadmap.md) records PL-01 to PL-06. Editorial capacity, devices, dates, budget, price, pilot platform, sales channel and renewal after payer departure are unresolved.
+- [Architecture](architecture.md) covers local decisions. Content delivery, offline protection, production storage, identity, synchronization, backend and infrastructure remain open. Record consequential decisions with owner approval.
 
 ## Checks triggered by risk
 
-- **Design.** Follow [Design Engineering](../methodology/design/design-engineering.md). Extract visual relationships from permitted sources and compare original alternatives on the same activity choice. Inspect real renders with synthetic fixtures, narrow layouts, enlarged text, screen readers, contrast, reduced motion and recovery states. Record device, revision, findings and retests per [visual QA](../methodology/design/visual-quality-assurance.md). Review external skills for Flutter fit, licensing and security before any approved installation.
+- **Design.** Inspect actual renders with synthetic data against the approved system. Check rights and provenance before using external references.
 - **Content.** Treat the catalog as draft material. Before family use, obtain qualified human review of age, readiness, supervision, alternatives and stopping cues. Verify correction and withdrawal under CE-04 and CE-10, including the risk of offline access for up to seven days.
 - **Data and access.** Before real data use, complete the impact assessment and [qualified reviews](product/mvp-scope.md#validações-antes-do-uso-real), including ECA Digital applicability, authority, minimum fields, retention and deletion. Verify server-side isolation across families and children, revoked access and pending offline writes with negative tests before sharing real data.
-- **Distribution.** Reassess the profile at changes to data, scope or deployment. Use Standard readiness for continuous production. Resolve application identity and signing, verify the intended target, and establish release authority, observation and recovery before distribution.
+- **Distribution.** Resolve application identity and signing, verify the intended target, and establish release authority, observation and recovery before distribution.

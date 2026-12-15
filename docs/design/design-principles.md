@@ -1,6 +1,6 @@
 # Miudoo — Design Principles
 
-**Status:** direção de design; não é design system final nem especificação de telas.
+**Direção aprovada para PM-02** · Caderno de campo. O sistema Android abaixo aplica os princípios ao ensaio local. A identidade definitiva continua em aberto.
 
 ## 1. Intenção
 
@@ -54,4 +54,56 @@ Explicar por que cada dado é solicitado, permitir pular o opcional e tornar rev
 
 ## 9. Critérios de revisão visual
 
-Antes de aprovar uma tela, verificar: objetivo claro em poucos segundos; hierarquia e ação principal; coerência com tokens e identidade; ausência de ornamentação genérica; legibilidade e acessibilidade; estados reais; utilidade fora da tela; respeito ao ritmo familiar. Revisar em dispositivos e tamanhos reais. Usar Figma ou referência aprovada como fonte visual quando disponível; não tratar mockups exploratórios como especificações finais. Registrar decisões duráveis no design system quando criado, sem duplicar este documento.
+Antes de aprovar uma tela, verificar: objetivo claro em poucos segundos; hierarquia e ação principal; coerência com tokens e identidade; ausência de ornamentação genérica; legibilidade e acessibilidade; estados reais; utilidade fora da tela; respeito ao ritmo familiar. Revisar em dispositivos e tamanhos reais. Usar Figma ou referência aprovada como fonte visual quando disponível; não tratar mockups exploratórios como especificações finais. Registrar decisões duráveis no sistema abaixo.
+
+
+## Caderno de campo no Android
+
+Referência inspecionada em tamanho original, [A](caderno.png), SHA-256 iniciado por `bb0ca0c5`. As medidas abaixo orientam a implementação e a crítica. A aprovação visual cobre a direção. O responsável também aprovou os caminhos do [ensaio](https://github.com/brunomenzdev/miudoo/blob/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/docs/design/pm-01/ensaio.md) e da [mesa](https://github.com/brunomenzdev/miudoo/blob/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/docs/design/pm-01/mesa.md) ao retomar PM-02. Para PM-02 aplicar apenas o [recorte móvel](../product/product-roadmap.md) com fichas sintéticas. Manter a comparação L/G, a avaliação, as metas e o retorno após vários dias fora desta entrega.
+
+### Tinta, papel e composição
+
+| Token | Uso |
+| --- | --- |
+| `paper` e `onAction` · `#FAF5E8` | Fundo integral, texto e seta sobre a ação principal |
+| `ink` e `focus` · `#26392D` | Corpo, nomes da lista e anel externo de foco |
+| `action` · `#214635` | Marca, títulos, minutos em destaque, links, filete principal, seleção e fundo do botão |
+| `accent` · `#8B4026` | Chamada editorial, motivo de incompatibilidade ou falha acompanhado de texto explícito |
+| `rule` · `#C9CBB5` | Filetes decorativos de 1 dp entre alternativas. Usar `action` para limites essenciais |
+
+Usar famílias do sistema Android via Flutter, sem incorporar os arquivos das fontes do estudo. Pares em sp para tamanho e altura de linha, sujeitos à escala do aparelho. Em `serif`, marca 18/24 peso 700, Hoje 32/38 itálico 400, título 46/50 regular, seção 23/29 e nome da alternativa 20/26 regulares. Em sans padrão, texto 16/22 peso 400, contexto e links 16/22 peso 600, metadados 15/20 peso 400 com duração 700, ação 18/24 peso 600. Preservar acentos e quebras naturais. Aumentar a altura da linha para acomodar a fonte efetiva quando necessário.
+
+- **Ritmo em dp.** 4 entre título de linha e dados, 8 entre elementos relacionados, 12 no interior das linhas, 16 entre blocos de leitura, 20 no interior lateral do botão, 24 entre seções, 32 antes do encerramento. Coluna central de até 560 com margem mínima de 24. Uma superfície plana, sem sombra. Cabeçalho mínimo de 54 com marca à esquerda, fase à direita e filete inferior.
+- **Gravura.** Em Hoje, reservar cerca de 150 de altura a 390 de largura após o cabeçalho. Estender até as bordas. Sol laranja à direita atrás da colina ocre, planos verdes sobrepostos, ramos laterais, aves pequenas e grão irregular estável restrito à gravura. Manter o céu de papel livre à esquerda para “Hoje” em texto real. Desenhar em camada decorativa isolada. Nas páginas de leitura, conservar a tipografia e o filete, liberando o espaço da paisagem para os cuidados.
+- **Adaptação.** Abaixo de 360 de largura usar margens de 16. Em altura útil abaixo de 700 reduzir a gravura para cerca de 96, mantendo o horizonte. Se houver colisão, mover Hoje acima da imagem e empilhar marca e fase, disponibilidade e chamada, metadados, escolhas e links na ordem de leitura. Usar a medida efetiva do texto ampliado. Uma rolagem vertical em área segura, com espaço para teclado, sem rodapé fixo ou reticências.
+
+### Controles e resposta
+
+Usar controles Flutter com semântica nativa e estados de foco e toque. Uma ação principal de largura disponível, altura mínima 54 e raio 8, texto à esquerda, seta fina de avanço à direita. Setas de 20 a 24 dp, traço de 2, espelhadas conforme a direção. Voltar usa seta inversa e nome acessível. Omitir a seta decorativa da leitura e, se faltar espaço, do desenho. Ações secundárias são links sublinhados. Alternativas ocupam no mínimo 73 de altura com nome, duração em negrito, rotina e contagem em peso regular. Ler “Sem registro” quando faltar histórico.
+
+| Estado | Resposta visual e acessível |
+| --- | --- |
+| Repouso e foco | Linha ou controle inteiro acionável, mínimo de 48 × 48 dp. Usar anel de 2 dp em tinta separado por 2 dp de papel. Ordem de teclado e de leitura acompanha a página. Tornar o foco visível após a rolagem. |
+| Pressionado | Realçar o contorno e sublinhar o nome de imediato. No botão, usar fundo de tinta e manter o texto de papel. Restaurar ao soltar ou arrastar para fora. |
+| Selecionado | Fase, tempo, dia e apoio usam escolhas nomeadas com marca de seleção, peso forte e estado selecionado anunciado. Rotinas simultâneas usam caixas de seleção. Permitir quebra entre opções. |
+| Indisponível | Expor motivo junto à ação desativada, em tinta legível e com estado desativado na semântica. Manter a leitura da opção incompatível. Se faltarem cuidados ou instruções, substituir a orientação incompleta por explicação, troca e adiamento. |
+| Espera e falha | Anunciar a espera uma vez em região dinâmica, sem deslocar a página. Preservar a escolha e oferecer “Tentar de novo” na falha. Sem rede, manter acesso às fichas locais válidas. Nenhuma permissão opcional condiciona a leitura. |
+| Conclusão | Substituir o envio pelo resultado persistido, com foco no título do resumo e uma única leitura do resultado. Evitar avisos temporários, efeitos de recompensa e avanço automático. |
+
+Mudanças de estado e de página são imediatas, sem movimento espacial, inclusive com redução de movimento. Ao abrir uma página, focar o título. Ao fechar, recuperar o acionador e a posição. Ao trocar apoio, manter foco no controle e preservar os cuidados. Excluir a gravura da árvore semântica. Usar um único nome por linha e incluir o título no nome de “Ver atividade”.
+
+### Continuidade da leitura
+
+1. **Entrada e Hoje.** Identificar o ensaio entre adultos, a criança fictícia e o risco de perda dos dados ao apagar, desinstalar ou perder o aparelho. Após a fase manual, mostrar a sugestão, tempo disponível ajustável, nome, duração, rotina, materiais, cuidados e ação. Seguir com alternativas e saídas conforme A. Manter resumo e registro acessíveis sem abrir ficha.
+2. **Troca e exploração.** Recalcular o motivo a cada mudança, inclusive na volta à escolha anterior. Sem opção compatível, retirar a gravura e o botão da sugestão. Explicar a condição ausente e permitir ajustar, explorar ou adiar. Com catálogo vazio, explicar a falta de fichas locais, permitir recarregar e preservar o acesso ao resumo. Em outra fase, identificar a visita e restaurar a origem ao voltar.
+3. **Ficha e interrupção.** Exibir resumo, frase, tradução, supervisão, sinais de parada e alternativa em leitura linear. Os [três apoios](https://github.com/brunomenzdev/miudoo/blob/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/docs/design/pm-01/mesa.md#apoio-compartilhado) mudam a apresentação. Falha de áudio mantém transcrição e nova tentativa junto ao controle. Ao reabrir, oferecer retomar pelo nome, trocar ou cancelar. Adiar ou cancelar explica a preservação do progresso e permite nova escolha.
+4. **Registro.** Mostrar nome, dia, pergunta explícita, confirmação e volta. Em “Registrando”, bloquear envio duplicado. Se o resultado for incerto, verificar o mesmo registro antes de tentar de novo. Mostrar práticas, repetições e capítulos em texto após sucesso. Uma nova experiência exige nova confirmação. Consultar ou reabrir preserva o total.
+
+### Critérios de revisão móvel
+
+- Exercitar fase manual, alteração do tempo, os três apoios com falha de áudio, retomada, confirmação duplicada e repetição legítima. Comparar a seleção cheia com o caso N sem sugestão. Distinguir catálogo vazio de falta de opção compatível.
+- Durante carregamento, anunciar a espera uma vez. Em falha, preservar escolha e oferecer nova tentativa. Sem cuidado ou orientação completa, explicar a indisponibilidade e oferecer troca ou adiamento. Sem conexão, manter apenas o conteúdo local válido. Permissão opcional negada não bloqueia a leitura.
+- Ao confirmar, anunciar “Registrando”, impedir reenvio simultâneo e devolver foco ao resumo no sucesso. Em falha incerta, verificar o resultado antes de tentar o mesmo registro. Não incrementar o resumo até confirmação. Fechar um detalhe devolve o foco ao acionador.
+- Registrar dispositivo, revisão, tema e evidências antes e depois de correções. Conferir 320 e 390 de largura lógica, fonte padrão e 200%, nomes extensos, teclado, leitor de tela, contraste, foco, redução de movimento e áreas seguras. Manter cuidados completos em leitura linear, sem depender de cor, som ou gesto. Interromper se houver barreira aos cuidados ou progresso por consulta.
+
+Direção A aprovada em 15/12/2026. A [prancha original](caderno.png) tem 390 × 844 unidades a 2×. A tipografia do estudo é provisória. Os [estudos e fontes](https://github.com/brunomenzdev/miudoo/blob/f9f005962366bfd4339fe34a63fda5f35fc949153363454553397aa0fbb15554/docs/design/pm-01/art.md) registram a procedência e os limites de uso. Não redistribuir fontes ou imagens de terceiros sem licença. A proposta PM-02.5 ainda depende de aprovação.
