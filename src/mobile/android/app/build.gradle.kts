@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.miudoo.miudoo_internal"
+    namespace = "br.com.miudoo.caderno"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +15,8 @@ android {
     }
 
     defaultConfig {
-        // Internal synthetic walkthrough only.
-        applicationId = "dev.miudoo.miudoo_internal"
+        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        applicationId = "br.com.miudoo.caderno"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -29,6 +29,13 @@ android {
         versionName = flutter.versionName
     }
 
+    buildTypes {
+        release {
+            // TODO: Add your own signing config for the release build.
+            // Signing with the debug keys for now, so `flutter run --release` works.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
 }
 
 kotlin {
