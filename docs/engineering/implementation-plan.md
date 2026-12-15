@@ -43,7 +43,7 @@ Owner mandate of 2026-12-15. Apply the [roadmap](../product/product-roadmap.md) 
 | 6. Journey | 2–5, engineering lead | Manual phase, loss warning, eight fixtures, three supports and audio fallback, B/T/N/I/R, explicit repeats and summary |
 | 7. Refinement | 6, visual critic | Android captures, pass A per screen and component, pass B in sequence, corrected recaptures against [rubric](../../methodology/design/visual-quality-assurance.md) |
 | 8. Verification | 6–7, QA and architecture reviewers | Format, analyze, unit, widget, golden, integration, offline relaunch, negative cases, narrow and enlarged layouts, focus and spoken checks |
-| 9. Handoff | 8, engineering lead | Review diff, debug APK, revision, evidence and gaps in PR. Keep draft while checks remain open |
+| 9. Handoff | 8, engineering lead | Review diff, debug APK, revision, evidence and remaining gaps. Owner authorized direct integration into main |
 
 ### Reversible Android experiment
 
