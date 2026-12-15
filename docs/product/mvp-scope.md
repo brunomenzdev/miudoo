@@ -1,6 +1,6 @@
 # Miudoo English — definição de escopo
 
-Rascunho de 12/12/2026 · Orientação diária, onboarding, conteúdo, progressão, gamificação, personalização, acesso familiar e privacidade definidos com ressalvas de validação jurídica, técnica e editorial · MVP como um todo e pesquisa sem aprovação
+**Escopo fechado em 14/12/2026.** Por delegação do responsável pelo produto, as decisões finais de [limites e controles](#limites-do-mvp-comercial) e [avaliação](#critérios-de-sucesso-e-interrupção) consolidam os blocos anteriores. Permanecem as validações jurídicas, técnicas e editoriais. Este registro não autoriza pesquisa, coleta, implementação, publicação ou vendas.
 
 ## Qual decisão o adulto precisa conseguir tomar?
 
@@ -111,7 +111,7 @@ Em 12/12/2026, o responsável pelo produto priorizou **jornadas curtas por fase*
 
 ## Catálogo inicial e operação editorial
 
-**Em análise em 12/12/2026.** CE-01 a CE-04 registradas por delegação. CE-05 a CE-10 aguardam decisão do responsável pelo produto. A [comparação exploratória](product-discovery.md#experimento-proposto-para-decisão) mantém as oito atividades fictícias do item 02 de [conteúdo](#conteúdo-e-experiência-educacional), independentemente do volume para uso real.
+**Bloco definido em 14/12/2026.** O responsável pelo produto aprovou CE-05 a CE-09 (opção A) e CE-10 (opção B). CE-01 a CE-04 foram registradas por delegação. A [comparação exploratória](product-discovery.md#experimento-proposto-para-decisão) mantém as oito atividades fictícias do item 02 de [conteúdo](#conteúdo-e-experiência-educacional), independentemente do volume para uso real.
 
 | ID | Regra operacional |
 | --- | --- |
@@ -120,18 +120,20 @@ Em 12/12/2026, o responsável pelo produto priorizou **jornadas curtas por fase*
 | CE-03 | Conferir sequência, equivalências, prontidão, frequência, materiais, supervisão, interrupção, inclusão, instruções nos três apoios e correspondência entre inglês, áudio e pt-BR. Revisar novamente os aspectos afetados por qualquer alteração antes de publicar. Preservar identidade em correções e exigir mapeamento explícito do progresso se mudar a estrutura. |
 | CE-04 | Vincular sinalizações à atividade e versão, sem exigir identificação infantil (NC-04). Registrar triagem e providência. Ao conhecer uma retirada, impedir a abertura das instruções inclusive por histórico ou link antigo, recalcular a sugestão e preservar registros e conclusões. Oferecer equivalente revisado com o mesmo acesso ou explicar a lacuna e permitir adiar. |
 
-### Propostas para decisão conjunta
+### Cobertura e operação aprovadas
 
-| ID | Recomendação pendente | Critério de escolha |
+| ID | Decisão aprovada | Critério de escolha |
 | --- | --- | --- |
 | CE-05 | Planejar quatro fases orientativas de 6–11, 12–23, 24–35 e 36–47 meses, incluindo os três anos completos. Submeter os cortes e a adequação aos revisores antes de declarar cobertura. | Explicita o limite superior e permite revisar separadamente cada ano. Preservar escolha manual, exploração e aviso de lacunas conforme onboarding e PD-08. |
 | CE-06 | Por fase, uma jornada gratuita com dois capítulos essenciais em rotinas diferentes. Cada capítulo tem um grupo essencial com duas atividades distintas de equivalência revisada. Incluir em cada capítulo uma opção de até cinco minutos sem materiais especiais e outra de duração diferente. | Quatro opções por fase, 16 no total. Permite concluir com duas práticas, uma por grupo, salvo repetição pedagogicamente exigida. Verificar troca para uma rotina mais curta e conclusão sem compra. |
 | CE-07 | Para oferecer assinatura, exigir mais uma jornada completa por fase com a mesma estrutura e objetivos adicionais. Sem cobrança, dispensar esse lote como condição para avaliar o gratuito. | Mais 16 atividades, 32 ao todo. A família encontra continuidade na própria fase. A quantidade não comprova disposição a pagar. |
-| CE-08 | Publicar por lotes completos revisados, sem prometer frequência fixa de novidades. Antes de ampliar a oferta, aferir esforço de autoria, áudio, revisão e correção em uma jornada completa. | Falta evidência de capacidade editorial e do efeito de novidades na renovação. Se faltar capacidade para a cobertura proposta, devolver a decisão de redução ao responsável pelo produto. |
+| CE-08 | Publicar por lotes completos revisados, sem prometer frequência fixa de novidades. Antes de ampliar a oferta, aferir o esforço de autoria, áudio, revisão e correção e o custo total de produção em uma jornada completa. | Falta evidência de capacidade editorial e do efeito de novidades na renovação. Se faltar capacidade para a cobertura aprovada, devolver a decisão de redução ao responsável pelo produto. |
 | CE-09 | Começar com operação manual documentada e publicação independente do aplicativo. Exigir revisão qualificada independente do autor, cobrindo fase e inglês, por uma ou mais pessoas. Permitir que o responsável pelo produto acumule autoria e publicação após os pareceres. Adiar painel próprio até haver gargalo ou falhas de controle. | Reduz a necessidade de equipe e ferramentas, mantendo a revisão independente. O responsável pelo produto designa revisores e quem pode publicar e suspender antes do uso real. |
-| CE-10 | Diante de indício plausível de risco, suspender preventivamente a versão sem aguardar correção. Verificar retiradas ao reconectar. Permitir abrir instruções offline por até sete dias desde a última verificação do catálogo, inclusive sem conta. Depois exigir atualização para reabrir. Respeitar limites mais curtos de acesso familiar ou comercial. | Uma semana é uma proposta operacional para limitar o uso de versões desatualizadas. Um aparelho desconectado pode exibir conteúdo suspenso nesse intervalo. Validar o risco antes do uso real. Preservar o registro de práticas conforme CA-35 e PD-38. |
+| CE-10 | Diante de indício plausível de risco, suspender preventivamente a versão sem aguardar correção. Verificar retiradas ao reconectar. Permitir abrir instruções offline por até sete dias desde a última verificação do catálogo, inclusive sem conta. Depois exigir atualização para reabrir. Respeitar limites mais curtos de acesso familiar ou comercial. | Um aparelho desconectado pode exibir conteúdo suspenso nesse intervalo. Validar o risco antes do uso real. Preservar o registro de práticas conforme CA-35 e PD-38. |
 
-**Cenários de aceitação propostos.** Com dados fictícios, concluir os dois grupos gratuitos por caminhos diferentes e trocar de fase sem perder conclusões. Tentar publicar com parecer pendente e conferir que a versão não aparece. Suspender a sugestão atual e verificar a substituição gratuita. Retirar a última equivalente de um grupo pendente e sinalizar a lacuna sem conceder conclusão automática. Em aparelho desconectado, verificar vencimento e reconexão antecipada separadamente. Em ambos os casos, impedir reabertura da versão suspensa após o limite ou a ciência da suspensão. Uma correção só retorna após revisão e nova publicação.
+**Cobertura mínima para a oferta de assinatura.** Oito jornadas, 16 capítulos e 32 atividades distintas, sendo 16 gratuitas e 16 adicionais. Aplicar CB-02 antes de abrir vendas.
+
+**Cenários de aceitação.** Com dados fictícios, concluir os dois grupos gratuitos por caminhos diferentes e trocar de fase sem perder conclusões. Tentar publicar com parecer pendente e conferir que a versão não aparece. Suspender a sugestão atual e verificar a substituição gratuita. Retirar a última equivalente de um grupo pendente e sinalizar a lacuna sem conceder conclusão automática. Em aparelho desconectado, verificar vencimento e reconexão antecipada separadamente. Em ambos os casos, impedir reabertura da versão suspensa após o limite ou a ciência da suspensão. Uma correção só retorna após revisão e nova publicação.
 
 ## Conteúdo e experiência educacional
 
@@ -156,7 +158,7 @@ Em 12/12/2026, o responsável pelo produto priorizou **jornadas curtas por fase*
 
 **Verificação proposta com adultos e cenários fictícios.** Em cada modalidade, verificar o acesso direto às instruções e aos cuidados. Abrir os detalhes ou ouvir o áudio deixa o histórico inalterado. Se o áudio falhar e a rotina mudar, o texto permite escolher uma alternativa mais curta ou adiar. Conferir que uma atividade retirada deixa de ser sugerida e seu histórico permanece.
 
-**Decisões reservadas à revisão editorial.** O responsável pelo produto deve designar revisores para fundamentar faixas, prontidão, materiais, método e frequência de cada atividade. O volume do catálogo para uso real depende da capacidade de autoria e revisão. A aprovação deste bloco não autoriza pesquisa, publicação ou uso em família.
+**Decisões reservadas à revisão editorial.** O responsável pelo produto deve designar revisores para fundamentar faixas, prontidão, materiais, método e frequência de cada atividade. Se a capacidade de autoria e revisão for insuficiente, aplicar CE-08. A aprovação deste bloco não autoriza pesquisa, publicação ou uso em família.
 
 ## Progressão e gamificação
 
@@ -216,7 +218,7 @@ Em 12/12/2026, o responsável pelo produto priorizou **jornadas curtas por fase*
 | PG-25 | Histórico cronológico com data, atividade, capítulo, jornada, primeira prática ou repetição e avaliação opcional. Filtrar por período, jornada e tipo de realização. Reabrir atividades disponíveis conforme [MO-06](#monetização-assinatura-e-acesso-comercial). Adiar anotações livres conforme PD-13. Aplicar [PD-26 a PD-30](#retenção-e-inatividade). |
 | PG-26 | Resumir práticas totais, atividades distintas, repetições, constância, capítulos, jornadas, sementes e conquistas por semana atual, mês atual e período disponível. Não deduzir habilidades a partir das contagens. |
 | PG-27 | Oferecer hoje e ontem no registro rápido e datas anteriores válidas pelo histórico. Recusar datas futuras. Permitir corrigir a data e excluir com confirmação e explicação dos efeitos. Recalcular contagens, metas, jardim e conquistas afetados por dados incorretos. Preservar o restante. |
-| PG-28 | Na comparação inicial, incluir registro, repetição e resumo do avanço em capítulos e jornadas. Simular a meta quando pertinente. Reservar sementes, jardim, conquistas, histórico detalhado e estatísticas completas à avaliação de continuidade. A aprovação do bloco não fecha o MVP. |
+| PG-28 | Na comparação inicial, incluir registro, repetição e resumo do avanço em capítulos e jornadas. Simular a meta quando pertinente. Reservar sementes, jardim, conquistas, histórico detalhado e estatísticas completas à avaliação de continuidade. A avaliação de continuidade segue AV-02 e AV-03. |
 
 ### Cenários de aceitação com dados fictícios
 
@@ -299,7 +301,7 @@ Em 12/12/2026, o responsável pelo produto priorizou **jornadas curtas por fase*
 
 ## Conta familiar e controle de acesso
 
-**CA-01 a CA-40 aprovadas integralmente pelo responsável pelo produto em 12/12/2026**, com os cenários de aceitação e as exclusões deste bloco. O adulto pode começar sozinho e depois compartilhar o percurso da criança com outros adultos autorizados. A aprovação define o comportamento do produto. A seleção para o MVP, a coleta real e a implementação continuam em aberto.
+**CA-01 a CA-40 aprovadas integralmente pelo responsável pelo produto em 12/12/2026**, com os cenários de aceitação e as exclusões deste bloco. O adulto pode começar sozinho e depois compartilhar o percurso da criança com outros adultos autorizados. Aplicar os [limites do MVP](#limites-do-mvp-comercial).
 
 ### Estrutura familiar
 
@@ -308,7 +310,7 @@ Em 12/12/2026, o responsável pelo produto priorizou **jornadas curtas por fase*
 | CA-01 | Cada adulto tem conta individual e credenciais próprias. |
 | CA-02 | A família é um espaço privado de adultos autorizados e perfis infantis. |
 | CA-03 | A criança tem perfil educacional, sem credenciais, login ou acesso independente. |
-| CA-04 | Permitir múltiplas crianças e múltiplos adultos por família. Limites comerciais ficam em aberto. |
+| CA-04 | Permitir múltiplas crianças e múltiplos adultos por família sem cota comercial por pessoa no MVP, conforme MO-05. |
 | CA-05 | Um adulto pode participar de várias famílias. Exigir seleção explícita da família ativa e isolar completamente os espaços. |
 | CA-06 | Cada perfil infantil pertence a uma única família. Para compartilhar o percurso entre residências, autorizar os adultos nessa mesma família. |
 
@@ -597,7 +599,7 @@ Verificações futuras com dados fictícios.
 
 ## Monetização, assinatura e acesso comercial
 
-**Bloco definido em 12/12/2026.** O responsável pelo produto aprovou MO-04 e MO-05 (opção A) e MO-06 (opção B). MO-01 a MO-03 foram registradas por delegação. A [assinatura familiar](product-vision.md#12-modelo-comercial) é a oferta escolhida para avaliação. [Compra e renovação](product-discovery.md#o-que-motivaria-a-assinatura) precisam de evidências próprias. A inclusão de cobrança no MVP permanece aberta.
+**Bloco definido em 12/12/2026.** O responsável pelo produto aprovou MO-04 e MO-05 (opção A) e MO-06 (opção B). MO-01 a MO-03 foram registradas por delegação. A [assinatura familiar](product-vision.md#12-modelo-comercial) é a oferta escolhida para avaliação. [Compra e renovação](product-discovery.md#o-que-motivaria-a-assinatura) precisam de evidências próprias. A [cobrança no MVP](#cobrança-no-mvp) foi aprovada em 14/12/2026.
 
 | ID | Regra operacional |
 | --- | --- |
@@ -613,9 +615,29 @@ Verificações futuras com dados fictícios.
 
 **Motivos da escolha.** Em MO-05, o responsável pelo produto considerou limitar o gratuito a um adulto e uma criança. Preferiu permitir que mais responsáveis instalem o aplicativo em seus celulares e que a família possa experimentá-lo mais vezes com diferentes crianças. Em MO-06, identificou o risco de que o acesso permanente às atividades pagas já praticadas permita acumular um catálogo amplo e reduza o incentivo à renovação. Os efeitos sobre uso e renovação ainda precisam de validação.
 
-Preço, periodicidade, teste promocional, eventuais limites quantitativos, venda avulsa e futuras disciplinas ficam para validação comercial. Antes de cobrar, validar condições de contratação, recuperação de compra e distribuição em cada canal.
+A oferta inicial segue CB-05 e CA-04. Antes de cobrar, validar preço, condições de contratação, recuperação de compra e distribuição no canal escolhido.
 
 **Verificação fictícia.** Dois adultos sincronizam dois perfis infantis gratuitamente e repetem uma atividade da jornada gratuita. A família assina, restaura em outro aparelho sem duplicar a contratação e registra uma prática paga. Outra família da mesma conta não recebe o benefício. Cancelar a renovação e conferir o acesso até o fim da vigência. Depois, localizar a prática no histórico completo e confirmar que suas instruções pagas continuam bloqueadas inclusive pelo histórico. Verificar a restrição de filtros avançados e estatísticas detalhadas e a continuidade do registro gratuito, progresso, jardim, conquistas e exportação.
+
+## Cobrança no MVP
+
+**Bloco definido em 14/12/2026.** O responsável pelo produto aprovou CB-04 a CB-08 (opção A em todas). CB-01 a CB-03 derivam de decisões anteriores. O MVP comercial inclui contratação real da [assinatura familiar](#monetização-assinatura-e-acesso-comercial). A comparação exploratória permanece sem cobrança. A aprovação de escopo não autoriza transações, coleta ou distribuição.
+
+| ID | Regra operacional derivada das decisões aprovadas |
+| --- | --- |
+| CB-01 | Aplicar MO-01 a MO-06. Conferir família e assinatura existente antes da compra. Em caso de resultado incerto, oferecer nova consulta e restauração sem incentivar nova contratação. Preservar o gratuito. |
+| CB-02 | Conferir o mínimo editorial de CE-05 a CE-07 antes de abrir vendas. Se faltar uma jornada adicional revisada em qualquer fase, manter a avaliação gratuita disponível sem iniciar vendas. |
+| CB-03 | Distinguir contratação confirmada, renovação confirmada e uso recorrente. Interesse declarado, simulações e restaurações não contam como novas vendas. A definição de métricas não autoriza coleta. |
+
+| ID | Decisão aprovada |
+| --- | --- |
+| CB-04 | Incluir compra, renovação, consulta de vigência, gestão de cancelamento, restauração e tratamento de falhas e reembolsos no MVP comercial. Permitir avaliar a jornada gratuita antes da disponibilidade da cobrança. |
+| CB-05 | Oferecer uma única assinatura familiar mensal de Miudoo English, com renovação automática e sem teste promocional. Adiar plano anual, descontos, cupons, ofertas sazonais e vendas avulsas. Validar preço separadamente antes de vender. |
+| CB-06 | Permitir que qualquer administrador autenticado contrate para a família selecionada. Reservar a gestão do pagamento ao titular da compra. Os demais participantes autorizados recebem o benefício sem acesso aos dados de pagamento. |
+| CB-07 | Se o titular sair ou perder acesso, preservar o benefício na família original até o fim da vigência paga, sem transferir a compra. Manter o acesso do titular à gestão do pagamento e ao suporte comercial sem expor dados da família. Orientar sobre como interromper a renovação. Encerrada a vigência, outro administrador pode contratar. Validar o tratamento de renovações após a saída no canal escolhido antes de vender. |
+| CB-08 | Iniciar com um único canal de contratação na plataforma piloto. Reconhecer o benefício familiar nos dispositivos suportados conforme MO-05. Escolher plataforma e canal após validar custos, condições de distribuição e recuperação de compra. |
+
+**Cenários de aceitação.** Além da verificação de MO-01 a MO-06, conferir que um cuidador pode usar o benefício sem contratar. Simular perda de conexão após a confirmação do pagamento e recuperar a compra sem duplicação. Simular saída do pagador e verificar separadamente acesso familiar, gestão da renovação e fim da vigência. Em caso de reembolso com revogação confirmada, aplicar MO-06 sem apagar o histórico.
 
 ## Notificações e comunicação com a família
 
@@ -631,7 +653,19 @@ Preço, periodicidade, teste promocional, eventuais limites quantitativos, venda
 
 **Verificação fictícia.** Programar um lembrete para duas crianças. Se outra pessoa confirmar uma prática para uma delas, considerar apenas a outra. Se ambas já praticaram, dispensar o aviso. Abrir uma mensagem antiga após revogação deve preservar o bloqueio. Negar permissão mantém o guia e o suporte acessíveis.
 
-## Limites propostos
+## Limites do MVP comercial
+
+| ID | Decisão por delegação | O que verificar |
+| --- | --- | --- |
+| LM-01 | Incluir Miudoo English em pt-BR para o adulto, com entrada local, orientação diária, personalização PR-01 a PR-30, exploração, apoio, áudio, alternativa, adiamento, registro e avaliação opcional. Aplicar CE-01 a CE-10. | O adulto consegue mudar de rotina, guardar o celular e conduzir a experiência. Se faltar opção adequada, consegue adiar sem perder progresso. |
+| LM-02 | Incluir progressão, jardim, conquistas, metas e histórico conforme PG-01 a PG-28. No gratuito, manter cronologia completa, contagens e resumo de progresso. Reservar filtros por período, jornada e tipo e estatísticas detalhadas de PG-26 à assinatura, conforme MO-06. | A consulta ao apoio não altera o percurso. Uma repetição confirmada conta uma vez mesmo após reenvio. O fim da assinatura preserva registros e conquistas. |
+| LM-03 | Incluir conta familiar opcional, compartilhamento, sincronização, controles de acesso, privacidade, suporte e comunicações conforme CA, PD e NC, respeitando os adiamentos expressos. | Sem conta, preservar a primeira experiência. Revogar um convite impede seu uso. A perda de acesso impede consultar dados e exige revalidar pendências conforme CA-36. |
+| LM-04 | Incluir a assinatura familiar de MO e CB. Manter o gratuito utilizável sem compra. A avaliação da jornada gratuita independe da disponibilidade das vendas. | Uma família conclui a jornada gratuita e pode assinar para acessar outra na mesma fase. A compra libera o catálogo apenas na família escolhida. Uma falha de confirmação permite recuperação sem nova compra. |
+| LM-05 | Manter as [exclusões da visão](product-vision.md#16-fora-do-escopo) e os adiamentos de cada bloco. Excluir outras disciplinas, expansão além das quatro fases, painel editorial próprio, novos formatos de mídia do item 14, IA generativa em tempo real, campanhas comerciais, planos e canais adicionais. | Reavaliar expansão por demanda observada e capacidade de revisão, ferramentas por falhas ou gargalos e novas ofertas por evidência comercial. Uma nova decisão de escopo é necessária. |
+
+**Responsabilidades e condições de uso.** O responsável pelo produto designa revisores e responsáveis pela publicação e suspensão, verifica os pareceres e resolve as [pendências de privacidade](#validações-antes-do-uso-real) antes do uso real. Como arquiteto, responde pela verificação de isolamento, revogação, recuperação, acessibilidade e vencimentos offline distintos de PD-38 e CE-10. Antes de vender, valida catálogo, preço, plataforma piloto, canal, reembolso e renovação após a saída do pagante. Sem essas condições, manter suspensa a operação afetada.
+
+## Limites da comparação exploratória
 
 - Comparar o mesmo catálogo com e sem destaque para a sugestão. Sem escolha livre, não se observa autonomia. Sem histórico e avaliação simulados, não se testa a contribuição desses sinais. Sem uma mudança de planos, só se observa a primeira escolha.
 - Manter instruções essenciais acessíveis em pt-BR, inclusive com texto ampliado e leitor de tela, sem depender de áudio ou cor. Aplicar os [princípios de design](../design/design-principles.md).
@@ -644,4 +678,17 @@ Aplicar, se autorizado, o [protocolo exploratório da descoberta](product-discov
 
 Para observar o esforço, comparar quantas opções o adulto precisa consultar antes de iniciar e se precisa de ajuda. Aceitar a sugestão por si só não demonstra que ela era adequada. Usar uma situação com alternativa viável na mesma fase para medir adaptação. Em cenário separado sem opção adequada, verificar se a pessoa consegue adiar. Interromper a avaliação se a apresentação induzir a ignorar cuidados ou impedir acesso. Corrigir e repetir antes de interpretar o resultado.
 
-O responsável pelo produto ainda precisa decidir inclusões, exclusões e critérios de sucesso do MVP. O teste de escolha não valida a métrica semanal de produto, demanda ou disposição a pagar.
+## Critérios de sucesso e interrupção
+
+**Decisões por delegação.** As linhas de base são desconhecidas. Os limiares abaixo orientam decisões exploratórias sobre o produto. Não representam evidência de aprendizagem, metas familiares ou estimativas de mercado. Aplicar PD-41 a PD-45. Antes de qualquer avaliação real, o responsável pelo produto deve autorizar o protocolo, a coleta mínima e a retenção. Usar resultados agregados, sem telemetria individual infantil.
+
+| ID | Medida e regra de decisão |
+| --- | --- |
+| AV-01 | **Escolha.** Aplicar a [regra dos cinco pares](#como-decidir-se-a-orientação-ajuda). Se o catálogo igualar ou superar a orientação, rever o destaque da sugestão antes de ampliar a personalização. |
+| AV-02 | **Continuidade.** Considerar as primeiras cinco famílias distintas do público prioritário que iniciarem uma avaliação autorizada do guia gratuito, mesmo sem confirmação inicial. Observar as quatro primeiras semanas locais completas após a entrada (PG-22). Em cada semana, dividir as famílias com ao menos uma prática confirmada pela coorte inicial. Contar a família uma vez, independentemente de crianças, adultos e repetições. Usar a data da experiência e aplicar correções e exclusões. |
+| AV-03 | **Decisão.** Se ao menos três das cinco famílias registrarem práticas em duas ou mais semanas distintas, prosseguir com a avaliação de continuidade. O critério exige retorno além da primeira semana de participação sem exigir semanas consecutivas. Abaixo disso, interromper a expansão, investigar barreiras de escolha, registro e retorno e reavaliar. Ausência de registro não demonstra ausência de prática. Se faltarem famílias ou observações necessárias, declarar resultado inconclusivo, sem substituir desistências por famílias mais ativas. |
+| AV-04 | **Compra e renovação.** Na avaliação comercial autorizada, agrupar famílias pelo mês da primeira oferta e calcular a proporção de famílias gratuitas elegíveis que contrataram nos 30 dias após a primeira oferta apresentada. Separadamente, dividir as primeiras renovações confirmadas pelas primeiras assinaturas da mesma coorte com vencimento já avaliado, incluindo cancelamentos no denominador. Contar cada família uma vez por indicador, excluir testes, duplicações e restaurações e distinguir reembolsos e estados pendentes. Sem denominador ou com resultado ainda indeterminado, não concluir. |
+| AV-05 | **Decisão comercial.** Sem compra confirmada em uma coorte completa, rever a oferta antes de ampliar vendas. Havendo compras e nenhuma primeira renovação após a resolução das vigências, rever o valor recorrente. Compra e renovação observadas permitem investigar viabilidade. Antes de ampliar, o responsável pelo produto deve confrontar receita líquida com custos editoriais, de distribuição e operação. Sem preço e custos validados, a sustentabilidade permanece desconhecida. |
+| AV-06 | **Interrupção por risco.** Diante de risco plausível na orientação, barreira de acesso aos cuidados, exposição indevida, perda de registros ou cobrança duplicada, interromper o fluxo afetado mesmo com resultados favoráveis. Aplicar CE-10, os controles de incidentes de PD e a recuperação comercial de CB conforme o caso. O responsável pelo produto só libera a retomada após correção e nova verificação do cenário de falha e do percurso normal. |
+
+**Verificação com dados fictícios.** Se três famílias registram práticas nas semanas 1 e 3, uma só na semana 1 e outra não registra, os totais semanais são 4, 0, 3 e 0. O resultado de continuidade é 3 de 5. Reenviar um registro ou repetir no mesmo dia não muda o resultado. Se uma das três corrigir sua única prática da semana 3 para a semana 1, o resultado cai para 2 de 5 e exige revisão. Uma primeira compra seguida de cancelamento antes da renovação conta como compra e, vencido o período, como ausência de renovação.

@@ -1,6 +1,6 @@
 # Miudoo
 
-Miudoo English brings English into children’s everyday routines through screen-free activities guided by caregivers. This repository contains the product decisions and working method for Miudoo. Product scope is under discussion.
+Miudoo English brings English into children’s everyday routines through screen-free activities guided by caregivers. This repository contains the product decisions and working method for Miudoo. The [commercial MVP scope](docs/product/mvp-scope.md) is defined.
 
 Start with [project context](docs/project-context.md) for the current decision and [project records](docs/README.md) for product and design guidance. Read [AGENTS.md](AGENTS.md) before making changes.
 
