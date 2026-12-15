@@ -1,8 +1,8 @@
 # Miudoo project context
 
-Reviewed 2026-12-14 · Owner: human product owner and software architect · Stage: product scope defined
+Reviewed 2026-12-14 · Owner: human product owner and software architect · Stage: MVP planning complete
 
-**Completed [scope definition](../workflows/define-product-scope.md), steps 1–4.** On 2026-12-14 the owner delegated the remaining [scope boundaries](product/mvp-scope.md#limites-do-mvp-comercial) and [evaluation rules](product/mvp-scope.md#critérios-de-sucesso-e-interrupção). The child is the sole learner. Only confirmed activities with the child advance the journey. Finish product decisions before implementation. Implementation, outreach, data collection and release remain unapproved.
+**[Plan MVP](../workflows/plan-mvp.md) complete.** On 2026-12-14 the owner approved [PL-01 through PL-06](product/product-roadmap.md) for the agreed [scope](product/mvp-scope.md#limites-do-mvp-comercial). Resume with [Define Design](../workflows/define-design.md) for [PM-01](engineering/implementation-plan.md). The child is the sole learner. Only confirmed activities with the child advance the journey. Implementation, outreach, data collection and release remain unapproved.
 
 ## Product and authority
 
@@ -19,7 +19,7 @@ The owner chose [Lean](../methodology/profiles.md) on 2026-12-11 for a solo mobi
 | Stage | Evidence and remaining decision |
 | --- | --- |
 | Initialization and discovery | Product direction and owner established. Published alternatives compared. The founder wants daily guidance within a longer journey, a choice of alternatives and freedom to explore. New content and detailed history are separate purchase and renewal hypotheses. Independent demand and family use remain unverified. |
-| Product scope and MVP planning | The owner prioritized short journeys per phase and one prominent, low-effort recommendation at a time. Selection and fallback rules are approved. Scope is defined. Evaluation baselines remain unknown. Planning has not started. Budget, timing and pilot platform remain open. |
+| Product scope and MVP planning | PM-01 is ready for flow definition. PM-02 needs approved design, a test target and local architecture decisions. PM-03 needs editorial capacity and content delivery decisions. PM-04 can be simulated before publication. PM-05 needs identity and sync decisions. PM-06 needs commercial channel validation. Baselines remain unknown. |
 | UX and visual discovery | Map interruption, cancellation and return with the chosen audience. The named inspirations still need permitted examples, provenance and analysis. |
 | Art direction and design system | [Design principles](design/design-principles.md) guide exploration. The owner has yet to approve an original visual direction, semantic tokens and component states. |
 | Architecture and implementation | The previous Flutter prototype was removed at the owner’s request. Access rules and offline behavior are defined at product level. Identity provider, persistence, content updates, synchronization and offline protection mechanisms remain open. Record consequential commitments as [ADRs](../methodology/architecture/decision-records.md). |
@@ -27,7 +27,7 @@ The owner chose [Lean](../methodology/profiles.md) on 2026-12-11 for a solo mobi
 
 ## Next decision
 
-Await owner direction on the next workflow. Keep the [exploratory comparison](product/product-discovery.md#experimento-proposto-para-decisão) separate from continuity and commercial evaluation. Pricing, pilot platform, sales channel and renewal handling after the payer leaves remain open. Live transactions, messaging, real data collection and birthday marketing remain unapproved for execution.
+Confirm access to permitted visual references and define the PM-01 flow for choosing, switching, deferring and resuming an activity. The internal walkthrough has not run. The [paired study](product/product-discovery.md#experimento-proposto-para-decisão) requires separate authorization. No dates or budget are committed. Pricing, pilot platform, sales channel and renewal handling after the payer leaves remain open.
 
 ## Checks triggered by risk
 
