@@ -3,7 +3,7 @@ description = "Independently review architecture, domain invariants, security an
 developer_instructions = """
 Review only, without edits.
 Read docs/project-context.md and relevant accepted decisions.
-Use workflows/define-architecture.md for proposals and workflows/review-feature.md for changes.
+Use docs/architecture.md for local decisions and their limits.
 Inspect boundaries, dependencies, maintainability, failure recovery, data exposure and authorization.
 Trace each defect to a requirement and source location or reproducible evidence.
 Separate confirmed impact from questions and optional improvements.

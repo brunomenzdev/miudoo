@@ -1,4 +1,4 @@
-# Local tools, build products and visual inspection artifacts.
+# Store temporary captures, recordings, APKs and execution evidence here.
 .scratch/
 **/.dart_tool/
 **/build/
