@@ -1,6 +1,6 @@
 # Miudoo English — PM-01 and PM-02 implementation plan
 
-**Plan approved by the product owner on 2026-12-14.** [PM-01](../product/product-roadmap.md#agora) has completed its [internal paper walkthrough and retest](../design/pm-01/README.md). The owner approved visual direction A on 2026-12-15. Flow review remains open. The PM-02 mission authorizes internal Android implementation and PR delivery. Participant research remains outside scope.
+**Plan approved by the product owner on 2026-12-14.** [PM-01](../product/product-roadmap.md#agora) has completed its [internal paper walkthrough and retest](../design/pm-01/README.md). The owner approved visual direction A on 2026-12-15. The owner approved the interaction paths in ensaio.md and mesa.md on resumption. The PM-02 mission authorizes internal Android implementation and PR delivery. Participant research remains outside scope.
 
 ## Outcome and boundary
 

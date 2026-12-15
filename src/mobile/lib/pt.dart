@@ -55,4 +55,44 @@ abstract final class Pt {
       : n == 1
       ? '1 prática'
       : '$n práticas';
+
+  static const explore = 'Explorar outra fase',
+      home = 'Voltar à minha jornada',
+      defer = 'Adiar',
+      deferred = 'Tudo bem deixar para depois. Seu progresso continua aqui.',
+      again = 'Escolher de novo',
+      cancel = 'Cancelar escolha',
+      change = 'Trocar',
+      previous = 'Voltar à escolha anterior',
+      other = 'Escolher outra',
+      visit = 'Outra fase. Confira as condições antes de escolher.';
+  static const record = 'Registrar experiência',
+      repeat = 'Registrar outra experiência',
+      question = 'Vocês fizeram esta atividade juntos?',
+      yes = 'Sim, realizamos',
+      yesterday = 'Ontem',
+      pending = 'Registrando…',
+      success = 'Experiência vivida',
+      summary = 'Ver resumo',
+      completed = 'Jornada concluída',
+      missing = 'Falta completar',
+      done = 'Concluído',
+      explanation =
+          'Vale também se adaptaram ou interromperam a atividade e houve participação. Não é preciso falar nem imitar.';
+  static const resumeTitle = 'Continuar de onde parou?',
+      unknown = 'A consulta não registra uma prática.',
+      review = 'Apenas para consulta',
+      noInterest = 'Esta história pede interesse pela narrativa.',
+      noFarewell = 'Hoje não há despedida.',
+      noWake = 'O despertar já passou.',
+      rated = 'Você deu nota 5 à atividade.';
+  static String resume(String title) => 'Retomar $title';
+  static String progress(int count, int repeats, int chapters) =>
+      '${Pt.count(count)} · $repeats ${repeats == 1 ? "repetição" : "repetições"} · $chapters de 2 capítulos';
+  static String day(DateTime date) =>
+      '${date.day.toString().padLeft(2, "0")}/${date.month.toString().padLeft(2, "0")}/${date.year}';
+  static String unavailableRoutine(String name) =>
+      'A rotina “$name” não está disponível.';
+  static String tooLong(int m) => 'Agora há apenas $m min.';
+  static String confirmTitle(String title, String when) => '$title · $when';
 }

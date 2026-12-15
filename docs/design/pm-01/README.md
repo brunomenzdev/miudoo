@@ -42,9 +42,9 @@ Nas 20 passagens do reteste, B e T mantiveram o limite de um minuto na volta. Em
 
 Essa simulação verifica a coerência das escolhas disponíveis e da contagem manual. Permanecem sem evidência a compreensão por participantes, AV-01, a persistência, o funcionamento offline e a prevenção de duplicidade em software. Qualquer estudo com participantes depende de autorização própria.
 
-## Decisões para avançar
+## Decisões para PM-02
 
-1. **Produto** · Aprovar ou pedir revisão dos caminhos de troca, exploração, adiamento, retorno e confirmação, incluindo o aviso ao reabrir uma opção incompatível. A dupla L/G serve apenas à comparação. A orientação diária aprovada mantém uma sugestão principal quando disponível.
+1. **Produto** · O responsável aprovou os caminhos de troca, exploração, adiamento, retorno e confirmação, incluindo o aviso ao reabrir uma opção incompatível. A dupla L/G serve apenas à comparação. A orientação diária aprovada mantém uma sugestão principal quando disponível.
 2. **Design** · [Sistema Android de A](art.md). A crítica independente pediu um ajuste de tempo reconhecível, a contagem ao destacar uma repetição e acesso ao adiamento junto da explicação no caso N. A marca permanece provisória.
 3. **Arquitetura e execução** · Missão interna PM-02 autorizada em 15/12/2026. O [plano](../../engineering/implementation-plan.md) registra Pixel_9 e as escolhas locais reversíveis. O escopo continua local, sem conta, com uma criança fictícia, sem barreira por uso e com aviso sobre perda de dados locais (CA-07/08).
 

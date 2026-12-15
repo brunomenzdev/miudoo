@@ -35,11 +35,15 @@ class Selection extends StatelessWidget {
     required this.open,
     required this.adjust,
     required this.reload,
+    this.controller,
+    this.source,
     this.options = catalog,
     this.footer = const [],
     super.key,
   });
   final Journey journey;
+  final ScrollController? controller;
+  final FocusNode Function(String)? source;
   final ValueChanged<Activity> open;
   final VoidCallback adjust, reload;
   final List<Activity> options;
@@ -54,6 +58,7 @@ class Selection extends StatelessWidget {
       semanticLabel: '${Pt.edit}, ${Pt.available(journey.minutes)}',
     );
     return PageSheet(
+      controller: controller,
       phase: journey.phase,
       scene: pick != null,
       children: [
@@ -78,6 +83,7 @@ class Selection extends StatelessWidget {
           Control(
             Pt.open,
             () => open(pick),
+            node: source?.call(pick.id),
             primary: true,
             semanticLabel: '${Pt.open}, ${pick.title}',
           ),
@@ -101,6 +107,7 @@ class Selection extends StatelessWidget {
             Control(
               a.title,
               () => open(a),
+              node: source?.call(a.id),
               details: Metadata(
                 a.minutes,
                 '${a.routine}${journey.count(a.id) > 0 ? '  ·  ${Pt.count(journey.count(a.id))}' : ''}',

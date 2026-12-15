@@ -1,8 +1,8 @@
 # Miudoo project context
 
-Reviewed 2026-12-15 · Owner: human product owner and software architect · Stage: PM-02 internal Android work, flow decision pending
+Reviewed 2026-12-15 · Owner: human product owner and software architect · Stage: PM-02 internal Android integration
 
-**[Plan MVP](../workflows/plan-mvp.md) complete.** On 2026-12-14 the owner approved [PL-01 through PL-06](product/product-roadmap.md) for the agreed [scope](product/mvp-scope.md#limites-do-mvp-comercial). Resume [Define Design](../workflows/define-design.md) at the owner review of the [PM-01 package](design/pm-01/README.md). The child is the sole learner. Only confirmed activities with the child advance the journey. The PM-02 mission authorizes internal implementation and draft PR delivery. Outreach, real data and release remain unapproved.
+**[Plan MVP](../workflows/plan-mvp.md) complete.** On 2026-12-14 the owner approved [PL-01 through PL-06](product/product-roadmap.md) for the agreed [scope](product/mvp-scope.md#limites-do-mvp-comercial). The owner approved the [PM-01 flows](design/pm-01/README.md) in the PM-02 resumption instruction. The child is the sole learner. Only confirmed activities with the child advance the journey. The PM-02 mission authorizes internal implementation and draft PR delivery. Outreach, real data and release remain unapproved.
 
 ## Product and authority
 
@@ -19,7 +19,7 @@ The owner chose [Lean](../methodology/profiles.md) on 2026-12-11 for a solo mobi
 | Stage | Evidence and remaining decision |
 | --- | --- |
 | Initialization and discovery | Product direction and owner established. Published alternatives compared. The founder wants daily guidance within a longer journey, a choice of alternatives and freedom to explore. New content and detailed history are separate purchase and renewal hypotheses. Independent demand and family use remain unverified. |
-| Product scope and MVP planning | PM-01 paper walkthrough and retest complete. PM-02 uses Pixel_9 and the [local plan](engineering/implementation-plan.md). The owner’s decision on PM-01 interaction paths is open. PM-03 needs editorial capacity and content delivery decisions. PM-04 can be simulated before publication. PM-05 needs identity and sync decisions. PM-06 needs commercial channel validation. Baselines remain unknown. |
+| Product scope and MVP planning | PM-01 paper walkthrough and retest complete. PM-02 uses Pixel_9 and the [local plan](engineering/implementation-plan.md). Use guided selection and the eight synthetic fixtures. PM-03 needs editorial capacity and content delivery decisions. PM-04 can be simulated before publication. PM-05 needs identity and sync decisions. PM-06 needs commercial channel validation. Baselines remain unknown. |
 | UX and visual discovery | [Synthetic flows](design/pm-01/ensaio.md) cover interruption, cancellation and return. [Three studies and provenance](design/pm-01/art.md) document limits on reference access. |
 | Art direction and design system | [Design principles](design/design-principles.md) guide exploration. On 2026-12-15 the owner approved [A — Caderno de campo](design/pm-01/a.png). The [Android system](design/pm-01/art.md) adapts A with reversible tokens and states after independent critique. |
 | Architecture and implementation | The [internal app](../src/mobile) uses synthetic content, Flutter and a private Android snapshot. Access rules and offline behavior are defined at product level. Identity provider, production persistence, content updates, synchronization and offline protection mechanisms remain open. Record consequential commitments as [ADRs](../methodology/architecture/decision-records.md). |
@@ -27,7 +27,7 @@ The owner chose [Lean](../methodology/profiles.md) on 2026-12-11 for a solo mobi
 
 ## Next decision
 
-Confirm or revise the [PM-01 paths](design/pm-01/README.md) for switching, exploring, deferring, returning to incompatible activities and explicitly recording experiences. Resume [stage 6](engineering/implementation-plan.md) from the existing phase, availability, selection, reading, journal and gallery components. Verify the connected journey and repeat both visual passes before acceptance. The [paired study](product/product-discovery.md#experimento-proposto-para-decisão) requires separate authorization. No dates or budget are committed. Pricing, pilot platform, sales channel and renewal handling after the payer leaves remain open.
+Resume [PM-02 integration and verification](engineering/implementation-plan.md) from the tested Android foundation at b4575ac. The [paired study](product/product-discovery.md#experimento-proposto-para-decisão) requires separate authorization. No dates or budget are committed. Pricing, pilot platform, sales channel and renewal handling after the payer leaves remain open.
 
 ## Checks triggered by risk
 
