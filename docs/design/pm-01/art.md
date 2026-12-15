@@ -46,7 +46,7 @@ Razões pela luminância relativa sRGB dos pares sólidos. Filetes e ilustraçõ
 
 ## Caderno de campo no Android
 
-Referência inspecionada em tamanho original, [A](a.png), SHA-256 iniciado por `bb0ca0c5`. As medidas abaixo orientam a implementação e a crítica. A aprovação visual cobre a direção. A autorização dos caminhos de produto do [ensaio](ensaio.md) é uma decisão separada. Para PM-02 aplicar apenas o [recorte móvel](../../product/product-roadmap.md) com fichas sintéticas. Manter a comparação L/G, a avaliação, as metas e o retorno após vários dias fora desta entrega.
+Referência inspecionada em tamanho original, [A](a.png), SHA-256 iniciado por `bb0ca0c5`. As medidas abaixo orientam a implementação e a crítica. A aprovação visual cobre a direção. O responsável também aprovou os caminhos do [ensaio](ensaio.md) e da [mesa](mesa.md) ao retomar PM-02. Para PM-02 aplicar apenas o [recorte móvel](../../product/product-roadmap.md) com fichas sintéticas. Manter a comparação L/G, a avaliação, as metas e o retorno após vários dias fora desta entrega.
 
 ### Tinta, papel e composição
 
