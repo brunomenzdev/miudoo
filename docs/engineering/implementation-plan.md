@@ -1,6 +1,6 @@
-# Miudoo English — PM-01 planning and verification
+# Miudoo English — PM-01 and PM-02 implementation plan
 
-**Plan approved by the product owner on 2026-12-14.** [PM-01](../product/product-roadmap.md#agora) is ready for flow definition. The internal walkthrough has not run. Participant research and software implementation remain unauthorized.
+**Plan approved by the product owner on 2026-12-14.** [PM-01](../product/product-roadmap.md#agora) has completed its [internal paper walkthrough and retest](../design/pm-01/README.md). The owner approved visual direction A on 2026-12-15. Flow review remains open. The PM-02 mission authorizes internal Android implementation and PR delivery. Participant research remains outside scope.
 
 ## Outcome and boundary
 
@@ -28,6 +28,25 @@ Use paper and synthetic scenarios in pt-BR. No live activity with a child, accou
 
 If a case fails, restore its initial history, correct the shared material or affected path and rerun both versions. Stop if the presentation obscures care, blocks access or implies that consultation earns progress. The owner reviews the comparison and remaining gaps. Paper leaves device rendering, screen readers, offline behavior and persistence unverified.
 
-## Handoff
 
-Use [Define Design](../../workflows/define-design.md) for the missing interaction and visual decisions. Before PM-02 implementation, resolve the relevant technical commitments through [Define Architecture](../../workflows/define-architecture.md), identify a test device and obtain execution authorization. Neither study recruitment nor a production backend is a prerequisite for the internal walkthrough.
+## PM-02 · Local Android review
+
+Owner mandate of 2026-12-15. Apply the [roadmap](../product/product-roadmap.md) slice of LM-01, CA-07 and CA-08 to one synthetic learner. No time or usage gate. Editorial delivery, full personalization, evaluation, garden, accounts and distribution remain separate. Use [B/T/N/I/R and H](../design/pm-01/ensaio.md) as the test oracle. Preserve the empty history case separately.
+
+| Stage | Input and lead | Exit evidence |
+| --- | --- | --- |
+| 1. Consolidate A | Approved PNG, art director | [System](../design/pm-01/art.md) linked to original |
+| 2. Specify interactions | 1, owner flow decision, visual critic | Review hierarchy, every state, accessible recovery and return before UI |
+| 3. Local boundary | Roadmap, architecture reviewer | Check snapshot, interruption and replay contract below |
+| 4. Flutter foundation | 3, Flutter engineer | Android entry, SDK localization, adapters and fixtures build on Pixel_9 |
+| 5. Components | 1–4, engineering lead | Exercise reusable controls and states in development gallery and goldens |
+| 6. Journey | 2–5, engineering lead | Manual phase, loss warning, eight fixtures, three supports and audio fallback, B/T/N/I/R, explicit repeats and summary |
+| 7. Refinement | 6, visual critic | Android captures, pass A per screen and component, pass B in sequence, corrected recaptures against [rubric](../../methodology/design/visual-quality-assurance.md) |
+| 8. Verification | 6–7, QA and architecture reviewers | Format, analyze, unit, widget, golden, integration, offline relaunch, negative cases, narrow and enlarged layouts, focus and spoken checks |
+| 9. Handoff | 8, engineering lead | Review diff, debug APK, revision, evidence and gaps in PR. Keep draft while checks remain open |
+
+### Reversible Android experiment
+
+Use SDK Flutter widgets and local page state for navigation. Keep pt-BR copy and typed fixture content apart from rendering. One writer owns a versioned JSON snapshot in Android private no-backup storage through a platform channel. Atomic replacement keeps selection and confirmed experiences consistent. Read back before acknowledging an uncertain write. Block further changes during recovery, preserve unreadable data and retry the same intent. Distinguish a new explicit confirmation by sequence number. Derive totals and completed groups from confirmed events. Save return position without support history. Optional device speech uses only synthetic English phrases and an offline voice. No network service, analytics, account or personal input.
+
+This choice avoids a database dependency for a small single-process fixture. Revisit storage before shared writes, real content or personal data. The architecture reviewer assessed the outline as reversible. Implementation review and process-death tests remain required. See [context](../project-context.md) for the current checkpoint.

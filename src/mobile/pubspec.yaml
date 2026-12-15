@@ -1,0 +1,22 @@
+name: miudoo_internal
+description: Miudoo English Android internal walkthrough with synthetic activities.
+publish_to: none
+version: 0.2.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
