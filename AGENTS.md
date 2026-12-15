@@ -18,6 +18,8 @@ Use Portuguese for product discussion and user-facing copy (pt-BR initially); us
 
 ## Working method
 
+For autonomous work the primary session is Engineering Lead. Follow [delegation and recovery](methodology/ai-collaboration.md) within the selected workflow. Delegate independent checks to relevant [project agents](.codex/agents), up to three at once. Wait, reconcile evidence and retest before handoff. A goal never extends authorization.
+
 Start with [project context](docs/project-context.md). Use the [lifecycle](methodology/lifecycle.md) to locate the first unmet prerequisite and select one [workflow](workflows/README.md). Apply the current [profile](methodology/profiles.md) and consult only relevant guides and templates. Reuse accepted decisions. Framework examples and next steps grant no authority to expand scope.
 
 Follow [documentation governance](methodology/documentation-governance.md) when evidence, assumptions or decisions conflict. Pause only affected work. Keep the context's resume point, blockers and evidence links current when they change. Review actual renders for every UI change and report missing visual checks as open.

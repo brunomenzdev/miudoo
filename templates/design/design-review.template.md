@@ -12,7 +12,8 @@ Owner {{OWNER}} · Status {{DECISION_STATUS}} · Reviewed {{REVIEW_DATE}}
 - **Matrix** — Record states, data extremes, responsive and interaction results. {{MATRIX}}
 - **Comparison** — Link captures and compare with approved direction and tokens. {{COMPARISON}}
 - **Access** — Report keyboard, focus, contrast and assistive checks. {{ACCESS}}
-- **Findings** — Give severity, reproduction, correction and retest or blocker. {{FINDINGS}}
+- **Independent review** — Name the reviewer and link evidence per dimension of the [rubric](../../methodology/design/visual-quality-assurance.md#independent-visual-review). Report ratings, weighted total or gaps and blockers separately. {{REVIEW}}
+- **Findings** — Cite capture and region, steps, expected vs observed behavior, severity, correction and retest evidence or blocker. {{FINDINGS}}
 
 ## Optional
 

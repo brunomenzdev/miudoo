@@ -32,6 +32,17 @@ Read-only web guides need a browser and no agent or installation. For other entr
 | [Playwright](https://github.com/microsoft/playwright) · Partial | Browser automation, testing and visual QA | Chromium, Firefox and WebKit, agent —. Follow project test setup and browser installation | Apache-2.0. Isolate accounts, traces and browser downloads. |
 | [axe-core](https://github.com/dequelabs/axe-core) · Partial | Accessibility testing, supplement manual checks | Web, agent —. Review package setup in an isolated test harness | MPL-2.0. Protect DOM contents. Automated checks miss contextual barriers. |
 
+## Flutter assessment
+
+Miudoo screening, 2026-12-14. No candidate below has demonstrated native Flutter execution in this project. Retain the publisher and license caveats above. No installation is approved.
+
+- extract-taste and taste-skill could help analyze permitted references. The existing visual DNA process covers that need without browser access or media transfer. Confirm the exact skill and revision before considering either.
+- Impeccable offers critique vocabulary. Prefer the independent rendered rubric until a missed defect demonstrates additional value. Review any generated configuration before use.
+- Emil Kowalski’s skills, make-interfaces-feel-better and Transitions.dev can inform motion comparisons. Browser examples cannot verify Flutter gesture handling or reduced motion. Avoid installers and executable agents for this comparison.
+- Playwright and axe-core target browsers and web content. Neither establishes native accessibility or mobile rendering. Prefer Flutter widget, semantics and integration tests with real target captures and screen readers. Web component candidates below add no demonstrated native implementation value.
+
+Reopen only for a concrete gap with publisher, pinned source, rights including assets, script and data access review, a controlled Flutter comparison and owner authorization before installation.
+
 ## Component candidates
 
 All are web candidates with agent compatibility unverified. Review imports, dependencies, licensing, keyboard behavior and rendered fit before adopting a component.
