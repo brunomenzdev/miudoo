@@ -1,3 +1,9 @@
+import 'dart:async';
+
+import 'catalog.dart';
+import 'recommend.dart';
+import 'distribution.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'field.dart';
@@ -6,12 +12,13 @@ import 'device.dart';
 import 'journal.dart';
 import 'pt.dart';
 
-void main() => runApp(Caderno(device: Device()));
+void main() =>
+    runApp(Caderno(device: Device(), distribution: localDistribution()));
 
 class Caderno extends StatelessWidget {
-  const Caderno({super.key, required this.device, this.items = catalog});
+  const Caderno({super.key, required this.device, required this.distribution});
   final Device device;
-  final List<Entry> items;
+  final Distribution distribution;
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -30,7 +37,7 @@ class Caderno extends StatelessWidget {
         bodyMedium: TextStyle(fontSize: 16, height: 1.4, color: ink),
       ),
     ),
-    home: Notebook(device: device, items: items),
+    home: Notebook(device: device, distribution: distribution),
   );
 }
 
@@ -51,9 +58,9 @@ enum Screen {
 }
 
 class Notebook extends StatefulWidget {
-  const Notebook({super.key, required this.device, required this.items});
+  const Notebook({super.key, required this.device, required this.distribution});
   final Device device;
-  final List<Entry> items;
+  final Distribution distribution;
   @override
   State<Notebook> createState() => _NotebookState();
 }
@@ -62,6 +69,19 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   late final ledger = Ledger(widget.device);
   Journal get j => ledger.current!;
   Screen page = Screen.loading;
+  Timer? expiry;
+  bool reloadPending = false, catalogError = false;
+  List<Entry> get items => widget.distribution.entries;
+  Entry? lookup(int? id) =>
+      items.where((e) => e.id == id && e.available).firstOrNull;
+  void refresh() {
+    if (busy || page == Screen.loading || page == Screen.failure) {
+      reloadPending = true;
+      return;
+    }
+    load();
+  }
+
   final scroll = ScrollController();
   final history = <(Screen, double, Entry?, int)>[];
   final top = FocusNode();
@@ -88,6 +108,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    expiry?.cancel();
     scroll.dispose();
     top.dispose();
     super.dispose();
@@ -95,6 +116,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) refresh();
     if (state == AppLifecycleState.paused &&
         page == Screen.detail &&
         !busy &&
@@ -104,6 +126,11 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   }
 
   Future<void> load() async {
+    expiry?.cancel();
+    if (playing) widget.device.stop();
+    playing = false;
+    reloadPending = false;
+    history.clear();
     setState(() {
       page = Screen.loading;
       recovery = null;
@@ -111,7 +138,22 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
     try {
       await ledger.load();
       if (!mounted) return;
-      active = ledger.current?.selection == null ? null : catalog[j.selection!];
+      final feed = widget.distribution;
+      catalogError = false;
+
+      try {
+        await feed.check();
+        if (!mounted) return;
+        if (!feed.expired) expiry = Timer(feed.remaining, refresh);
+      } catch (_) {
+        catalogError = true;
+      }
+      if (!mounted) return;
+      if (reloadPending) {
+        await load();
+        return;
+      }
+      active = lookup(ledger.current?.selection);
       go(
         ledger.current == null
             ? Screen.start
@@ -159,6 +201,14 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
     if (entry != null) {
       active = entry;
     }
+    if ((next == Screen.detail || next == Screen.resume) &&
+        lookup(active?.id) == null) {
+      history.clear();
+      next = Screen.today;
+      active = null;
+      focus = -1;
+      offset = 0;
+    }
     celebrate = next == Screen.success && !pop;
     setState(() => page = next);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -194,6 +244,10 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
     if (!mounted) return;
     setState(() => busy = false);
     if (result == Outcome.saved) {
+      if (reloadPending) {
+        await load();
+        return;
+      }
       done();
       return;
     }
@@ -206,6 +260,10 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   }
 
   void open(Entry a) {
+    if (lookup(a.id) == null) {
+      refresh();
+      return;
+    }
     if (a.phase != j.phase) {
       go(Screen.detail, entry: a);
       return;
@@ -228,11 +286,15 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
 
   Future<void> hear(Entry a) async {
     if (playing) return;
+    if (lookup(a.id) == null) {
+      refresh();
+      return;
+    }
     setState(() {
       playing = true;
       audioFailed = false;
     });
-    final ok = await widget.device.speak(notes[a.id].en);
+    final ok = await widget.device.speak(a.en);
     if (mounted && active == a && page == Screen.detail) {
       setState(() {
         playing = false;
@@ -249,7 +311,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         ? j.phase.other
         : j.phase;
     final margin = MediaQuery.sizeOf(context).width < 360 ? 16.0 : 24.0;
-    final art = page == Screen.today && j.suggest(widget.items) != null;
+    final art = page == Screen.today && j.suggest(items) != null;
     final root = history.isEmpty;
     return PopScope(
       canPop: root && !busy,
@@ -458,7 +520,8 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
           Text(j.phase == Phase.breeze ? Pt.storyLimit : Pt.breezeLimit),
           control(origin, returnPage),
           gap,
-          for (final a in widget.items.where((a) => a.phase != j.phase))
+          if (!items.any((a) => a.phase != j.phase)) label(Pt.noCards),
+          for (final a in items.where((a) => a.phase != j.phase))
             option(a, j, () => open(a), explain: false),
           line(true),
           control(origin, returnPage),
@@ -542,7 +605,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
           gap,
           const Text(Pt.activityQuestion),
           gap,
-          for (final a in widget.items.where((a) => a.phase == j.phase))
+          for (final a in items.where((a) => a.phase == j.phase))
             option(a, j, () => record(a), explain: false),
           control(back, returnPage),
         ];
@@ -572,7 +635,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         ];
       case Screen.success:
         return [
-          Sprig(j.events.length + (j.seeded ? 1 : 0), bloom: celebrate),
+          Sprig(j.total, bloom: celebrate),
           gap,
           heading(Pt.recorded),
           gap,
@@ -589,8 +652,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         ];
       case Screen.summary:
         return [
-          if (j.seeded || j.events.isNotEmpty)
-            Sprig(j.events.length + (j.seeded ? 1 : 0)),
+          if (j.seeded || j.events.isNotEmpty) Sprig(j.total),
           gap,
           label(Pt.summaryTitle),
           gap,
@@ -604,7 +666,13 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
           for (final i in j.phase.chapters) ...[
             space,
             heading(moments[i], 23),
-            Text(j.completed(i) ? Pt.doneChapter : Pt.pendingChapter),
+            Text(
+              j.completed(i)
+                  ? Pt.doneChapter
+                  : items.where((e) => e.chapter == i).length == 2
+                  ? Pt.pendingChapter
+                  : Pt.pending,
+            ),
             gap,
             ...chapterOptions(i),
           ],
@@ -617,23 +685,32 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   }
 
   List<Widget> chapterOptions(int chapter) {
-    final entries = widget.items.where((a) => a.chapter == chapter);
+    final entries = items.where((a) => a.chapter == chapter);
     final shared =
         entries.length > 1 &&
         entries.every(
           (a) => !j.fits(a) && a.reason(j) == entries.first.reason(j),
         );
     return [
+      if (entries.isEmpty) label(Pt.gapInGroup),
       if (shared) ...[label(entries.first.reason(j)), gap],
       for (final a in entries) option(a, j, () => open(a), explain: !shared),
     ];
   }
 
   List<Widget> selection() {
-    final pick = j.suggest(widget.items);
-    final empty = widget.items.isEmpty;
+    final pick = j.suggest(items);
+    final empty = items.isEmpty;
+    final missing = j.phase.chapters.where(
+      (i) => !items.any((a) => a.chapter == i),
+    );
     return [
       if (pick == null) heading(days.first),
+      if (widget.distribution.rejected) live(Pt.invalidCatalog),
+      if (!empty && j.selection != null && lookup(j.selection) == null)
+        live(Pt.unavailable),
+      if (!empty)
+        for (final i in missing) label(Pt.missing(moments[i])),
       SizedBox(
         width: double.infinity,
         child: Wrap(
@@ -648,9 +725,17 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         ),
       ),
       if (empty) ...[
-        heading(Pt.noCards, 26),
+        heading(
+          catalogError
+              ? Pt.catalogError
+              : widget.distribution.expired
+              ? Pt.expired
+              : Pt.noCards,
+          26,
+        ),
         gap,
         mainAction(Pt.reload, load),
+        control(later, defer),
         gap,
       ] else if (pick == null) ...[
         heading(Pt.noMatch, 26),
@@ -675,9 +760,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         heading(Pt.alternatives, 23),
         gap,
       ],
-      for (final a in widget.items.where(
-        (a) => a.phase == j.phase && a != pick,
-      ))
+      for (final a in items.where((a) => a.phase == j.phase && a != pick))
         option(a, j, () => open(a)),
       line(true),
       gap,
@@ -694,9 +777,11 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
           ),
         ),
         if (pick != null) control(adjust, change),
-        if (j.selection != null)
-          control(Pt.previousChoice, () => open(catalog[j.selection!])),
-        control(register, () => go(Screen.picker)),
+        if (lookup(j.selection) case final prior?)
+          control(Pt.previousChoice, () => open(prior)),
+        if (items.any((e) => e.phase == j.phase))
+          control(register, () => go(Screen.picker)),
+        control(Pt.refresh, load),
       ],
       control(summary, () => go(Screen.summary)),
       if (!empty) control(cancel, defer),
@@ -704,8 +789,8 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   }
 
   List<Widget> detail(Entry a) {
-    final n = notes[a.id];
-    final alt = catalog[a.alternative];
+    final n = a;
+    final alt = j.alternativeFor(a, items);
     return [
       control(visiting ? origin : back, visiting ? leaveVisit : returnPage),
       if (!j.fits(a)) ...[label(Pt.consult(a.reason(j))), gap],
@@ -769,15 +854,18 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         ],
         control(Pt.swap, today),
         control(adjust, change),
-        if (j.previous != null)
-          control(Pt.previousChoice, () => open(catalog[j.previous!])),
+        if (lookup(j.previous) case final prior?)
+          control(Pt.previousChoice, () => open(prior)),
         control(later, defer),
         control(cancel, defer),
       ],
       space,
       heading(Pt.alternative, 23),
       gap,
-      option(alt, j, () => open(alt)),
+      if (alt != null)
+        option(alt, j, () => open(alt))
+      else
+        label(Pt.gapInGroup),
       line(true),
       if (visiting)
         control(back, returnPage)

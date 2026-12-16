@@ -20,14 +20,22 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
-        val file = AtomicFile(File(noBackupFilesDir, "journal.json"))
-        fun read(): String? = if (file.baseFile.exists()) file.readFully().decodeToString(throwOnInvalidSequence = true) else null
+
 
         MethodChannel(engine.dartExecutor.binaryMessenger, "caderno").setMethodCallHandler { call, result ->
             when (call.method) {
-                "read", "replace" -> writer.execute {
+                "read", "replace", "readCatalog", "replaceCatalog", "readCandidate" -> writer.execute {
+                    val name = when (call.method) {
+                        "readCandidate" -> "candidate.json"
+                        "readCatalog", "replaceCatalog" -> "catalog.json"
+                        else -> "journal.json"
+                    }
+                    val file = AtomicFile(File(noBackupFilesDir, name))
+                    fun read(): String? = if (file.baseFile.exists()) {
+                        file.readFully().decodeToString(throwOnInvalidSequence = true)
+                    } else null
                     try {
-                        if (call.method == "read") {
+                        if (call.method.startsWith("read")) {
                             val value = read()
                             runOnUiThread { result.success(value) }
                         } else {

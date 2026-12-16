@@ -1,3 +1,5 @@
+import 'fixture.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,11 +28,11 @@ void main() {
     final w = Walk(t);
     await w.start(0, history: false);
     await w.tap(register);
-    await w.tap(notes.first.name);
+    await w.tap(catalog.first.name);
     await w.tap('Ontem');
     await w.tap(back);
     expect(w.device.data.events, isEmpty);
-    await w.tap(notes.first.name);
+    await w.tap(catalog.first.name);
     await w.tap('Ontem');
     w.device.unavailable = true;
     await w.tap(confirm);
@@ -39,11 +41,11 @@ void main() {
     expect(w.device.data.events, [(0, 1)]);
     await w.tap(home);
     await w.tap(register);
-    await w.tap(notes[3].name);
+    await w.tap(catalog[3].name);
     await w.tap(confirm);
     await w.tap(summary);
     expect(find.text('Jornada concluída'), findsOneWidget);
-    await w.launch(items: []);
+    await w.launch(empty: true);
     await w.tap(summary);
     expect(find.text('Jornada concluída'), findsOneWidget);
   });
@@ -69,7 +71,7 @@ void main() {
     await w.tap(explore);
     await w.tap('Casa quieta');
     await w.tap(origin);
-    expect(find.text(notes.first.name), findsOneWidget);
+    expect(find.text(catalog.first.name), findsOneWidget);
     await w.shorten(0, none: true);
     await w.tap(explore);
     await w.tap('Casa quieta');
@@ -102,7 +104,7 @@ void main() {
     expect(find.byType(Sprig), findsNothing);
     await w.tap(home);
     await w.tap(register);
-    await w.tap(notes.first.name);
+    await w.tap(catalog.first.name);
     w.device.unavailable = true;
     await w.tap(confirm);
     expect(find.byType(Sprig), findsNothing);
@@ -134,7 +136,7 @@ void main() {
       await w.start(1, history: false);
       await w.tap(Pt.viewActivity);
       await w.tap(supports.last);
-      expect(find.text(notes[4].care), findsOneWidget);
+      expect(find.text(catalog[4].care), findsOneWidget);
       expect(find.text(Pt.putAway), findsOneWidget);
       await w.tap(register);
       await w.tap(confirm);

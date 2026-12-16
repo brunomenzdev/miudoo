@@ -1,32 +1,7 @@
 import 'dart:convert';
 
-enum Phase {
-  breeze,
-  story;
-
-  Phase get other => this == breeze ? story : breeze;
-  List<int> get chapters => [index * 2, index * 2 + 1];
-}
-
-class Entry {
-  final int id;
-  const Entry(this.id);
-  int get chapter => id ~/ 2;
-  Phase get phase => Phase.values[id ~/ 4];
-  int get minutes => const [5, 4, 1, 3][id % 4];
-  int get alternative => id % 4 < 2 ? id - id % 4 + 2 : id ^ 1;
-}
-
-const catalog = [
-  Entry(0),
-  Entry(1),
-  Entry(2),
-  Entry(3),
-  Entry(4),
-  Entry(5),
-  Entry(6),
-  Entry(7),
-];
+import 'progress.dart';
+export 'progress.dart';
 
 class Journal {
   final Phase phase;
@@ -48,21 +23,15 @@ class Journal {
   );
   factory Journal.start(Phase phase, bool seeded) =>
       Journal._(phase, seeded, 5, phase.chapters.toSet(), null, null, [], 1);
-  int? get rated => seeded ? phase.index * 4 + 2 : null;
+  int? get rated => seeded ? phase.seed : null;
   int count(int id) =>
       events.where((e) => e.$1 == id).length + (rated == id ? 1 : 0);
-  bool completed(int chapter) =>
-      count(chapter * 2) + count(chapter * 2 + 1) > 0;
-  bool fits(Entry item) =>
-      phase == item.phase &&
-      minutes >= item.minutes &&
-      routines.contains(item.chapter);
-  Entry? suggest(List<Entry> items) {
-    final options = items.where(fits);
-    return options.where((a) => !completed(a.chapter)).firstOrNull ??
-        options.where((a) => a.id == rated).firstOrNull ??
-        options.firstOrNull;
-  }
+  bool completed(int chapter) => recordedChapters.entries.any(
+    (e) => e.value == chapter && count(e.key) > 0,
+  );
+  int get total => events.length + (seeded ? 1 : 0);
+  int get repeats =>
+      total - {?rated, for (final event in events) event.$1}.length;
 
   Journal adjust(int time, Set<int> moments) => Journal._(
     phase,
@@ -89,7 +58,7 @@ class Journal {
     revision + 1,
   );
   Journal record(int id, int day) {
-    if (catalog[id].phase != phase || day < 0 || day > 1) {
+    if (phaseOf(id) != phase || day < 0 || day > 1) {
       throw ArgumentError();
     }
     return Journal._(phase, seeded, minutes, routines, null, null, [
@@ -135,11 +104,9 @@ class Journal {
         [
           result.selection,
           result.previous,
-        ].nonNulls.any((i) => catalog[i].phase != phase) ||
+        ].nonNulls.any((i) => phaseOf(i) != phase) ||
         (result.selection == null && result.previous != null) ||
-        events.any(
-          (e) => catalog[e.$1].phase != phase || e.$2 < 0 || e.$2 > 1,
-        )) {
+        events.any((e) => phaseOf(e.$1) != phase || e.$2 < 0 || e.$2 > 1)) {
       throw const FormatException();
     }
     return result;
