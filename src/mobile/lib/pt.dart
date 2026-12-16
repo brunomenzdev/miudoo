@@ -29,10 +29,7 @@ const retry = 'Tentar de novo',
 extension Reading on Entry {
   String get meta => '$minutes min  ·  $routine  ·  $materials';
   String get phrase => '“$en”';
-  String get steps {
-    final n = this;
-    return '${n.action} $phrase (${n.translation})$ending';
-  }
+  String get steps => '$action $phrase ($translation)$ending';
 
   String get ending => end == '.' ? '.' : ' $end';
   String reason(Journal j) {
@@ -49,7 +46,10 @@ extension Reading on Entry {
           'Hoje não há leitura.',
           'Hoje não há descanso.',
         ][chapter],
-      if (minutes > j.minutes) 'Agora só há um minuto.',
+      if (minutes > j.minutes)
+        j.minutes == 1
+            ? 'Agora só há um minuto.'
+            : 'A atividade leva $minutes min. Você tem ${j.minutes} min.',
     ];
     if (issues.isNotEmpty) return issues.join(' ');
     return 'Cabe no tempo disponível para este momento. ${j.rated == id

@@ -197,7 +197,9 @@ void main() {
     expect(feed.entries, isEmpty);
     candidate = null;
     cache.unavailable = false;
+    now = now.add(const Duration(days: 6));
     await feed.check();
+    expect(feed.remaining, const Duration(days: 1));
     expect(feed.version, 2);
     expect(feed.entries.any((e) => e.id == 0), isFalse);
   });
@@ -217,6 +219,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text(Pt.previousChoice), findsNothing);
       expect(find.text(Pt.missing(moments.first)), findsOneWidget);
+      expect(find.text(Pt.unavailable), findsNothing);
       expect(find.text(catalog.first.care), findsNothing);
       await w.tap(summary);
       expect(find.text(Pt.finished), findsOneWidget);
@@ -228,6 +231,41 @@ void main() {
       expect(w.device.data.total, 2);
     },
   );
+  testWidgets('long revised instructions reflow and expire during reading', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(320, 480);
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    const title =
+        'Um título de ensaio muito mais comprido para testar a quebra de linha';
+    const translation =
+        'Esta tradução de teste ocupa várias linhas para verificar a leitura ampliada sem cortes.';
+    final w = Walk(t);
+    w.candidate = revision(2, (rows) {
+      rows.first
+        ..['version'] = 2
+        ..['name'] = title
+        ..['translation'] = translation;
+    });
+    await w.start(0);
+    expect(find.text(title), findsOneWidget);
+    await w.tap(Pt.viewActivity);
+    expect(find.text(translation), findsOneWidget);
+    await w.tap(supports.last);
+    expect(find.text(catalog.first.care), findsOneWidget);
+    w.now = w.now.add(Distribution.lifetime);
+    await t.pump(Distribution.lifetime);
+    await t.pumpAndSettle();
+    expect(find.text(Pt.expired), findsOneWidget);
+    expect(find.text(translation), findsNothing);
+    await w.tap(summary);
+    await w.tap(back);
+    expect(find.text(translation), findsNothing);
+    expect(w.device.data.events, isEmpty);
+  });
   testWidgets(
     'a retry crossing the seven-day boundary cannot show stale care',
     (t) async {

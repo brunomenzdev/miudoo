@@ -19,7 +19,7 @@ class Distribution {
   final CatalogSource seed, source;
   final DateTime Function() now;
   Catalog? _current;
-  String? _pending;
+  ({String raw, DateTime verified})? _pending;
   DateTime? _checked;
   bool rejected = false;
   bool _checking = false;
@@ -86,10 +86,11 @@ class Distribution {
       }
       // Hold a validated replacement through a failed write. A disappearing
       // inbox must not reopen instructions known to be suspended.
-      if (_pending != null && _pending != active) {
-        final pending = _validate(_pending!);
+      final retry = _pending;
+      if (retry != null && retry.raw != active) {
+        final pending = _validate(retry.raw);
         if (catalog != null) pending.validateUpdate(catalog);
-        update = _pending;
+        update = retry.raw;
         catalog = pending;
       }
       try {
@@ -110,8 +111,10 @@ class Distribution {
 
       if (update != null) {
         final next = _validate(update);
-        _pending = update;
-        final time = now().toUtc();
+        final time = retry != null && retry.raw == update
+            ? retry.verified
+            : now().toUtc();
+        _pending = (raw: update, verified: time);
         final value = jsonEncode({
           'verified': time.toIso8601String(),
           'catalog': update,

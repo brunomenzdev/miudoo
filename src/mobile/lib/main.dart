@@ -128,6 +128,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   Future<void> load() async {
     expiry?.cancel();
     if (playing) widget.device.stop();
+    playback++;
     playing = false;
     reloadPending = false;
     history.clear();
@@ -173,6 +174,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   }
 
   void go(Screen next, {bool reset = false, Entry? entry, bool pop = false}) {
+    playback++;
     if (playing) {
       widget.device.stop();
     }
@@ -236,7 +238,11 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
 
   void today() => go(Screen.today, reset: true);
   Future<void> save(Journal next, VoidCallback done) async {
-    if (busy) return;
+    if (busy ||
+        page == Screen.loading ||
+        next.revision != (ledger.current?.revision ?? 0) + 1) {
+      return;
+    }
     setState(() {
       busy = true;
     });
@@ -284,6 +290,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
     go(Screen.confirm);
   }
 
+  int playback = 0;
   Future<void> hear(Entry a) async {
     if (playing) return;
     if (lookup(a.id) == null) {
@@ -294,8 +301,12 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
       playing = true;
       audioFailed = false;
     });
+    final request = ++playback;
     final ok = await widget.device.speak(a.en);
-    if (mounted && active == a && page == Screen.detail) {
+    if (mounted &&
+        request == playback &&
+        active == a &&
+        page == Screen.detail) {
       setState(() {
         playing = false;
         audioFailed = !ok;
@@ -707,10 +718,16 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
     return [
       if (pick == null) heading(days.first),
       if (widget.distribution.rejected) live(Pt.invalidCatalog),
-      if (!empty && j.selection != null && lookup(j.selection) == null)
+      if (!empty &&
+          j.selection != null &&
+          lookup(j.selection) == null &&
+          !missing.contains(recordedChapters[j.selection]))
         live(Pt.unavailable),
       if (!empty)
-        for (final i in missing) label(Pt.missing(moments[i])),
+        for (final i in missing) ...[
+          const SizedBox(height: 8),
+          live(Pt.missing(moments[i])),
+        ],
       SizedBox(
         width: double.infinity,
         child: Wrap(
@@ -734,7 +751,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
           26,
         ),
         gap,
-        mainAction(Pt.reload, load),
+        mainAction(Pt.reload, refresh),
         control(later, defer),
         gap,
       ] else if (pick == null) ...[
@@ -781,7 +798,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
           control(Pt.previousChoice, () => open(prior)),
         if (items.any((e) => e.phase == j.phase))
           control(register, () => go(Screen.picker)),
-        control(Pt.refresh, load),
+        control(Pt.refresh, refresh),
       ],
       control(summary, () => go(Screen.summary)),
       if (!empty) control(cancel, defer),
@@ -789,7 +806,6 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
   }
 
   List<Widget> detail(Entry a) {
-    final n = a;
     final alt = j.alternativeFor(a, items);
     return [
       control(visiting ? origin : back, visiting ? leaveVisit : returnPage),
@@ -802,26 +818,26 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
       gap,
       line(true),
       gap,
-      Text(n.goal),
+      Text(a.goal),
       gap,
       Text(a.phrase, style: serif(24).copyWith(fontStyle: FontStyle.italic)),
-      Text(n.translation),
+      Text(a.translation),
       gap,
       heading(Pt.guide, 23),
       gap,
       choices(supports, support, (i) => setState(() => support = i)),
       gap,
-      if (support == 0) Text(a.steps),
-      if (support == 1) ...[
-        Text('1. ${a.routine} · ${n.action}…'),
+      if (support == Support.direct.index) Text(a.steps),
+      if (support == Support.steps.index) ...[
+        Text('1. ${a.routine} · ${a.action}…'),
         gap,
-        Text('2. ${a.phrase} (${n.translation})${a.ending}'),
+        Text('2. ${a.phrase} (${a.translation})${a.ending}'),
         gap,
         const Text(Pt.pause),
       ],
-      if (support == 2) ...[
-        Text('• ${n.cue}'),
-        Text('• ${a.phrase} · ${n.translation}'),
+      if (support == Support.expressions.index) ...[
+        Text('• ${a.cue}'),
+        Text('• ${a.phrase} · ${a.translation}'),
         gap,
         Text(a.steps),
       ],
@@ -836,7 +852,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
       ),
       if (audioFailed) ...[
         live(audioError),
-        Text('${a.phrase} · ${n.translation}'),
+        Text('${a.phrase} · ${a.translation}'),
       ],
       gap,
       if (!visiting && j.fits(a)) ...[label(Pt.putAway), space],
