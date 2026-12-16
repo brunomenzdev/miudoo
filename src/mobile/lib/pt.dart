@@ -1,3 +1,5 @@
+import 'catalog.dart';
+import 'recommend.dart';
 import 'journal.dart';
 
 const phases = ['Brisa', 'Trama'];
@@ -23,101 +25,13 @@ const retry = 'Tentar de novo',
     adjust = 'Ajustar tempo e rotina',
     confirm = 'Sim, realizamos',
     again = 'Registrar outra experiência';
-const notes = [
-  (
-    name: "Bom dia, sol",
-    goal: "Associar a saudação ao começo do dia.",
-    action: "Ao receber a criança, diga",
-    en: "Good morning, sunshine!",
-    translation: "Bom dia, meu sol!",
-    end: "e faça uma pausa.",
-    care: "Com a criança tranquila, fique por perto. Pare se ela se afastar ou demonstrar desconforto.",
-    cue: "A new day! · Um novo dia!",
-  ),
-  (
-    name: "Olá, manhã",
-    goal: "Apresentar uma saudação ao despertar.",
-    action: "Ao se aproximar, acene e diga",
-    en: "Hello there!",
-    translation: "Oi, tudo bem?",
-    end: ".",
-    care: "Espere a criança acordar tranquila, permaneça junto e pare se ela virar o rosto ou se incomodar.",
-    cue: "You’re awake! · Você acordou!",
-  ),
-  (
-    name: "Tchau, mão",
-    goal: "Ligar uma despedida ao gesto.",
-    action: "Quando alguém sair, acene com sua própria mão e diga",
-    en: "Bye-bye!",
-    translation: "Tchau!",
-    end: ".",
-    care: "Com a criança tranquila, fique junto dela. Pare se ela se afastar ou se incomodar.",
-    cue: "Time to go! · Hora de ir!",
-  ),
-  (
-    name: "Até logo",
-    goal: "Apresentar uma despedida breve.",
-    action: "Quando alguém sair, diga",
-    en: "See you soon!",
-    translation: "Até logo!",
-    end: "e dê tempo para a reação espontânea.",
-    care: "Com a criança tranquila, acompanhe de perto e pare se ela recuar ou demonstrar desconforto.",
-    cue: "Bye! · Tchau!",
-  ),
-  (
-    name: "Onde está a lua?",
-    goal: "Nomear a lua numa história.",
-    action: "Ao contar de memória uma cena de noite, pergunte",
-    en: "Where’s the moon?",
-    translation: "Onde está a lua?",
-    end: "e desenhe um círculo no ar.",
-    care: "Só se houver interesse pela narrativa. Fique junto e pare se a criança se desinteressar ou se incomodar.",
-    cue: "Look up! · Olhe para cima!",
-  ),
-  (
-    name: "Uma estrela",
-    goal: "Nomear um elemento do céu.",
-    action: "Na história de memória, diga",
-    en: "Look, a star!",
-    translation: "Olha, uma estrela!",
-    end: "e aponte para o alto.",
-    care: "Com interesse pela narrativa, acompanhe de perto. Pare se a criança se afastar ou se incomodar.",
-    cue: "What’s that? · O que é aquilo?",
-  ),
-  (
-    name: "Casa quieta",
-    goal: "Associar o silêncio à cena narrada.",
-    action: "Na pausa para descansar, conte que a casa adormeceu e diga",
-    en: "It’s quiet.",
-    translation: "Está tudo quieto",
-    end: ".",
-    care: "Só com interesse pela narrativa e a criança acordada. Fique junto e pare ao primeiro sinal de sono ou desconforto.",
-    cue: "The house is asleep. · A casa dormiu.",
-  ),
-  (
-    name: "Boa noite",
-    goal: "Marcar o fim de uma história.",
-    action: "Ao encerrar a cena de descanso, diga",
-    en: "Good night, moon!",
-    translation: "Boa noite, lua!",
-    end: "em voz baixa.",
-    care: "Com a criança acordada e interessada na narrativa, permaneça junto. Pare se ela se incomodar ou ficar sonolenta.",
-    cue: "It’s late. · Está tarde.",
-  ),
-];
 
 extension Reading on Entry {
-  String get name => notes[id].name;
-  String get routine => moments[chapter];
-  String get care => notes[id].care;
-  String get meta => '$minutes min  ·  $routine  ·  Sem materiais';
-  String get phrase => '“${notes[id].en}”';
-  String get steps {
-    final n = notes[id];
-    return '${n.action} $phrase (${n.translation})$ending';
-  }
+  String get meta => '$minutes min  ·  $routine  ·  $materials';
+  String get phrase => '“$en”';
+  String get steps => '$action $phrase ($translation)$ending';
 
-  String get ending => notes[id].end == '.' ? '.' : ' ${notes[id].end}';
+  String get ending => end == '.' ? '.' : ' $end';
   String reason(Journal j) {
     if (phase != j.phase) {
       return phase == Phase.story
@@ -132,7 +46,10 @@ extension Reading on Entry {
           'Hoje não há leitura.',
           'Hoje não há descanso.',
         ][chapter],
-      if (minutes > j.minutes) 'Agora só há um minuto.',
+      if (minutes > j.minutes)
+        j.minutes == 1
+            ? 'Agora só há um minuto.'
+            : 'A atividade leva $minutes min. Você tem ${j.minutes} min.',
     ];
     if (issues.isNotEmpty) return issues.join(' ');
     return 'Cabe no tempo disponível para este momento. ${j.rated == id
@@ -151,14 +68,27 @@ String practices(int n) => n == 0
     ? '1 prática'
     : '$n práticas';
 String totals(Journal j, Phase phase) {
-  final items = catalog.where((e) => e.phase == phase);
-  final n = items.fold(0, (v, e) => v + j.count(e.id));
-  final repeats = n - items.where((e) => j.count(e.id) > 0).length;
+  final n = j.total;
+  final repeats = j.repeats;
   final done = phase.chapters.where(j.completed).length;
   return '${n == 0 ? "0 práticas" : practices(n)} · $repeats ${repeats == 1 ? "repetição" : "repetições"} · $done de 2 capítulos';
 }
 
 abstract final class Pt {
+  static String missing(String moment) =>
+      '$moment · Sem opções disponíveis. Você pode adiar.';
+  static const catalogError =
+      'Não foi possível verificar o catálogo. Seu histórico continua disponível.';
+  static const expired =
+      'Atualize o catálogo para abrir as instruções. Seus registros continuam disponíveis.';
+  static const unavailable =
+      'Ficha indisponível. Escolha outra atividade ou deixe para depois.';
+  static const gapInGroup =
+      'Não há outra opção disponível para este capítulo. Você pode adiar.';
+  static const invalidCatalog =
+      'Não foi possível aplicar a atualização. Mantivemos o catálogo anterior.';
+  static const refresh = 'Verificar catálogo local';
+  static const pending = 'Em aberto';
   static const brand = 'Miudoo English';
   static const registering = 'Registrando…';
   static const saving = 'Salvando…';

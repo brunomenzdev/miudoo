@@ -1,3 +1,6 @@
+import 'catalog.dart';
+import 'recommend.dart';
+
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';

@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:caderno/distribution.dart';
 import 'package:caderno/device.dart';
 import 'package:caderno/main.dart';
 import 'package:caderno/pt.dart';
@@ -25,11 +27,25 @@ class Walk {
   final WidgetTester t;
   final device = FakeDevice();
   Walk(this.t);
-  Future<void> launch({List<Entry> items = catalog}) async {
+  final cache = FakeDevice();
+  String? candidate;
+  DateTime now = DateTime.utc(2026, 12, 15);
+  Future<void> launch({bool empty = false}) async {
+    final raw = empty
+        ? '{"schema":1,"version":1,"mode":"synthetic","entries":[]}'
+        : (await t.runAsync(
+            () => rootBundle.loadString('assets/catalog.json'),
+          ))!;
+    final feed = Distribution(
+      cache: empty ? FakeDevice() : cache,
+      clock: () => now,
+      seed: () async => raw,
+      source: () async => candidate,
+    );
     await t.pumpWidget(
       RepaintBoundary(
         key: const Key('capture'),
-        child: Caderno(key: UniqueKey(), device: device, items: items),
+        child: Caderno(key: UniqueKey(), device: device, distribution: feed),
       ),
     );
     await t.pumpAndSettle();

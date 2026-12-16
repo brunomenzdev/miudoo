@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 import 'journal.dart';
+import 'distribution.dart';
 
 class Device implements Storage {
   static const channel = MethodChannel('caderno');
@@ -25,3 +26,17 @@ class Device implements Storage {
     }
   }
 }
+
+class CatalogCache implements Storage {
+  @override
+  Future<String?> read() => Device.channel.invokeMethod<String>('readCatalog');
+  @override
+  Future<void> replace(String? expected, String value) => Device.channel
+      .invokeMethod('replaceCatalog', {'expected': expected, 'value': value});
+}
+
+Distribution localDistribution() => Distribution(
+  cache: CatalogCache(),
+  seed: () => rootBundle.loadString('assets/catalog.json'),
+  source: () => Device.channel.invokeMethod<String>('readCandidate'),
+);
