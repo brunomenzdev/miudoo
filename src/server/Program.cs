@@ -70,6 +70,7 @@ Identity.Map(app, database);
 Privacy.Map(app, database);
 Governance.Map(app, database);
 Retention.Map(app,database);
+Reminders.Map(app,database);
 new FamilyService(catalog).Map(app, database);
 app.MapPost("/v1/help", (HelpRequest request) => Support.Receive(database, request));
 app.MapGet("/health", () => Results.Ok(new { mode = "synthetic" }));
@@ -83,4 +84,12 @@ app.MapGet("/v1/catalog", (string challenge, HttpResponse response) =>
 await app.StartAsync();
 File.WriteAllText(Path.Combine(directory, "public.pem"), certificate.ExportCertificatePem());
 Console.WriteLine("Miudoo internal service ready on https://127.0.0.1:17843");
+using var ticker=new PeriodicTimer(TimeSpan.FromMinutes(1));
+var stopping=app.Lifetime.ApplicationStopping;
+try
+{
+    while(await ticker.WaitForNextTickAsync(stopping))
+        database.Run(store=>{Reminders.Tick(store,DateTimeOffset.UtcNow);return true;});
+}
+catch(OperationCanceledException) when(stopping.IsCancellationRequested) { }
 await app.WaitForShutdownAsync();

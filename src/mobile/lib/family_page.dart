@@ -16,6 +16,7 @@ import 'family_suggestion.dart';
 import 'family_pt.dart';
 import 'privacy_page.dart';
 import 'privacy_pt.dart';
+import 'reminders.dart';
 import 'field.dart';
 import 'history_view.dart';
 import 'local_book.dart';
@@ -658,6 +659,20 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                   ...login()
                 else ...[
                   button(FamilyPt.refresh, sync),
+                  if (f != null &&
+                      f
+                          .list('children')
+                          .any((c) => c.list('events').isNotEmpty))
+                    button(LocalPt.grouped, () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              ReminderPage(device: device, client: client),
+                        ),
+                      );
+                      if (mounted) await sync();
+                    }),
                   button(PrivacyPt.title, () async {
                     await Navigator.push(
                       context,

@@ -5,6 +5,12 @@ import 'assessment.dart';
 import 'suggestion.dart';
 
 abstract final class LocalPt {
+  static const reminderProfiles =
+      'Escolha os perfis para o aviso da conta. Desmarque um perfil e salve para pausar só os lembretes dele.';
+  static const selectReminder =
+      'Selecione pelo menos um perfil autorizado que já tenha uma prática na família.';
+  static const grouped = 'Lembretes da conta';
+  static String recipient(String family, String name) => '$family · $name';
   static const help = 'Ajuda e proteção';
   static const report = 'Sinalizar esta ficha';
   static const helpHint =

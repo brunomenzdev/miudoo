@@ -178,6 +178,11 @@ class FamilyClient {
     return state;
   }
 
+  Future<Json> reminders([Json? changes]) => call(
+    changes == null ? 'reminders' : 'schedule',
+    {...?changes, 'offset': service.now().timeZoneOffset.inMinutes},
+  );
+
   Future<void> closeAll() async {
     await call('logout', {'id': 'all'});
     await _save({});

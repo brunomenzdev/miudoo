@@ -68,6 +68,32 @@ static class RetentionChecks
         Assert(Read<Family>()!=null);
         Sweep(start.AddDays(62));
         Assert(Read<Family>()==null);
-        Console.WriteLine("Isolated retention and recovery checks passed.");
+        var first=new ReminderTarget("a","1","alpha");
+        var second=new ReminderTarget("b","2","beta");
+        var local=new DateTimeOffset(2026,12,18,18,0,0,TimeSpan.FromHours(-3));
+        var plan=new Schedule(actor,true,1080,127,-180,[first,second],null,[]);
+        var profiles=new Dictionary<ReminderTarget,Learner>{
+            [first]=new Learner("1","Lua","6-11",null,new(),[],1),
+            [second]=new Learner("2","Sol","12-23",null,new(),[],1)
+        };
+        Assert(Reminders.Evaluate(plan,local.AddMinutes(-1),profiles).Delivered==null);
+        Assert(Reminders.Evaluate(plan,local.AddMinutes(30),profiles).Delivered==null);
+        Assert(Reminders.Evaluate(plan with { Enabled=false },local,profiles).Delivered==null);
+        Assert(Reminders.Evaluate(plan with { Mask=1 },local,profiles).Delivered==null);
+        Assert(Reminders.Evaluate(plan with { Minute=1260 },local.AddHours(3),profiles).Delivered==null);
+        Assert(Reminders.Evaluate(plan,local,profiles).Included.Length==2);
+        var practice=new EntryRecord(new EventInput(Identity.Id(),100,1,DateOnly.FromDateTime(local.DateTime),local,false,null),
+            other,"J",0,"G","A",1);
+        profiles[first].Events.Add("x",practice);
+        var delivered=Reminders.Evaluate(plan,local,profiles);
+        Assert(delivered.Included.Single()==second);
+        profiles[second].Events.Add("x",practice);
+        Assert(Reminders.Evaluate(plan,local,profiles).Delivered==null);
+        var updated=Reminders.Evaluate(delivered,local,profiles);
+        profiles[first].Events.Clear();
+        Assert(Reminders.Evaluate(updated,local,profiles).Included.Length==0);
+        profiles.Remove(second);
+        Assert(Reminders.Evaluate(delivered,local,profiles).Included.Length==0);
+        Console.WriteLine("Isolated retention, recovery and reminder checks passed.");
     }
 }

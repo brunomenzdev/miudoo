@@ -221,6 +221,12 @@ class SharingTests(unittest.TestCase):
         post("export", dict(ref, code=""), carer, 403)
         post("add", add, carer, 403)
         post("invite", invite, carer, 403)
+        reminder = dict(enabled=True, minute=450, mask=127, offset=-180, targets=[dict(ref, child=second)])
+        post("schedule", reminder, carer, 403)
+        reminder["targets"] = [dict(ref, child=first)]
+        post("schedule", reminder, carer)
+        self.assertTrue(post("reminders", dict(offset=-180), carer)["profiles"][0]["selected"])
+        self.assertFalse(post("reminders", dict(offset=-180), owner)["enabled"])
         pending = {**ref, "epoch": visible["epoch"], "children": [first], "event": event()}
         post("practice", {**pending, "children": [first, second]}, carer, 403)
         post("practice", pending, carer, 409)

@@ -44,6 +44,7 @@ static class Governance
             s.RemoveWhere<Session>(x => x.Owner == actor);
             s.RemoveWhere<Evidence>(x => x.Owner == actor);
             s.RemoveWhere<ExportPermit>(x => x.Owner == actor);
+            s.Remove<Schedule>(actor);
             s.Remove<Adult>(actor);
             return Results.Ok(new { state = "account" });
         }
