@@ -110,4 +110,24 @@ sealed class Store(SqliteConnection db, SqliteTransaction tx, IDataProtectionPro
         using var cmd = Command<T>("DELETE FROM records WHERE kind=$kind AND id=$id", Digest(id));
         cmd.ExecuteNonQuery();
     }
+
+    public void RemoveWhere<T>(Func<T, bool> predicate)
+    {
+        var matches = new List<string>();
+        using (var cmd = Command<T>("SELECT id,body FROM records WHERE kind=$kind"))
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                var digest = reader.GetString(0);
+                var value = JsonSerializer.Deserialize<T>(Protector<T>(digest).Unprotect((byte[])reader[1]))!;
+                if (predicate(value)) matches.Add(digest);
+            }
+        }
+        foreach (var digest in matches)
+        {
+            using var cmd = Command<T>("DELETE FROM records WHERE kind=$kind AND id=$id", digest);
+            cmd.ExecuteNonQuery();
+        }
+    }
 }

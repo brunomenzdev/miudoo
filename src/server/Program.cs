@@ -8,6 +8,11 @@ var directory = Path.GetFullPath(Path.Combine(root, "../.scratch/astra-server"))
 Directory.CreateDirectory(directory);
 var catalog = new DemoCatalog(seed, directory);
 var database = new Database(directory);
+if (args is ["mailbox"] && Console.IsInputRedirected && Console.IsOutputRedirected)
+{
+    Console.Write(Identity.ReadCode(database, Console.ReadLine() ?? ""));
+    return;
+}
 if (args is ["triage"])
 {
     Console.WriteLine($"Test tickets routed: {Support.Route(database)}");
@@ -31,6 +36,8 @@ using var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(
 using var certificate = new X509Certificate2(generated.Export(X509ContentType.Pfx));
 
 var builder = WebApplication.CreateBuilder();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow);
 builder.Logging.ClearProviders();
 builder.WebHost.ConfigureKestrel(options =>
 {
@@ -39,6 +46,17 @@ builder.WebHost.ConfigureKestrel(options =>
     options.Listen(IPAddress.Loopback, 17843, endpoint => endpoint.UseHttps(certificate));
 });
 var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    try { await next(); }
+    catch (Denied denied)
+    {
+        context.Response.StatusCode = denied.Status;
+        await context.Response.WriteAsJsonAsync(new { error = denied.Reason });
+    }
+});
+Identity.Map(app, database);
 app.MapPost("/v1/help", (HelpRequest request) => Support.Receive(database, request));
 app.MapGet("/health", () => Results.Ok(new { mode = "synthetic" }));
 app.MapGet("/v1/catalog", (string challenge, HttpResponse response) =>
