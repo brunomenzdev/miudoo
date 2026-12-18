@@ -18,9 +18,11 @@ class Practice {
     this.group,
     this.day,
     this.recorded,
+    this.title,
   );
 
   final String intent, child, author, journey, group;
+  final String? title;
   final int activity, version, chapter;
   final DateTime day, recorded;
 
@@ -48,6 +50,7 @@ class Practice {
       entry.group,
       civilDay(day),
       now.toUtc(),
+      entry.name,
     );
   }
 
@@ -62,7 +65,27 @@ class Practice {
     'group': group,
     'day': day.toIso8601String().split('T').first,
     'recorded': recorded.toIso8601String(),
+    'title': ?title,
   };
+
+  Practice onDay(DateTime value, DateTime now) {
+    if (civilDay(value).isAfter(civilDay(now))) {
+      throw ArgumentError('Future practice');
+    }
+    return Practice._(
+      intent,
+      child,
+      author,
+      activity,
+      version,
+      journey,
+      chapter,
+      group,
+      civilDay(value),
+      recorded,
+      title,
+    );
+  }
 
   factory Practice.decode(Map<String, dynamic> data) {
     final result = Practice._(
@@ -76,6 +99,7 @@ class Practice {
       data['group'],
       DateTime.parse("${data['day']}T00:00:00Z"),
       DateTime.parse(data['recorded']),
+      data['title'],
     );
     if (!result.recorded.isUtc ||
         result.version < 1 ||

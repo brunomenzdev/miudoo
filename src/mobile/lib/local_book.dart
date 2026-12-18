@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'journal.dart';
 import 'practice.dart';
+import 'weekly.dart';
 
 class LocalBook {
   LocalBook(this.storage);
@@ -20,6 +21,11 @@ class LocalBook {
   int? get open => _open;
   List<Practice> _events = const [];
   List<Practice> get events => _events;
+  WeeklyPlan _plan = WeeklyPlan.initial;
+  WeeklyPlan get plan => _plan;
+  ProgressSummary get summary => ProgressSummary(events, plan);
+  bool _offered = false;
+  bool get offered => _offered;
 
   static const phases = ['6-11', '12-23', '24-35', '36-47'];
 
@@ -29,6 +35,8 @@ class LocalBook {
     String phase,
     List<Practice> events, {
     int? open,
+    WeeklyPlan? weekly,
+    bool? offered,
   }) => jsonEncode({
     'schema': 2,
     'revision': revision,
@@ -36,6 +44,8 @@ class LocalBook {
     'phase': phase,
     'events': events,
     'open': ?open,
+    if ((weekly ?? plan).changes.isNotEmpty) 'goals': (weekly ?? plan).toJson(),
+    if (offered ?? _offered) 'offered': true,
   });
 
   void _accept(String? raw) {
@@ -44,6 +54,8 @@ class LocalBook {
     final String name = data == null ? '' : data['name'];
     final String phase = data == null ? '' : data['phase'];
     final int? open = data?['open'];
+    final weekly = WeeklyPlan.decode(data?['goals'] ?? []);
+    final bool offered = data?['offered'] ?? false;
     final events = data == null
         ? <Practice>[]
         : [for (final e in data['events']) Practice.decode(e)];
@@ -54,12 +66,23 @@ class LocalBook {
             events.any((e) => e.child != 'local' || e.author != 'adult') ||
             events.map((e) => e.intent).toSet().length != events.length ||
             open != null && (open < 100 || open > 131) ||
-            raw != _encode(revision, name, phase, events, open: open))) {
+            raw !=
+                _encode(
+                  revision,
+                  name,
+                  phase,
+                  events,
+                  open: open,
+                  weekly: weekly,
+                  offered: offered,
+                ))) {
       throw const FormatException('Unsupported local book');
     }
     _name = name;
     _phase = phase;
     _open = open;
+    _plan = weekly;
+    _offered = offered;
     _events = List.unmodifiable(events);
     _revision = revision;
     _raw = raw;
@@ -109,8 +132,36 @@ class LocalBook {
         return Future.value(Outcome.saved);
       }
     }
-    return _write(_encode(_revision + 1, name, phase, [...events, event]));
+    return _write(
+      _encode(_revision + 1, name, phase, [...events, event], offered: true),
+    );
   }
+
+  Future<Outcome> setGoal(DateTime now, int days) {
+    if (name.isEmpty) throw StateError('No profile');
+    final weekly = plan.update(now, days, summary.days(now));
+    return _write(
+      _encode(
+        _revision + 1,
+        name,
+        phase,
+        events,
+        weekly: weekly,
+        offered: true,
+      ),
+    );
+  }
+
+  List<Practice> preview(Practice event, DateTime? day, DateTime now) {
+    if (!events.contains(event)) throw StateError('Stale history');
+    return [
+      for (final e in events)
+        if (e != event) e else if (day != null) e.onDay(day, now),
+    ];
+  }
+
+  Future<Outcome> correct(Practice event, DateTime? day, DateTime now) =>
+      _write(_encode(_revision + 1, name, phase, preview(event, day, now)));
 
   Future<Outcome> _write(String value) {
     if (!_loaded || busy || uncertain) throw StateError('Cannot save');

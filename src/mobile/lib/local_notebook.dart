@@ -12,9 +12,11 @@ import 'journal.dart';
 import 'local_book.dart';
 import 'local_pt.dart';
 import 'practice.dart';
-import 'print.dart';
+import 'garden_view.dart';
+import 'history_view.dart';
+import 'weekly.dart';
 
-enum _Page { today, explore, detail, garden }
+enum _Page { today, explore, detail, garden, history }
 
 class LocalNotebook extends StatefulWidget {
   const LocalNotebook({
@@ -46,6 +48,8 @@ class _LocalNotebookState extends State<LocalNotebook>
   int? get selected => book.open;
   _Page? destination;
   bool resumed = false;
+  bool offer = false;
+  Set<Milestone> priorAwards = {};
 
   @override
   void initState() {
@@ -174,6 +178,8 @@ class _LocalNotebookState extends State<LocalNotebook>
         saved = page == _Page.garden;
         resumed = false;
         destination = null;
+      } else if (!failed) {
+        saved = offer = false;
       }
     } catch (_) {
       failed = true;
@@ -189,7 +195,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   void go(_Page next) {
     setState(() {
       page = next;
-      saved = false;
+      saved = offer = false;
     });
   }
 
@@ -209,12 +215,26 @@ class _LocalNotebookState extends State<LocalNotebook>
 
   bool available(Entry item) =>
       feed.entries.any((e) => e.id == item.id && e.version == item.version);
-  void confirm(Entry item, {bool yesterday = false}) {
+  Future<void> earlier(Entry entry) async {
+    final date = await pickPracticeDate(context, feed.now());
+    if (!mounted || date == null || !available(entry)) return;
+    final yes = await confirmAction(
+      context,
+      LocalPt.recordOn(entry.name, date),
+      LocalPt.accept,
+    );
+    if (mounted && yes && selected == entry.id) confirm(entry, date: date);
+  }
+
+  void confirm(Entry item, {bool yesterday = false, DateTime? date}) {
     if (loading || !available(item)) {
       return;
     }
     final random = Random.secure();
     final now = feed.now();
+    if (date != null && civilDay(date).isAfter(civilDay(now))) return;
+    offer = !book.offered && book.events.isEmpty;
+    priorAwards = book.summary.awards;
     final event = Practice.confirm(
       intent: List.generate(
         16,
@@ -223,7 +243,9 @@ class _LocalNotebookState extends State<LocalNotebook>
       child: 'local',
       author: 'adult',
       entry: item,
-      day: yesterday ? civilDay(now).subtract(const Duration(days: 1)) : now,
+      day:
+          date ??
+          (yesterday ? civilDay(now).subtract(const Duration(days: 1)) : now),
       now: now,
     );
     write(() => book.confirm(event), then: _Page.garden);
@@ -286,7 +308,13 @@ class _LocalNotebookState extends State<LocalNotebook>
       ];
     }
     final garden = Garden(book.events, 'local');
-    final rows = feed.entries.where((e) => e.phaseKey == book.phase).toList();
+    final rows = feed.entries
+        .where(
+          (e) =>
+              e.phaseKey == book.phase ||
+              page == _Page.detail && e.id == selected,
+        )
+        .toList();
     final suggestion =
         rows
             .where((e) => !garden.completed(e.journey, e.chapter))
@@ -298,22 +326,27 @@ class _LocalNotebookState extends State<LocalNotebook>
     return [
       label('${book.name} · ${LocalPt.band(book.phase)}'),
       gap,
-      if (page == _Page.garden) ...[
-        heading(LocalPt.garden),
-        gap,
-        if (saved) live(LocalPt.done),
-        gap,
-        Text(LocalPt.total(garden)),
-        space,
-        for (final journey in book.events.map((e) => e.journey).toSet()) ...[
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Sprig(min(4, garden.growth(journey)), bloom: saved),
-          ),
-          Text(LocalPt.growth(journey, garden)),
-          line(),
-        ],
-      ],
+      if (page == _Page.garden)
+        GardenView(
+          book: book,
+          now: feed.now(),
+          saved: saved,
+          offer: offer,
+          earned: book.summary.awards.difference(priorAwards),
+          changeGoal: (n) => write(() => book.setGoal(feed.now(), n)),
+          dismiss: () => setState(() {
+            saved = false;
+          }),
+        ),
+      if (page == _Page.history)
+        HistoryView(
+          book: book,
+          now: feed.now,
+          entries: feed.entries,
+          open: open,
+          correct: (event, day) =>
+              write(() => book.correct(event, day, feed.now())),
+        ),
       if (page == _Page.explore) ...[
         heading(LocalPt.explore),
         gap,
@@ -325,7 +358,7 @@ class _LocalNotebookState extends State<LocalNotebook>
         ],
       ],
       if (page == _Page.today) ...[heading(LocalPt.today, 44), gap],
-      if (page != _Page.garden && entry == null) ...[
+      if (page != _Page.garden && page != _Page.history && entry == null) ...[
         live(LocalPt.gap),
         if (page == _Page.detail &&
             rows.any((e) => e.equivalents.contains(selected)))
@@ -357,6 +390,7 @@ class _LocalNotebookState extends State<LocalNotebook>
           space,
           control(LocalPt.confirm, () => confirm(entry), primary: true),
           control(LocalPt.yesterday, () => confirm(entry, yesterday: true)),
+          control(LocalPt.previousDate, () => earlier(entry)),
           for (final alternative in rows.where(
             (e) => entry.equivalents.contains(e.id),
           ))
@@ -372,6 +406,7 @@ class _LocalNotebookState extends State<LocalNotebook>
         line(),
         control(LocalPt.explore, () => go(_Page.explore)),
         control(LocalPt.garden, () => go(_Page.garden)),
+        control(LocalPt.history, () => go(_Page.history)),
         legacy(),
       ] else
         control(LocalPt.back, back),

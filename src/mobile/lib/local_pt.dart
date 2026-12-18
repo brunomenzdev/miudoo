@@ -1,7 +1,59 @@
 import 'catalog.dart';
 import 'practice.dart';
+import 'weekly.dart';
 
 abstract final class LocalPt {
+  static const history = 'Histórico';
+  static const emptyHistory =
+      'Quando você confirmar uma vivência, ela aparecerá aqui.';
+  static const previousDate = 'Registrar em outra data';
+  static const changeDate = 'Corrigir data';
+  static const remove = 'Excluir prática';
+  static const confirmRemoval = 'Confirmar exclusão';
+  static const confirmChange = 'Confirmar nova data';
+  static const cancel = 'Cancelar';
+  static const accept = 'Confirmar prática';
+  static const unavailable = 'Ficha indisponível. O registro foi preservado.';
+  static const editGoal = 'Ajustar meta';
+  static const goalTitle = 'Quantos dias por semana?';
+  static const goalHint =
+      'Conte cada dia uma vez, de segunda a domingo. Escolha um ritmo para a família. Você pode mudar ou pausar quando quiser.';
+  static const skipGoal = 'Pular e usar 2 dias';
+  static const pauseGoal = 'Pausar meta';
+  static const paused = 'Meta pausada';
+  static const awards = 'Conquistas';
+  static const dismiss = 'Fechar confirmação';
+  static const newAwards = 'Nesta prática';
+  static const awardNames = [
+    'Vivemos juntos',
+    'Vamos de novo',
+    'Primeiros passos',
+    'Novas descobertas',
+    'No nosso ritmo',
+    'Criando raízes',
+    'Um capítulo especial',
+    'Floresceu',
+  ];
+  static String award(Milestone value) => awardNames[value.index];
+  static String days(int count) => count == 1 ? '1 dia' : '$count dias';
+  static String weekly(ProgressSummary p, DateTime now) =>
+      'Nesta semana · ${days(p.days(now))}\n${p.plan.goal(now) == 0 ? paused : "Meta de ${days(p.plan.goal(now))}"}';
+  static String totals(ProgressSummary p) =>
+      'Atividades diferentes: ${p.garden.distinct} · Repetições: ${p.garden.repetitions}\nCapítulos: ${p.garden.chapters} · Jornadas: ${p.garden.journeys}\nDias de prática: ${p.garden.days} · Semanas com prática: ${p.weeks.length} · Semanas com meta alcançada: ${p.achievedWeeks}';
+  static String date(DateTime day) =>
+      '${day.day.toString().padLeft(2, "0")}/${day.month.toString().padLeft(2, "0")}/${day.year}';
+  static String recordOn(String title, DateTime day) =>
+      'Vocês realizaram “$title” em ${date(day)}?';
+  static String activity(Practice event, String? current) =>
+      event.title ?? current ?? 'Atividade ${event.activity}';
+  static String eventInfo(Practice event, bool first) =>
+      '${date(event.day)} · ${first ? "Primeira vez" : "Repetição"} · Você\n${event.journey} · Capítulo ${event.chapter + 1}';
+  static String effects(
+    ProgressSummary before,
+    ProgressSummary after,
+    DateTime? day,
+  ) =>
+      '${day == null ? "Excluir esta prática?" : "Alterar para ${date(day)}?"}\nO jardim e as conquistas serão recalculados.\nAntes · ${total(before.garden)}\nDepois · ${total(after.garden)}\n${totals(after)}\nConquistas: ${before.awards.length} → ${after.awards.length}';
   static const notice = 'Miudoo English · Teste interno';
   static const start = 'Abrir o caderno';
   static const intro =
@@ -46,5 +98,5 @@ abstract final class LocalPt {
   static String total(Garden g) =>
       'Sementes: ${g.seeds} · Práticas: ${g.practices}';
   static String growth(String name, Garden g) =>
-      '$name · ${g.growth(name) == 1 ? "1 registro" : "${g.growth(name)} registros"} · ${g.flowered(name) ? "Floresceu" : "Em crescimento"}';
+      '$name · ${g.growth(name) == 1 ? "1 registro" : "${g.growth(name)} registros"} · ${g.flowered(name) ? "Em flor" : "Em crescimento"}';
 }
