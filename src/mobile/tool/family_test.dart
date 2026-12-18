@@ -32,9 +32,9 @@ class Loss extends TestService {
   }
 }
 
-Future<String> identify(FamilyClient client) async {
+Future<String> identify(FamilyClient client, [String? known]) async {
   await client.load();
-  final email = '${operationId().substring(0, 16)}@example.test';
+  final email = known ?? '${operationId().substring(0, 16)}@example.test';
   await client.call('code', {'email': email});
   final process = await Process.start('dotnet', [
     '../server/bin/Debug/net8.0/Miudoo.dll',
@@ -54,6 +54,53 @@ Future<String> identify(FamilyClient client) async {
 }
 
 void main() {
+  test('paid gate rechecks history after lost receipt, restart, cancellation and refund', () async {
+    final service = Loss(
+      () async =>
+          File('../../.scratch/astra-server/public.pem').readAsStringSync(),
+    );
+    final entries = Catalog.parse((await service.catalog())!.raw).entries;
+    final free = entries.firstWhere((e) => e.id == 100);
+    final extra = entries.firstWhere((e) => e.id == 104);
+    final disk = Memory();
+    final c = FamilyClient(disk, service);
+    final address = await identify(c);
+    await c.transfer('Bosque', {'name': 'Lua', 'phase': '6-11', 'events': []});
+    expect(await c.allow(extra), isFalse);
+    final offer = await c.plan();
+    expect(offer['canBuy'], true);
+    await expectLater(c.purchase(offer, 'lost'), throwsA(isA<IOException>()));
+    final reopened = FamilyClient(disk, service);
+    await reopened.load();
+    expect(reopened.checkingPurchase, isTrue);
+    final restored = await reopened.plan(restore: true);
+    expect(reopened.checkingPurchase, isFalse);
+    expect(restored['active'], true);
+    expect(await reopened.allow(extra), isTrue);
+    await reopened.record(extra, [reopened.selected!]);
+    await reopened.sync();
+    await reopened.simulate(restored, 'cancel');
+    expect(await reopened.allow(extra), isTrue);
+    final other = FamilyClient(Memory(), service);
+    await identify(other, address);
+    await other.refresh(reopened.currentId!);
+    await other.simulate(await other.plan(), 'refund');
+    expect(await reopened.allow(extra), isFalse);
+    expect(reopened.entitled, isFalse);
+    expect(await reopened.allow(free), isTrue);
+    expect(
+      SharedHistory(reopened.snapshot!.list('children').single)
+          .events
+          .single
+          .activity,
+      extra.id,
+    );
+    await expectLater(
+      reopened.record(extra, [reopened.selected!]),
+      throwsStateError,
+    );
+    expect((await c.call('payments', {})).list('payments').length, 1);
+  });
   test('lost receipts survive client replacement and revocation purges stale grants', () async {
     DateTime? clock;
     final service = Loss(

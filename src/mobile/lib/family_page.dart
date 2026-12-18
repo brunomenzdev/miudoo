@@ -12,6 +12,8 @@ import 'catalog.dart';
 import 'device.dart';
 import 'distribution.dart';
 import 'family.dart';
+import 'plan_page.dart';
+import 'billing_pt.dart';
 import 'family_suggestion.dart';
 import 'family_pt.dart';
 import 'privacy_page.dart';
@@ -66,7 +68,8 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     });
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!active || !client.signedIn) return;
-      if (client.snapshot == null && view != _View.list ||
+      if (client.snapshot?['plan']?['active'] == true && !client.entitled ||
+          client.snapshot == null && view != _View.list ||
           entry != null && !available()) {
         setState(() {});
       }
@@ -435,6 +438,13 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   }
 
   Widget historyRow(Json f, Json child, Json e) {
+    final item = entries.where((item) => item.id == e['activity']).firstOrNull;
+    final extra = widget.feed
+        .authorized(additional: true)
+        .any(
+          (item) =>
+              item.id == e['activity'] && item.access == Access.subscription,
+        );
     final a = e['assessment'] == null
         ? null
         : Assessment.decode(e['assessment']);
@@ -449,6 +459,18 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         ),
       ),
       children: [
+        if (item != null)
+          button(
+            item.access == Access.subscription
+                ? BillingPt.item(LocalPt.read)
+                : LocalPt.read,
+            () => guide(item, child),
+          )
+        else if (extra && !client.entitled) ...[
+          label(BillingPt.locked),
+          ...fallback(child),
+        ] else
+          label(LocalPt.unavailable),
         if (a != null) Text(LocalPt.answer(a)),
         if (e['mine'])
           button(
@@ -473,19 +495,48 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     );
   }
 
-  void guide(Entry item, Json child) {
+  List<Entry> get entries =>
+      widget.feed.authorized(additional: client.entitled);
+  List<Widget> fallback(Json child) {
+    final free = widget.feed.entries
+        .where((e) => e.available && e.phaseKey == child['phase'])
+        .firstOrNull;
+    return [
+      if (free != null)
+        button(BillingPt.availableFree, () => guide(free, child)),
+    ];
+  }
+
+  Future<void> planPage({bool payments = false}) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => PlanPage(client, payments: payments),
+      ),
+    );
+    if (!mounted) return;
+    if (!client.signedIn) {
+      directory = null;
+      show(_View.list);
+    }
+    await sync();
+  }
+
+  String title(Entry e) =>
+      e.access == Access.subscription ? BillingPt.item(e.name) : e.name;
+  Future<void> guide(Entry item, Json child) async {
+    if (!await client.allow(item) ||
+        !entries.any((e) => e.id == item.id && e.version == item.version)) {
+      message = BillingPt.locked;
+      return;
+    }
     show(_View.guide);
     entry = item;
     participants.add(child['id']);
   }
 
   List<Widget> today(Json f, Json child) {
-    final pick = familySuggestion(
-      f,
-      child,
-      widget.feed.entries,
-      widget.feed.now(),
-    );
+    final pick = familySuggestion(f, child, entries, widget.feed.now());
     final item = pick.entry;
     return [
       gap,
@@ -493,7 +544,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       if (item != null) ...[
         gap,
         Text(LocalPt.reasonNow(pick.reason!)),
-        button(item.name, () async => guide(item, child), primary: true),
+        button(title(item), () => guide(item, child), primary: true),
       ] else
         Text(LocalPt.missing(pick.gap)),
     ];
@@ -524,13 +575,13 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
 
   bool available() =>
       client.snapshot != null &&
-      widget.feed.entries.any(
+      entries.any(
         (e) => e.id == entry?.id && e.version == entry?.version && e.available,
       );
   List<Widget> shared(Json f) {
     final children = f.list('children').cast<Json>();
     final child = children.where((c) => c['id'] == client.selected).firstOrNull;
-    final rows = widget.feed.entries.where(
+    final rows = entries.where(
       (e) => e.available && e.phaseKey == child?['phase'],
     );
     return [
@@ -576,6 +627,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         ],
         if (child != null)
           button(LocalPt.garden, () async => show(_View.garden)),
+        button(BillingPt.title, planPage),
         if (f['admin']) ...[
           if (child != null) button(FamilyPt.edit, () async => profile(child)),
           if (!client.transferring)
@@ -593,7 +645,8 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         if (view == _View.choose) ...[
           if (rows.isEmpty) const Text(FamilyPt.none),
           for (final item in rows)
-            button(item.name, () async => guide(item, child)),
+            button(title(item), () => guide(item, child)),
+          if (!client.entitled) button(BillingPt.paid, planPage),
         ] else if (available()) ...[
           ActivityGuide(
             key: ValueKey(entry!.id),
@@ -628,8 +681,14 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             show(_View.profiles);
             await sync();
           }, primary: true),
-        ] else
-          const Text(FamilyPt.none),
+        ] else ...[
+          label(
+            entry?.access == Access.subscription && !client.entitled
+                ? BillingPt.locked
+                : LocalPt.unavailable,
+          ),
+          ...fallback(child),
+        ],
       ],
       if (view != _View.profiles)
         button(FamilyPt.returnToProfile, () async => show(_View.profiles)),
@@ -659,6 +718,8 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                   ...login()
                 else ...[
                   button(FamilyPt.refresh, sync),
+                  if (view == _View.list)
+                    button(BillingPt.manage, () => planPage(payments: true)),
                   if (f != null &&
                       f
                           .list('children')

@@ -40,11 +40,12 @@ class Distribution {
   }
 
   bool get expired => remaining <= Duration.zero;
-  List<Entry> get entries => expired
+  List<Entry> get entries => authorized(additional: false);
+  List<Entry> authorized({required bool additional}) => expired
       ? const []
       : _current
                 ?.forAudience(Audience.rehearsal)
-                .where((e) => e.access == Access.free)
+                .where((e) => e.access == Access.free || internal && additional)
                 .toList(growable: false) ??
             const [];
   int? get version => _current?.version;

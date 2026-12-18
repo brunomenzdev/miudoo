@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'catalog.dart';
@@ -104,6 +106,99 @@ class FamilyClient {
       return null;
     }
     return data;
+  }
+
+  bool get entitled {
+    final f = snapshot;
+    final Json? plan = f?['plan'];
+    if (f == null ||
+        plan == null ||
+        plan['family'] != f['id'] ||
+        plan['simulation'] != true ||
+        plan['active'] != true) {
+      return false;
+    }
+    final until = DateTime.tryParse(plan['until'] ?? '');
+    return until != null && service.now().toUtc().isBefore(until);
+  }
+
+  Future<bool> allow(Entry item) async {
+    if (!item.available || snapshot == null) return false;
+    if (item.access == Access.free) return true;
+    if (!entitled) return false;
+    try {
+      final grant = await call('instruction', {
+        'family': currentId,
+        'activity': item.id,
+        'version': item.version,
+      });
+      return grant['allowed'] == true && entitled;
+    } on ServiceFailure catch (e) {
+      if (e.status == 0) return entitled;
+      if (e.status == 403 || e.status == 409) {
+        final data = snapshot;
+        if (data != null) {
+          data.remove('plan');
+          await _save(_state);
+          await refresh(data['id']);
+        }
+        return false;
+      }
+      rethrow;
+    } on SocketException {
+      return entitled;
+    } on TimeoutException {
+      return entitled;
+    }
+  }
+
+  bool get checkingPurchase => _state['orders']?[currentId] != null;
+  Future<Json> plan({bool restore = false}) async {
+    final id = currentId;
+    if (id == null) throw StateError('No family');
+    final status = await call(restore ? 'restore' : 'plan', {'family': id});
+    if (status['family'] != id || status['simulation'] != true) {
+      throw StateError('Invalid channel');
+    }
+    await refresh(id);
+    if (checkingPurchase) {
+      final Json orders = {..._state['orders']}..remove(id);
+      await _save({..._state, 'orders': orders});
+    }
+    return status;
+  }
+
+  Future<Json> purchase(Json offer, String scenario) async {
+    if (snapshot == null ||
+        offer['family'] != currentId ||
+        offer['canBuy'] != true ||
+        checkingPurchase) {
+      throw StateError('Verify plan');
+    }
+    final id = operationId();
+    await _save({
+      ..._state,
+      'orders': {...?_state['orders'] as Json?, currentId!: id},
+    });
+    await call('buy', {
+      'family': currentId,
+      'intent': id,
+      'confirmed': true,
+      'cents': offer['cents'],
+      'scenario': scenario,
+    });
+    return plan();
+  }
+
+  Future<void> simulate(Json order, String action) async {
+    await call('simulate', {
+      'order': order['order'],
+      'action': action,
+      'sequence': order['sequence'],
+    });
+    if (currentId != null) {
+      await refresh(currentId!);
+    }
   }
 
   Future<void> load() async {
@@ -261,6 +356,7 @@ class FamilyClient {
   }) async {
     final data = snapshot;
     if (data == null ||
+        entry.access == Access.subscription && !entitled ||
         !children.contains(selected) ||
         children.any(
           (id) => !data.list('children').any((c) => c['id'] == id),
