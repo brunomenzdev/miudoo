@@ -93,6 +93,40 @@ def transfer(count=0):
                       "events": [event(offset=i) for i in range(count)]}}
 
 
+def issue(email):
+    post("code", {"email": email})
+    return mailbox(email)
+
+
+class PrivacyTests(unittest.TestCase):
+    def test_export_scope_and_contact_change(self):
+        old, new = address(), address()
+        first, other = login(old)["token"], login(old)["token"]
+        ref = {"family": post("create", transfer(3), first)["family"]}
+        choice = dict(purpose="personalization", version=1, enabled=True)
+        post("permission", choice, first)
+        post("permission", choice, other)
+        post("permission", dict(choice, version=2), first, 400)
+        post("permission", dict(choice, enabled=False), first)
+        self.assertEqual(len(post("privacy", {}, first)["evidence"]), 2)
+        post("export", dict(ref, code=""), first, 400)
+        code = issue(old)
+        download = {"id": post("export", dict(ref, code=code), first)["id"]}
+        post("export", dict(ref, code=code), first, 400)
+        post("download", download, other, 403)
+        data = post("download", download, first)
+        self.assertIn("3 práticas", data["report"])
+        fields = json.loads(data["structured"])
+        self.assertEqual(len(fields["family"]["children"][0]["events"]), 3)
+        self.assertTrue(first not in data["structured"] and "session" not in data["structured"])
+        post("contact", dict(email=new, code=issue(old), newCode=issue(new)), first)
+        post("privacy", {}, other, 401)
+        post("download", download, first, 403)
+        self.assertTrue(post("privacy", {}, first)["email"] == new)
+        post("family", ref, login(old)["token"], 403)
+        post("family", ref, login(new)["token"])
+
+
 class SharingTests(unittest.TestCase):
     def test_transfer_selective_access_sync_conflicts_and_revocation(self):
         email = address()
@@ -144,6 +178,7 @@ class SharingTests(unittest.TestCase):
         record = visible["children"][0]["events"][0]
         self.assertIsNone(record["assessment"]["leading"])
         self.assertEqual(record["assessment"]["score"], 4)
+        post("export", dict(ref, code=""), carer, 403)
         post("add", add, carer, 403)
         post("invite", invite, carer, 403)
         pending = {**ref, "epoch": visible["epoch"], "children": [first], "event": event()}

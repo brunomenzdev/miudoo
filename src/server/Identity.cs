@@ -43,6 +43,21 @@ static class Identity
         return session;
     }
 
+    public static bool Consume(Store store, string email, string code)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var challenge = store.Get<Challenge>(email);
+        if (challenge == null || challenge.Issued > now || now >= challenge.Issued.AddMinutes(10) || challenge.Attempts >= 5)
+            return false;
+        if (challenge.Pin != code)
+        {
+            store.Put(email, challenge with { Attempts = challenge.Attempts + 1 });
+            return false;
+        }
+        store.Remove<Challenge>(email);
+        return true;
+    }
+
     public static void Map(WebApplication app, Database database)
     {
         app.MapPost("/v1/code", (RequestCode input) => database.Run<IResult>(store =>
@@ -60,15 +75,7 @@ static class Identity
             var email = Address(input.Email);
             if (!input.Adult || !input.Authority) throw new Denied(400, "declarations");
             var now = DateTimeOffset.UtcNow;
-            var challenge = store.Get<Challenge>(email);
-            if (challenge == null || challenge.Issued > now || now >= challenge.Issued.AddMinutes(10) || challenge.Attempts >= 5)
-                return Results.Unauthorized();
-            if (challenge.Pin != input.Code)
-            {
-                store.Put(email, challenge with { Attempts = challenge.Attempts + 1 });
-                return Results.Unauthorized();
-            }
-            store.Remove<Challenge>(email);
+            if (!Consume(store,email,input.Code)) return Results.Unauthorized();
             var user = store.All<Adult>().SingleOrDefault(a => a.Email == email);
             user ??= new Adult(Id(), email, string.IsNullOrWhiteSpace(input.Name) ? "Adulto" : Label(input.Name), now);
             store.Put(user.Id, user);
