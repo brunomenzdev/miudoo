@@ -6,6 +6,7 @@ import subprocess
 import unittest
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -77,6 +78,87 @@ class IdentityTests(unittest.TestCase):
         fields.update(email=email, code=mailbox(email))
         post("login", fields)
         post("login", fields, expected=401)
+
+
+def event(activity=100, offset=0):
+    now = datetime.now(timezone.utc) - timedelta(days=offset)
+    return {"intent": secrets.token_hex(16), "activity": activity, "version": 1,
+            "day": now.date().isoformat(), "recorded": now.isoformat(), "variation": False,
+            "assessment": {"score": 4, "leading": 5, "participation": 2}}
+
+
+def transfer(count=0):
+    return {"intent": secrets.token_hex(16), "name": "Jardim", "confirmed": True,
+            "child": {"name": "Lua", "phase": "6-11", "birth": "02/2026",
+                      "events": [event(offset=i) for i in range(count)]}}
+
+
+class SharingTests(unittest.TestCase):
+    def test_transfer_selective_access_sync_conflicts_and_revocation(self):
+        email = address()
+        owner, carer, stranger = [login(e)["token"] for e in (address(), email, address())]
+        request = transfer(10)
+        post("create", {**request, "confirmed": False}, owner, 400)
+        result = post("create", request, owner)
+        self.assertEqual(result, post("create", request, owner))
+        post("create", {**request, "name": "Outro"}, owner, 409)
+        ref = {"family": result["family"]}
+        first = result["child"]
+        add = {**ref, "child": transfer()["child"], "confirmed": True, "intent": secrets.token_hex(16)}
+        second = post("add", add, owner)["child"]
+        self.assertNotEqual(first, second)
+        before = post("family", ref, owner)
+        self.assertEqual([len(c["events"]) for c in before["children"]], [10, 0])
+        post("family", ref, carer, 403)
+        invite = {**ref, "email": email, "admin": False, "children": [first]}
+        def send():
+            return {**ref, "invite": post("invite", invite, owner)["id"], "accept": True}
+        cancelled = send()
+        post("cancel", cancelled, owner)
+        post("reply", cancelled, carer, 403)
+        old, good = send(), send()
+        post("reply", old, carer, 403)
+        post("reply", good, stranger, 403)
+        post("reply", good, carer)
+        post("reply", good, carer, 403)
+        visible = post("family", ref, carer)
+        self.assertEqual([c["id"] for c in visible["children"]], [first])
+        self.assertIsNone(visible["children"][0]["birth"])
+        record = visible["children"][0]["events"][0]
+        self.assertIsNone(record["assessment"]["leading"])
+        self.assertEqual(record["assessment"]["score"], 4)
+        post("add", add, carer, 403)
+        post("invite", invite, carer, 403)
+        pending = {**ref, "epoch": visible["epoch"], "children": [first], "event": event()}
+        post("practice", {**pending, "children": [first, second]}, carer, 403)
+        post("practice", pending, carer, 409)
+        pending["separate"] = True
+        post("practice", pending, carer)
+        post("practice", pending, carer)
+        updated = post("family", ref, owner)
+        self.assertEqual(len(updated["children"][0]["events"]), 11)
+        edit = {**ref, "child": first, "intent": record["intent"], "epoch": visible["epoch"], "revision": 1, "action": "delete"}
+        post("change", edit, carer, 403)
+        edit.update(intent=pending["event"]["intent"], action="date", day=event(offset=3)["day"])
+        post("change", edit, carer)
+        post("change", edit, carer, 409)
+        post("change", {**edit, "epoch": before["epoch"], "action": "assess","revision":2}, owner, 403)
+        post("change", {**edit, "action":"delete","revision":2}, carer)
+        post("practice", pending, carer, 409)
+        joint = {**pending, "event": event(), "children": [first, second], "epoch": before["epoch"]}
+        post("practice", joint, owner)
+        post("practice", joint, owner)
+        self.assertEqual([len(c["events"]) for c in post("family", ref, owner)["children"]], [11, 1])
+        other = post("create", transfer(), stranger)
+        post("family", {"family":other["family"]}, owner, 403)
+        post("practice", {**joint,"children":[other["child"]]}, owner, 403)
+        member = next(m["id"] for m in updated["members"] if not m["mine"])
+        post("revoke", {**ref, "member":member}, owner)
+        post("family", ref, carer, 403)
+        post("practice", {**pending, "event":event()}, carer, 403)
+        post("reply",send(),carer)
+        post("practice", {**pending, "event":event()},carer,403)
+        self.assertEqual(len(post("list", {}, owner)["families"]),1)
 
 
 if __name__ == "__main__":
