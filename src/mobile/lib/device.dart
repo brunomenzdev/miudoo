@@ -27,6 +27,14 @@ class Device implements Storage {
   }
 }
 
+class BookStorage implements Storage {
+  @override
+  Future<String?> read() => Device.channel.invokeMethod<String>('readBook');
+  @override
+  Future<void> replace(String? expected, String value) => Device.channel
+      .invokeMethod('replaceBook', {'expected': expected, 'value': value});
+}
+
 class CatalogCache implements Storage {
   const CatalogCache({this.internal = false});
   final bool internal;
