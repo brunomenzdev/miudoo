@@ -22,6 +22,8 @@ class LocalBook {
   int _revision = 0;
   int? _open;
   int? get open => _open;
+  int? _variationVersion;
+  int? get variationVersion => _variationVersion;
   List<Practice> _events = const [];
   List<Practice> get events => _events;
   WeeklyPlan _plan = WeeklyPlan.initial;
@@ -54,6 +56,7 @@ class LocalBook {
     Map<String, Assessment>? ratings,
     Daily? visit,
     bool resetVisit = false,
+    int? variationVersion,
   }) => jsonEncode({
     'schema': 2,
     'revision': revision,
@@ -61,6 +64,7 @@ class LocalBook {
     'phase': phase,
     'events': events,
     'open': ?open,
+    'variationVersion': ?variationVersion,
     if ((weekly ?? plan).changes.isNotEmpty) 'goals': (weekly ?? plan).toJson(),
     if (offered ?? _offered) 'offered': true,
     if ((options ?? preferences) != const Preferences())
@@ -76,6 +80,7 @@ class LocalBook {
     final String name = data == null ? '' : data['name'];
     final String phase = data == null ? '' : data['phase'];
     final int? open = data?['open'];
+    final int? variationVersion = data?['variationVersion'];
     final weekly = WeeklyPlan.decode(data?['goals'] ?? []);
     final bool offered = data?['offered'] ?? false;
     final bool draft = data?['draft'] ?? false;
@@ -93,6 +98,8 @@ class LocalBook {
     if (data != null &&
         (revision < 1 ||
             !draft && name.trim().isEmpty ||
+            variationVersion != null &&
+                (open == null || variationVersion < 1) ||
             ratings.keys.any(
               (key) => !events.any((event) => event.intent == key),
             ) ||
@@ -114,6 +121,7 @@ class LocalBook {
                   phase,
                   events,
                   open: open,
+                  variationVersion: variationVersion,
                   weekly: weekly,
                   offered: offered,
                   options: options,
@@ -131,6 +139,7 @@ class LocalBook {
     _visit = visit;
     _phase = phase;
     _open = open;
+    _variationVersion = variationVersion;
     _plan = weekly;
     _offered = offered;
     _events = List.unmodifiable(events);
@@ -191,11 +200,20 @@ class LocalBook {
     ),
   );
 
-  Future<Outcome> bookmark(int? id) {
+  Future<Outcome> bookmark(int? id, {int? variationVersion}) {
     if (!ready || id != null && (id < 100 || id > 131)) {
       throw ArgumentError('Invalid activity');
     }
-    return _write(_encode(_revision + 1, name, phase, events, open: id));
+    return _write(
+      _encode(
+        _revision + 1,
+        name,
+        phase,
+        events,
+        open: id,
+        variationVersion: variationVersion,
+      ),
+    );
   }
 
   Future<Outcome> recordVisit(Daily value) {
@@ -206,11 +224,20 @@ class LocalBook {
       phase,
       events,
       open: open,
+      variationVersion: variationVersion,
       visit: value,
     );
     if (next == _raw) return Future.value(Outcome.saved);
     return _write(
-      _encode(_revision + 1, name, phase, events, open: open, visit: value),
+      _encode(
+        _revision + 1,
+        name,
+        phase,
+        events,
+        open: open,
+        visit: value,
+        variationVersion: variationVersion,
+      ),
     );
   }
 

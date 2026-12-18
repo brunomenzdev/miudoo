@@ -141,7 +141,7 @@ abstract final class LocalPt {
   static String activity(Practice event, String? current) =>
       event.title ?? current ?? 'Atividade ${event.activity}';
   static String eventInfo(Practice event, bool first) =>
-      '${date(event.day)} · ${first ? "Primeira vez" : "Repetição"} · Você\n${event.journey} · Capítulo ${event.chapter + 1}';
+      '${date(event.day)} · ${first ? "Primeira vez" : "Repetição"} · Você${event.variation ? " · Variação" : ""}\n${event.journey} · Capítulo ${event.chapter + 1}';
   static String effects(
     ProgressSummary before,
     ProgressSummary after,
@@ -209,9 +209,23 @@ abstract final class LocalPt {
   static const yesterday = 'Confirmo que realizamos ontem';
   static const directions = 'Antes de guardar o celular';
   static const example = 'Outra expressão para o mesmo momento';
+  static const vary = 'Usar outra expressão';
+  static const original = 'Voltar à expressão original';
+  static const journey = 'Jornada';
+  static const finished =
+      'A jornada floresceu. Repita uma experiência ou explore outras opções.';
+  static const chapterGap = 'O capítulo aguarda uma opção disponível.';
+  static String chapter(int index, bool done) =>
+      'Capítulo ${index + 1} · ${done ? "Concluído" : "Pendente"}';
+  static String advance(int completed) =>
+      '$completed de 2 capítulos concluídos';
   static String stepOne(Entry item) => '1. ${item.action}…';
-  static String stepTwo(Entry item) =>
-      '2. “${item.en}” (${item.translation}) ${item.end}';
+  static String stepTwo(Entry item, ({String en, String translation}) phrase) =>
+      '2. “${phrase.en}” (${phrase.translation}) ${item.end}';
+  static String instruction(
+    Entry item,
+    ({String en, String translation}) phrase,
+  ) => '${item.action} “${phrase.en}” (${phrase.translation}) ${item.end}';
   static String about(Entry item) => '${item.routine} · ${item.goal}';
   static const confirm = 'Confirmo que realizamos hoje';
   static const done = 'Prática salva neste aparelho.';

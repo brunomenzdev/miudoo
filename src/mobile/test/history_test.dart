@@ -93,6 +93,21 @@ void main() {
       expect(find.text('Sementes: 11 · Práticas: 3'), findsOneWidget);
       await launch();
       expect(book.events, hasLength(3));
+      await tap(LocalPt.journey);
+      expect(find.text(LocalPt.chapter(0, true)), findsOneWidget);
+      expect(find.text(LocalPt.chapter(1, false)), findsOneWidget);
+      await tap('Olá');
+      await tap(LocalPt.vary);
+      await launch();
+      expect(find.text('Good morning!'), findsOneWidget);
+      await tap(LocalPt.yesterday);
+      expect(book.events.last.variation, isTrue);
+      expect(book.events.last.activity, 100);
+      expect(book.summary.garden.distinct, 1);
+      expect(book.summary.garden.seeds, 11);
+      await tap(LocalPt.back);
+      await tap(LocalPt.history);
+      expect(find.textContaining('Variação'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     },
   );

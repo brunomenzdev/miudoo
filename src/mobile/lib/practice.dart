@@ -19,10 +19,12 @@ class Practice {
     this.day,
     this.recorded,
     this.title,
+    this.variation,
   );
 
   final String intent, child, author, journey, group;
   final String? title;
+  final bool variation;
   final int activity, version, chapter;
   final DateTime day, recorded;
 
@@ -33,6 +35,7 @@ class Practice {
     required Entry entry,
     required DateTime day,
     required DateTime now,
+    bool variation = false,
   }) {
     if (!entry.available ||
         civilDay(day).isAfter(civilDay(now)) ||
@@ -51,6 +54,7 @@ class Practice {
       civilDay(day),
       now.toUtc(),
       entry.name,
+      variation,
     );
   }
 
@@ -66,6 +70,7 @@ class Practice {
     'day': day.toIso8601String().split('T').first,
     'recorded': recorded.toIso8601String(),
     'title': ?title,
+    if (variation) 'variation': 'cue',
   };
 
   Practice onDay(DateTime value, DateTime now) {
@@ -84,6 +89,7 @@ class Practice {
       civilDay(value),
       recorded,
       title,
+      variation,
     );
   }
 
@@ -100,6 +106,7 @@ class Practice {
       DateTime.parse("${data['day']}T00:00:00Z"),
       DateTime.parse(data['recorded']),
       data['title'],
+      data['variation'] == 'cue',
     );
     if (!result.recorded.isUtc ||
         result.version < 1 ||

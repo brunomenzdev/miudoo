@@ -20,8 +20,9 @@ import 'profile_form.dart';
 import 'daily.dart';
 import 'suggestion.dart';
 import 'today_controls.dart';
+import 'journey_view.dart';
 
-enum _Page { today, explore, detail, garden, history, profile }
+enum _Page { today, explore, detail, garden, history, profile, journey }
 
 class LocalNotebook extends StatefulWidget {
   const LocalNotebook({
@@ -288,6 +289,12 @@ class _LocalNotebookState extends State<LocalNotebook>
     if (mounted && yes && selected == entry.id) confirm(entry, date: date);
   }
 
+  bool variant(Entry item) =>
+      item.variation != null &&
+      book.open == item.id &&
+      book.variationVersion == item.version &&
+      feed.entries.any((e) => item.equivalents.contains(e.id));
+
   void confirm(Entry item, {bool yesterday = false, DateTime? date}) {
     if (loading || !available(item)) {
       return;
@@ -305,6 +312,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       child: 'local',
       author: 'adult',
       entry: item,
+      variation: variant(item),
       day:
           date ??
           (yesterday ? civilDay(now).subtract(const Duration(days: 1)) : now),
@@ -437,6 +445,18 @@ class _LocalNotebookState extends State<LocalNotebook>
             saved = false;
           }),
         ),
+      if (page == _Page.journey)
+        JourneyView(
+          rows: feed.entries
+              .where(
+                (e) =>
+                    e.phaseKey == phase ||
+                    book.events.any((event) => event.journey == e.journey),
+              )
+              .toList(),
+          events: book.events,
+          open: open,
+        ),
       if (page == _Page.history)
         HistoryView(
           assess: (event, assessment) =>
@@ -470,6 +490,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       if (asking) ...returnChoices(daily),
       if (!asking &&
           page != _Page.garden &&
+          page != _Page.journey &&
           page != _Page.history &&
           entry == null) ...[
         live(
@@ -513,6 +534,14 @@ class _LocalNotebookState extends State<LocalNotebook>
         ] else ...[
           if (resumed) ...[label(LocalPt.resume), gap],
           ActivityGuide(
+            variation: variant(entry),
+            toggle: () => write(
+              () => book.bookmark(
+                entry.id,
+                variationVersion: variant(entry) ? null : entry.version,
+              ),
+              then: _Page.detail,
+            ),
             initial: book.preferences.support ?? Support.direct,
             key: ValueKey((entry.id, entry.version)),
             item: entry,
@@ -553,6 +582,7 @@ class _LocalNotebookState extends State<LocalNotebook>
             direct: () => direct(entry!),
           ),
         control(LocalPt.explore, () => go(_Page.explore)),
+        control(LocalPt.journey, () => go(_Page.journey)),
         control(LocalPt.garden, () => go(_Page.garden)),
         control(LocalPt.history, () => go(_Page.history)),
         control(LocalPt.settings, () => go(_Page.profile)),

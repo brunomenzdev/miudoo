@@ -177,6 +177,16 @@ class Entry {
   final Access access;
   final Editorial state;
   String get care => '$condition $supervision $stop';
+  ({String en, String translation})? get variation {
+    final words = cue.split(' · ');
+    if (words.length != 2 ||
+        words.any((s) => s.trim().isEmpty) ||
+        words.first == en) {
+      return null;
+    }
+    return (en: words.first, translation: words.last);
+  }
+
   bool get available => state == Editorial.draft || state == Editorial.ready;
   // Only a simulated editorial gate. No real publishing path exists.
   bool get eligible =>

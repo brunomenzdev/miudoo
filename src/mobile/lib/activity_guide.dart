@@ -14,12 +14,16 @@ class ActivityGuide extends StatefulWidget {
     required this.available,
     required this.hasEquivalent,
     required this.initial,
+    required this.variation,
+    required this.toggle,
   });
   final Entry item;
   final Device device;
   final bool Function() available;
   final bool hasEquivalent;
   final Support initial;
+  final bool variation;
+  final VoidCallback toggle;
 
   @override
   State<ActivityGuide> createState() => _ActivityGuideState();
@@ -65,7 +69,9 @@ class _ActivityGuideState extends State<ActivityGuide>
       playing = true;
       unavailable = false;
     });
-    final success = await widget.device.speak(widget.item.en);
+    final success = await widget.device.speak(
+      widget.variation ? widget.item.variation!.en : widget.item.en,
+    );
     if (!mounted || generation != token) return;
     setState(() {
       playing = false;
@@ -76,11 +82,14 @@ class _ActivityGuideState extends State<ActivityGuide>
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
+    final phrase = widget.variation
+        ? item.variation!
+        : (en: item.en, translation: item.translation);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(item.en, style: serif(30).copyWith(fontStyle: FontStyle.italic)),
-        Text(item.translation),
+        Text(phrase.en, style: serif(30).copyWith(fontStyle: FontStyle.italic)),
+        Text(phrase.translation),
         control(
           playing
               ? Pt.playingAudio
@@ -90,6 +99,11 @@ class _ActivityGuideState extends State<ActivityGuide>
           playing ? null : speak,
         ),
         if (unavailable) live(audioError),
+        if (widget.hasEquivalent && item.variation != null)
+          control(
+            widget.variation ? LocalPt.original : LocalPt.vary,
+            widget.toggle,
+          ),
         gap,
         careNote(item.care),
         space,
@@ -106,21 +120,21 @@ class _ActivityGuideState extends State<ActivityGuide>
         if (support == Support.steps) ...[
           Text(LocalPt.stepOne(item)),
           gap,
-          Text(LocalPt.stepTwo(item)),
+          Text(LocalPt.stepTwo(item, phrase)),
           gap,
           const Text(Pt.pause),
         ] else ...[
           if (support == Support.expressions) ...[
-            Text(item.phrase, style: serif(24)),
-            Text(item.translation),
+            Text(phrase.en, style: serif(24)),
+            Text(phrase.translation),
             if (widget.hasEquivalent) ...[
               gap,
               label(LocalPt.example),
-              Text(item.cue),
+              Text(widget.variation ? item.steps : item.cue),
             ],
             gap,
           ],
-          Text(item.steps),
+          Text(LocalPt.instruction(item, phrase)),
         ],
         space,
         heading(Pt.why, 23),
@@ -132,7 +146,7 @@ class _ActivityGuideState extends State<ActivityGuide>
         space,
         heading(LocalPt.directions, 23),
         gap,
-        Text(item.steps),
+        Text(LocalPt.instruction(item, phrase)),
         Text(item.stop),
         gap,
         const Text(LocalPt.putAway),
