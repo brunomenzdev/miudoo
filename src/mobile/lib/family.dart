@@ -83,6 +83,13 @@ class SharedHistory {
   ProgressSummary get progress => ProgressSummary(events, plan);
 }
 
+class PendingFailure extends ServiceFailure {
+  PendingFailure(ServiceFailure error, this.row)
+    : super(error.status, error.reason);
+  final Json row;
+  bool matches(Json? candidate) => jsonEncode(candidate) == jsonEncode(row);
+}
+
 class FamilyClient {
   FamilyClient(this.storage, this.service);
   final Storage storage;
@@ -515,14 +522,31 @@ class FamilyClient {
     if (id == null) return;
     await refresh(id);
     final changed = queue.isNotEmpty;
-    while (queue.isNotEmpty) {
-      final row = queue.first;
+    PendingFailure? blocked;
+    for (final row in queue) {
+      // A rejected write must not prevent independent practice confirmations.
+      if (blocked != null && row.containsKey('route')) continue;
       final payload = {...row};
       final String route = payload.remove('route') ?? 'practice';
-      await call(route, payload);
-      await _save({..._state, 'pending': pending..remove(row)});
+      try {
+        await call(route, payload);
+      } on ServiceFailure catch (e) {
+        if (!{400, 403, 409}.contains(e.status)) rethrow;
+        blocked ??= PendingFailure(e, row);
+        if (e.status == 403) {
+          await refresh(id);
+          if (!queue.any((p) => jsonEncode(p) == jsonEncode(row))) break;
+        }
+        continue;
+      }
+      await _save({
+        ..._state,
+        'pending': pending
+          ..removeWhere((p) => jsonEncode(p) == jsonEncode(row)),
+      });
     }
     if (changed) await refresh(id);
+    if (blocked != null && blocked.matches(queue.firstOrNull)) throw blocked;
     await flushVisits();
   }
 }

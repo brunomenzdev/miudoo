@@ -96,6 +96,7 @@ void main() {
     await reopened.sync();
     expect(reopened.arrival(profile(reopened), day).shown, free.id);
     expect(profile(reopened)['visitRevision'], 1);
+    await reopened.record(extra, [reopened.selected!]);
     await other.simulate(await other.plan(), 'refund');
     expect(await reopened.allow(extra), isFalse);
     expect(reopened.entitled, isFalse);
@@ -111,6 +112,22 @@ void main() {
       reopened.record(extra, [reopened.selected!]),
       throwsStateError,
     );
+    await reopened.record(free, [reopened.selected!]);
+    await expectLater(
+      reopened.sync(),
+      throwsA(isA<PendingFailure>().having((e) => e.status, 'denied', 403)),
+    );
+    final recovered = FamilyClient(disk, service);
+    await recovered.load();
+    expect(recovered.queue.single['event']['activity'], extra.id);
+    expect(
+      SharedHistory(profile(recovered)).events.map((e) => e.activity),
+      unorderedEquals([free.id, extra.id]),
+    );
+    await recovered.resolve(separate: false);
+    await recovered.sync();
+    expect(recovered.pending, isEmpty);
+    expect(SharedHistory(profile(recovered)).events.length, 2);
     expect((await c.call('payments', {})).list('payments').length, 1);
   });
   test('lost receipts survive client replacement and revocation purges stale grants', () async {

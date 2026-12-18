@@ -1,4 +1,7 @@
 abstract final class FamilyPt {
+  static const accessChanged =
+      'Envio guardado neste aparelho. Confira o acesso ao perfil e ao plano antes de sincronizar de novo.';
+  static String pendingEvent(String name, String date) => '$date · $name';
   static const combine = 'Revisar práticas locais';
   static const keepLocal = 'Manter separado';
   static const requestReview = 'Solicitar revisão';

@@ -65,7 +65,11 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       active = true,
       variation = false;
   final nickname = TextEditingController(), birth = TextEditingController();
-  String? phase, message, reason;
+  String? phase, message;
+  PendingFailure? rejection;
+  String? get reason => rejection?.matches(client.queue.firstOrNull) == true
+      ? rejection!.reason ?? 'invalid'
+      : null;
   int? editingRevision;
   Json? directory;
   _View view = _View.list;
@@ -133,7 +137,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     if (client.currentId != null) {
       await client.sync();
     }
-    reason = null;
+    rejection = null;
   }
 
   Future<void> run(
@@ -151,10 +155,10 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       if (silent && message == FamilyPt.offline) {
         message = null;
       }
+    } on PendingFailure catch (e) {
+      rejection = e;
+      message = null;
     } on ServiceFailure catch (e) {
-      if (e.status == 409) {
-        reason = e.reason;
-      }
       message = switch (e.status) {
         400 || 429 => FamilyPt.invalid,
         401 => FamilyPt.expired,
@@ -707,6 +711,23 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       if (client.queue.isNotEmpty) ...[
         live(FamilyPt.pending(client.queue.length)),
         if (reason != null) ...[
+          live(switch (reason) {
+            'duplicate' => FamilyPt.duplicate,
+            'catalog' => LocalPt.unavailable,
+            'forbidden' => FamilyPt.accessChanged,
+            _ => FamilyPt.conflict,
+          }),
+          if (client.queue.first['event'] case final Json event)
+            label(
+              FamilyPt.pendingEvent(
+                entries
+                        .where((e) => e.id == event['activity'])
+                        .firstOrNull
+                        ?.name ??
+                    LocalPt.unavailable,
+                LocalPt.date(DateTime.parse(event['day'])),
+              ),
+            ),
           if (reason == 'duplicate')
             button(FamilyPt.keep, () async {
               await client.resolve(separate: true);
