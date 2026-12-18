@@ -79,8 +79,13 @@ void main() {
     expect(reopened.checkingPurchase, isFalse);
     expect(restored['active'], true);
     expect(await reopened.allow(extra), isTrue);
-    await reopened.record(extra, [reopened.selected!]);
+    final extraIntent = await reopened.record(extra, [reopened.selected!]);
+    SharedHistory latest() =>
+        SharedHistory(reopened.snapshot!.list('children').single);
+    expect(latest().receipt(extraIntent), isNull);
     await reopened.sync();
+    expect(latest().receipt(extraIntent)?.seeds, 8);
+    expect(latest().receipt(extraIntent)?.earned, contains(Milestone.together));
     await reopened.simulate(restored, 'cancel');
     expect(await reopened.allow(extra), isTrue);
     final other = FamilyClient(Memory(), service);
@@ -96,7 +101,7 @@ void main() {
     await reopened.sync();
     expect(reopened.arrival(profile(reopened), day).shown, free.id);
     expect(profile(reopened)['visitRevision'], 1);
-    await reopened.record(extra, [reopened.selected!]);
+    final refused = await reopened.record(extra, [reopened.selected!]);
     await other.simulate(await other.plan(), 'refund');
     expect(await reopened.allow(extra), isFalse);
     expect(reopened.entitled, isFalse);
@@ -120,6 +125,7 @@ void main() {
     final recovered = FamilyClient(disk, service);
     await recovered.load();
     expect(recovered.queue.single['event']['activity'], extra.id);
+    expect(SharedHistory(profile(recovered)).receipt(refused), isNull);
     expect(
       SharedHistory(profile(recovered)).events.map((e) => e.activity),
       unorderedEquals([free.id, extra.id]),
@@ -204,7 +210,7 @@ void main() {
     expect(owner.arrival(only(owner), tomorrow).prompt, ReturnPrompt.yesterday);
     await remote.sync();
     expect(only(remote)['visit'], isNull);
-    await remote.record(entry, ids);
+    final remoteIntent = await remote.record(entry, ids);
     service.drop = '/v1/practice';
     await expectLater(remote.sync(), throwsA(isA<ServiceFailure>()));
     final resumed = FamilyClient(remote.storage, service);
@@ -216,6 +222,8 @@ void main() {
     expect(owner.snapshot!.list('children').single.list('events').length, 11);
     Json child(FamilyClient client) => client.snapshot!.list('children').single;
     expect(SharedHistory(child(owner)).events.length, 11);
+    expect(SharedHistory(child(owner)).receipt(remoteIntent), isNull);
+    expect(SharedHistory(child(resumed)).receipt(remoteIntent)?.seeds, 3);
     expect(owner.arrival(only(owner), tomorrow).prompt, ReturnPrompt.none);
     await owner.enqueue('target', {
       'revision': 1,

@@ -81,6 +81,24 @@ class SharedHistory {
   final List<Practice> events;
   final WeeklyPlan plan;
   ProgressSummary get progress => ProgressSummary(events, plan);
+  ({Practice event, int seeds, Set<Milestone> earned})? receipt(
+    String? intent,
+  ) {
+    final event = events
+        .where((e) => e.intent == intent && e.author == 'adult')
+        .firstOrNull;
+    if (event == null) return null;
+    final before = ProgressSummary(
+      events.where((e) => e.intent != intent).toList(),
+      plan,
+    );
+    final after = progress;
+    return (
+      event: event,
+      seeds: after.garden.seeds - before.garden.seeds,
+      earned: after.awards.difference(before.awards),
+    );
+  }
 }
 
 class PendingFailure extends ServiceFailure {
@@ -378,7 +396,7 @@ class FamilyClient {
     await _save({..._state, 'selected': id});
   }
 
-  Future<void> record(
+  Future<String> record(
     Entry entry,
     List<String> children, {
     bool variation = false,
@@ -394,6 +412,7 @@ class FamilyClient {
       throw StateError('Invalid access');
     }
     final now = service.now();
+    final intent = operationId();
     await _save({
       ..._state,
       'pending': [
@@ -404,7 +423,7 @@ class FamilyClient {
           'children': children,
           'separate': false,
           'event': {
-            'intent': operationId(),
+            'intent': intent,
             'activity': entry.id,
             'version': entry.version,
             'day': calendarDay(day ?? now),
@@ -414,6 +433,7 @@ class FamilyClient {
         },
       ],
     });
+    return intent;
   }
 
   String? get currentId => _state['snapshot']?['id'];

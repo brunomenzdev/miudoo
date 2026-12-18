@@ -1,4 +1,6 @@
 abstract final class FamilyPt {
+  static String confirmed(String name, String date, int seeds) =>
+      'Prática confirmada na família · $name · $date. ${seeds == 0 ? "A planta cresceu. As sementes desta atividade já foram somadas nesse dia." : "A planta cresceu e o jardim ganhou $seeds sementes."}';
   static const accessChanged =
       'Envio guardado neste aparelho. Confira o acesso ao perfil e ao plano antes de sincronizar de novo.';
   static String pendingEvent(String name, String date) => '$date · $name';

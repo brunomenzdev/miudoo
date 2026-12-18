@@ -18,11 +18,14 @@ class GardenView extends StatefulWidget {
     required this.changeGoal,
     required this.dismiss,
     required this.earned,
+    this.confirmation,
+    this.growing,
   });
   final List<Practice> events;
   final WeeklyPlan plan;
   final DateTime now;
   final bool saved, offer;
+  final String? confirmation, growing;
   final ValueChanged<int>? changeGoal;
   final VoidCallback dismiss;
   final Set<Milestone> earned;
@@ -46,7 +49,7 @@ class _GardenViewState extends State<GardenView> {
         heading(LocalPt.garden),
         gap,
         if (widget.saved) ...[
-          live(LocalPt.done),
+          live(widget.confirmation ?? LocalPt.done),
           if (widget.earned.isNotEmpty)
             label(
               '${LocalPt.newAwards} · ${widget.earned.map(LocalPt.award).join(" · ")}',
@@ -63,7 +66,9 @@ class _GardenViewState extends State<GardenView> {
                 ? const Duration(milliseconds: 360)
                 : Duration.zero,
             tween: Tween(
-              begin: widget.saved && widget.events.last.journey == journey
+              begin:
+                  widget.saved &&
+                      (widget.growing ?? widget.events.last.journey) == journey
                   ? 0.0
                   : 1.0,
               end: 1.0,

@@ -76,7 +76,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   Json? directory;
   _View view = _View.list;
   Entry? entry;
-  String? browsing;
+  String? browsing, confirmedIntent;
   final grants = <String>{}, participants = <String>{};
   late Timer timer;
   final device = Device();
@@ -125,6 +125,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   void show(_View target) {
     view = target;
     browsing = null;
+    confirmedIntent = null;
     entry = null;
     participants.clear();
     grants.clear();
@@ -598,9 +599,26 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       message = BillingPt.locked;
       return;
     }
-    await client.record(item, ids, day: date, variation: variant);
+    await confirmShared(item, ids, day: date, variant: variant);
+  }
+
+  Future<void> confirmShared(
+    Entry item,
+    List<String> ids, {
+    DateTime? day,
+    required bool variant,
+  }) async {
+    final intent = await client.record(item, ids, day: day, variation: variant);
     show(_View.profiles);
     await sync();
+    final child = client.snapshot
+        ?.list('children')
+        .where((c) => c['id'] == client.selected)
+        .firstOrNull;
+    if (child != null && SharedHistory(child).receipt(intent) != null) {
+      show(_View.garden);
+      confirmedIntent = intent;
+    }
   }
 
   List<Widget> today(Json f, Json child) {
@@ -685,14 +703,23 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   Widget garden(Json f, Json child) {
     final history = SharedHistory(child);
     final now = widget.feed.now();
+    final receipt = history.receipt(confirmedIntent);
     return GardenView(
       events: history.events,
       plan: history.plan,
       now: now,
-      saved: false,
+      saved: receipt != null,
       offer: false,
-      earned: const {},
-      dismiss: () {},
+      earned: receipt?.earned ?? const {},
+      confirmation: receipt == null
+          ? null
+          : FamilyPt.confirmed(
+              receipt.event.title ?? receipt.event.journey,
+              LocalPt.date(receipt.event.day),
+              receipt.seeds,
+            ),
+      growing: receipt?.event.journey,
+      dismiss: () => setState(() => confirmedIntent = null),
       changeGoal: !f['admin']
           ? null
           : (days) => run(
@@ -901,13 +928,11 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
               ),
           button(FamilyPt.done, () async {
             if (!available()) return;
-            await client.record(
+            await confirmShared(
               entry!,
               participants.toList(),
-              variation: variation,
+              variant: variation,
             );
-            show(_View.profiles);
-            await sync();
           }, primary: true),
           button(LocalPt.previousDate, () async {
             final date = await pickPracticeDate(context, widget.feed.now());
