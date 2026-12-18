@@ -199,6 +199,10 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       }, primary: true),
   ];
   Future<void> open(String id) async {
+    if (client.snapshot?['id'] == id) {
+      show(_View.profiles);
+    }
+    await client.call('open', {'family': id});
     await client.refresh(id);
     show(_View.profiles);
     await client.sync();
@@ -217,8 +221,11 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   List<Widget> list() {
     final book = widget.book;
     return [
-      for (final row in directory?.list('families') ?? [])
+      for (final row in directory?.list('families') ?? []) ...[
+        if (FamilyPt.inactivity[row['inactivity']] case final warning?)
+          label(warning),
         button(row['name'], () => open(row['id']), primary: true),
+      ],
       if (client.snapshot != null && directory == null)
         button(client.snapshot!['name'], () async => show(_View.profiles)),
       for (final row in directory?.list('invitations') ?? []) ...[

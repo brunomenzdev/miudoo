@@ -43,7 +43,7 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
         if (Held) throw new Denied(409,"protected");
     }
 
-    public void Save(Store store) => store.Put(Id, this with { Revision = Revision + 1, Active = DateTimeOffset.UtcNow });
+    public void Save(Store store) => Retention.Persist(store, this with { Revision = Revision + 1, Active = DateTimeOffset.UtcNow });
 
     public static Family Load(Store store, string id, string actor)
     {
@@ -65,6 +65,7 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
                 new { vote.Action,vote.Child,vote.Member,approved=vote.Votes.Contains(actor) } : null,
             review = Held ? store.Get<Ticket>(store.Get<Review>(Id)!.Ticket)?.State : null,
             personalized = Privacy.Personalized(store,actor),
+            inactivity = grant.Admin ? store.Get<ReminderStage>(Id)?.Stage : null,
             validated = now.ToUnixTimeMilliseconds(),
             children = Children.Values.Where(c => grant.Allows(c.Id)).Select(c => new
             {
@@ -186,7 +187,8 @@ sealed class FamilyService(DemoCatalog catalog)
             var all = s.All<Family>();
             return new
             {
-                families = all.Where(f => f.Members.ContainsKey(a)).Select(f => new { f.Id, f.Name, admin = f.Access(a).Admin }).ToArray(),
+                families = all.Where(f => f.Members.ContainsKey(a)).Select(f => new { f.Id, f.Name, admin = f.Access(a).Admin,
+                    inactivity=f.Access(a).Admin?s.Get<ReminderStage>(f.Id)?.Stage:null }).ToArray(),
                 invitations = all.SelectMany(f => f.Invites.Values.Where(i => i.Email == user.Email && i.Expires > DateTimeOffset.UtcNow)
                     .Select(i => new { family = f.Id, f.Name, i.Id, i.Admin, count = i.Children.Length, sender = s.Get<Adult>(i.Sender)?.Name })).ToArray()
             };

@@ -7,7 +7,17 @@ var seed = Path.Combine(root, "mobile/android/app/src/debug/assets/internal.json
 var directory = Path.GetFullPath(Path.Combine(root, "../.scratch/astra-server"));
 Directory.CreateDirectory(directory);
 var catalog = new DemoCatalog(seed, directory);
+if (args is ["retention-check"])
+{
+    RetentionChecks.Run(directory);
+    return;
+}
 var database = new Database(directory);
+if (args is ["maintenance"])
+{
+    database.Run(store => { Retention.Sweep(store,DateTimeOffset.UtcNow,_=>false); return true; });
+    return;
+}
 if (args is ["mailbox"] && Console.IsInputRedirected && Console.IsOutputRedirected)
 {
     Console.Write(Identity.ReadCode(database, Console.ReadLine() ?? ""));
@@ -59,6 +69,7 @@ app.Use(async (context, next) =>
 Identity.Map(app, database);
 Privacy.Map(app, database);
 Governance.Map(app, database);
+Retention.Map(app,database);
 new FamilyService(catalog).Map(app, database);
 app.MapPost("/v1/help", (HelpRequest request) => Support.Receive(database, request));
 app.MapGet("/health", () => Results.Ok(new { mode = "synthetic" }));

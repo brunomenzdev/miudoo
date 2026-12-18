@@ -48,7 +48,7 @@ static class Privacy
             {
                 var expired = f.Invites.Values.Where(i=>i.Email==user.Email).ToList();
                 foreach (var invite in expired) f.Invites.Remove(invite.Id);
-                if (expired.Count>0) s.Put(f.Id,f with { Revision=f.Revision+1 });
+                if (expired.Count>0) Retention.Persist(s,f with { Revision=f.Revision+1 });
             }
             return Results.Ok(new { changed = true });
         });

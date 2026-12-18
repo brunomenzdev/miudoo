@@ -39,7 +39,7 @@ static class Governance
             {
                 var expired = space.Invites.Values.Where(i => i.Email == user.Email).ToList();
                 foreach (var i in expired) space.Invites.Remove(i.Id);
-                if (expired.Count > 0) s.Put(space.Id, space with { Revision = space.Revision + 1 });
+                if (expired.Count > 0) Retention.Persist(s,space with { Revision = space.Revision + 1 });
             }
             s.RemoveWhere<Session>(x => x.Owner == actor);
             s.RemoveWhere<Evidence>(x => x.Owner == actor);
@@ -153,6 +153,9 @@ static class Governance
         s.RemoveWhere<ExportPermit>(r => r.Family == f.Id);
         s.Remove<Approval>(f.Id);
         s.Remove<Family>(f.Id);
+        s.Remove<FamilyCopy>(f.Id);
+        s.Remove<ReminderStage>(f.Id);
+        s.Remove<ActiveRevision>(f.Id);
         Audit(s, f.Id, "closed");
     }
 }

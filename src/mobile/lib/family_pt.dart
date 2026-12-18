@@ -1,4 +1,9 @@
 abstract final class FamilyPt {
+  static const inactivity = {
+    'first': 'Há 24 meses sem acesso. Abra o espaço para continuar ou exportar os dados antes do encerramento em 60 dias.',
+    'last': 'Último aviso de inatividade. Abra a família para continuar. O encerramento começa 60 dias após o primeiro aviso.',
+    'review': 'O encerramento por inatividade aguarda revisão.',
+  };
   static const newChild = 'Adicionar perfil';
   static const edit = 'Editar perfil';
   static const copy = 'Copiar do caderno local';
