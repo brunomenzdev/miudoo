@@ -6,6 +6,7 @@ import 'history_view.dart';
 import 'local_book.dart';
 import 'local_pt.dart';
 import 'preferences.dart';
+import 'suggestion.dart';
 import 'pt.dart' show supports;
 import 'journal.dart';
 
@@ -39,6 +40,7 @@ class _ProfileFormState extends State<ProfileForm> {
   late int minutes = book.preferences.minutes;
   late Support? support = book.preferences.support;
   late bool reduced = book.preferences.reduced;
+  late DateTime? resetAt = book.preferences.resetAt;
   late final routines = book.preferences.routines.toSet();
   late final suspended = book.preferences.suspended.toSet();
   bool expanded = false, finishing = false;
@@ -60,6 +62,7 @@ class _ProfileFormState extends State<ProfileForm> {
       minutes: minutes,
       support: support,
       reduced: reduced,
+      resetAt: resetAt,
       routines: routines.toList(),
       suspended: suspended.toList(),
     );
@@ -136,6 +139,12 @@ class _ProfileFormState extends State<ProfileForm> {
 
   @override
   Widget build(BuildContext context) {
+    final inferred = routineSignals(
+      widget.entries,
+      book.events,
+      book.ratings,
+      Preferences(reduced: reduced, resetAt: resetAt),
+    );
     final available = widget.entries
         .where((e) => e.phaseKey == phase)
         .map((e) => e.routine)
@@ -272,6 +281,12 @@ class _ProfileFormState extends State<ProfileForm> {
             selected: reduced,
           ),
           const Text(LocalPt.reducedHint),
+          if (inferred.isNotEmpty) ...[
+            label(LocalPt.signals),
+            Text(inferred.join(' · ')),
+          ],
+          gap,
+          const Text(LocalPt.resetHint),
           if (suspended.isNotEmpty) ...[
             gap,
             label(LocalPt.reactivate),
@@ -289,6 +304,7 @@ class _ProfileFormState extends State<ProfileForm> {
             LocalPt.reset,
             () => change(() {
               reduced = false;
+              resetAt = widget.now().toUtc();
               support = null;
               minutes = 0;
               routines.clear();

@@ -108,6 +108,17 @@ void main() {
       rated(const Assessment(score: 1), reduced: true).entry!.id,
     );
     const low = Assessment(score: 1);
+    final reset = Preferences(resetAt: now.toUtc());
+    expect(
+      choose(
+        events: [first],
+        answer: low,
+        rows: [entries.first],
+        options: reset,
+      ).entry!.id,
+      100,
+    );
+    expect(Preferences.decode(reset.toJson()).resetAt, reset.resetAt);
     expect(
       choose(events: [first], answer: low, rows: [entries.first]).entry,
       isNull,

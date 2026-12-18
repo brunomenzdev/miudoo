@@ -112,6 +112,8 @@ static class Privacy
         }
         var data = new {
             schema=1, user.Email,user.Name,user.Declared,evidence,
+            preferences=s.All<PersonalOptions>().Where(p=>p.Owner==user.Id&&s.Get<Family>(p.Family)?.Members.GetValueOrDefault(user.Id)?.Allows(p.Child)==true)
+                .Select(p=>new { p.Child,p.Value }).ToArray(),
             family = family == null ? null : new {
                 family.Name,
                 children=family.Children.Values.Select(c=>new {

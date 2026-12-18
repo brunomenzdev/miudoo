@@ -7,6 +7,7 @@ import 'assessment.dart';
 import 'assessment_form.dart';
 import 'garden_view.dart';
 import 'preferences.dart';
+import 'private_form.dart';
 import 'weekly.dart';
 import 'catalog.dart';
 import 'device.dart';
@@ -26,7 +27,17 @@ import 'local_book.dart';
 import 'local_pt.dart';
 import 'test_service.dart';
 
-enum _View { list, profiles, members, choose, guide, garden, add, edit }
+enum _View {
+  list,
+  profiles,
+  members,
+  choose,
+  guide,
+  garden,
+  add,
+  edit,
+  personal,
+}
 
 class FamilyPage extends StatefulWidget {
   const FamilyPage(this.book, this.feed, {super.key});
@@ -608,7 +619,21 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           ),
         ],
       ],
-      if (view == _View.garden && child != null) ...[
+      if (view == _View.personal && child != null)
+        PrivateForm(
+          key: ValueKey(child['id']),
+          child: child,
+          entries: entries,
+          allowed: f['personalized'],
+          now: widget.feed.now,
+          save: (revision, options) => run(
+            () => mutate('options', {
+              'revision': revision,
+              'value': options.personal,
+            }),
+          ),
+        )
+      else if (view == _View.garden && child != null) ...[
         label(child['name']),
         garden(f, child),
       ] else if ((view == _View.add || view == _View.edit) && f['admin'])
@@ -629,6 +654,8 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         ],
         if (child != null)
           button(LocalPt.garden, () async => show(_View.garden)),
+        if (child != null)
+          button(LocalPt.personal, () async => show(_View.personal)),
         button(BillingPt.title, planPage),
         if (f['admin']) ...[
           if (child != null) button(FamilyPt.edit, () async => profile(child)),
@@ -659,7 +686,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             key: ValueKey(entry!.id),
             item: entry!,
             device: device,
-            initial: Support.direct,
+            initial: Preferences.shared(child).support ?? Support.direct,
             available: available,
             variation: variation,
             toggle: () => setState(() => variation = !variation),

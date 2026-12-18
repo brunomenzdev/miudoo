@@ -71,6 +71,8 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
             children = Children.Values.Where(c => grant.Allows(c.Id)).Select(c => new
             {
                 c.Id, c.Name, c.Phase, c.Revision, birth = grant.Admin ? c.Birth : null, c.Goals,
+                options = store.Get<PersonalOptions>(actor+c.Id)?.Value,
+                optionsRevision = store.Get<PersonalOptions>(actor+c.Id)?.Revision ?? 0,
                 events = c.Events.Values.Select(e => new
                 {
                     e.Data.Intent, e.Data.Activity, e.Data.Version, e.Data.Day, e.Data.Recorded, e.Data.Variation,
@@ -91,7 +93,10 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
 }
 
 record FamilyRef(string Family);
-record LearnerInput(string Name, string Phase, string? Birth, EventInput[] Events, Goal[]? Goals);
+record PersonalOptions(string Owner,string Family,string Child,int Revision,Options Value);
+record UpdateOptions(string Family,string Epoch,string Child,int Revision,string Operation,Options Value);
+record Options(string? Support,int Minutes,bool Reduced,string[] Routines,int[] Suspended,DateTimeOffset? ResetAt);
+record LearnerInput(string Name, string Phase, string? Birth, EventInput[] Events, Goal[]? Goals,Options? Options=null);
 record CreateFamily(string Intent, string Name, LearnerInput Child, bool Confirmed);
 record AddChild(string Intent, string Family, LearnerInput Child, bool Confirmed);
 record Receipt(string Family, string Child, string Hash);
@@ -130,6 +135,15 @@ sealed class FamilyService(DemoCatalog catalog,Billing billing)
             item["group"]!.GetValue<string>(), item["name"]!.GetValue<string>(), 1);
     }
 
+    private void Validate(Options? options)
+    {
+        if(options==null || options.Support is not (null or "direct" or "steps" or "expressions") ||
+           options.Minutes is not (0 or 5 or 10 or 15 or 30) || options.Routines==null || options.Suspended==null ||
+           options.Suspended.Any(id=>id is <100 or >131) || options.ResetAt>DateTimeOffset.UtcNow.AddMinutes(2)) throw new Denied(400);
+        var names=JsonNode.Parse(catalog.Read())!["entries"]!.AsArray().Select(e=>e!["routine"]!.ToString()).ToHashSet();
+        if(options.Routines.Any(name=>!names.Contains(name)))throw new Denied(400);
+    }
+
     private Learner Import(LearnerInput input, string owner)
     {
         if (input == null || input.Events == null || input.Phase is not ("6-11" or "12-23" or "24-35" or "36-47" or "outside"))
@@ -166,6 +180,11 @@ sealed class FamilyService(DemoCatalog catalog,Billing billing)
             : Family.Load(store, target, actor);
         family.RequireAdmin(actor);
         var profile = Import(child, actor);
+        if(child.Options!=null)
+        {
+            Validate(child.Options);
+            store.Put(actor+profile.Id,new PersonalOptions(actor,family.Id,profile.Id,1,child.Options));
+        }
         family.Children.Add(profile.Id, profile);
         family.Save(store);
         store.Put(key, new Receipt(family.Id, profile.Id, hash));
@@ -238,6 +257,17 @@ sealed class FamilyService(DemoCatalog catalog,Billing billing)
         });
         Post<WritePractice>("practice", Write);
         Post<ChangePractice>("change", Change);
+        Post<UpdateOptions>("options",(s,a,r)=>{
+            var f=Family.Load(s,r.Family,a);
+            var profile=f.Child(a,r.Child);
+            if(f.Access(a).Epoch!=r.Epoch)throw new Denied();
+            Validate(r.Value);
+            if(Repeated(s,a,r.Operation,r))return new {applied=true};
+            var current=s.Get<PersonalOptions>(a+profile.Id);
+            if((current?.Revision??0)!=r.Revision)throw new Denied(409,"conflict");
+            s.Put(a+profile.Id,new PersonalOptions(a,f.Id,profile.Id,r.Revision+1,r.Value));
+            return new {applied=true};
+        });
         Post<SetTarget>("target", (s,a,r) => {
             var f = Family.Load(s,r.Family,a);
             f.RequireAdmin(a);

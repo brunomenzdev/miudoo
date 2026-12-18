@@ -45,6 +45,7 @@ static class Governance
             s.RemoveWhere<Evidence>(x => x.Owner == actor);
             s.RemoveWhere<ExportPermit>(x => x.Owner == actor);
             s.Remove<Schedule>(actor);
+            s.RemoveWhere<PersonalOptions>(p=>p.Owner==actor);
             s.Remove<Adult>(actor);
             return Results.Ok(new { state = "account" });
         }
@@ -116,6 +117,7 @@ static class Governance
         {
             var id = r.Child!;
             f.Children.Remove(id);
+            s.RemoveWhere<PersonalOptions>(p=>p.Child==id);
             // Keep the opaque receipt to reject a delayed transfer retry after deletion.
             foreach (var invite in f.Invites.Values.Where(i => i.Children.Contains(id)).ToList())
                 f.Invites.Remove(invite.Id);
@@ -138,6 +140,7 @@ static class Governance
     {
         billing?.Depart(s,f.Id,actor);
         f.Members.Remove(actor);
+        s.RemoveWhere<PersonalOptions>(p=>p.Family==f.Id&&p.Owner==actor);
         foreach (var i in f.Invites.Values.Where(i => i.Sender == actor).ToList()) f.Invites.Remove(i.Id);
         foreach (var c in f.Children.Values)
         {
@@ -158,6 +161,7 @@ static class Governance
         s.RemoveWhere<ExportPermit>(r => r.Family == f.Id);
         s.Remove<Approval>(f.Id);
         s.Remove<Family>(f.Id);
+        s.RemoveWhere<PersonalOptions>(p=>p.Family==f.Id);
         s.Remove<FamilyCopy>(f.Id);
         s.Remove<ReminderStage>(f.Id);
         s.Remove<ActiveRevision>(f.Id);

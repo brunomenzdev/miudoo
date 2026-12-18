@@ -91,6 +91,28 @@ class Suggestion {
   final Reason? reason;
 }
 
+Set<String> routineSignals(
+  List<Entry> entries,
+  List<Practice> events,
+  Map<String, Assessment> ratings,
+  Preferences options,
+) {
+  final days = <String, Set<DateTime>>{};
+  if (!options.reduced) {
+    for (final e in events) {
+      if (options.resetAt != null && !e.recorded.isAfter(options.resetAt!)) {
+        continue;
+      }
+      if ((ratings[e.intent]?.score ?? 0) < 4) continue;
+      final item = entries.where((a) => a.id == e.activity).firstOrNull;
+      if (item != null) {
+        days.putIfAbsent(item.routine, () => {}).add(e.day);
+      }
+    }
+  }
+  return days.keys.where((r) => days[r]!.length >= 2).toSet();
+}
+
 /// The caller supplies only authorized instructions. The price and access tier
 /// never enter the ordering. Local demo activities have no prescribed interval.
 Suggestion suggestNow({
@@ -116,19 +138,17 @@ Suggestion suggestNow({
     });
   final latest = <int, Practice>{};
   final assessments = <int, Assessment>{};
-  final likedRoutines = <String, Set<DateTime>>{};
+  final likedRoutines = routineSignals(entries, history, ratings, preferences);
   for (final event in history) {
     latest.putIfAbsent(event.activity, () => event);
-    if (preferences.reduced) continue;
+    if (preferences.reduced ||
+        preferences.resetAt != null &&
+            !event.recorded.isAfter(preferences.resetAt!)) {
+      continue;
+    }
     final rating = ratings[event.intent];
     if (rating == null) continue;
     assessments.putIfAbsent(event.activity, () => rating);
-    if ((rating.score ?? 0) >= 4) {
-      final item = entries.where((e) => e.id == event.activity).firstOrNull;
-      if (item != null) {
-        likedRoutines.putIfAbsent(item.routine, () => {}).add(event.day);
-      }
-    }
   }
   final garden = Garden(history, 'local');
   final limit = moment.minutes ?? preferences.minutes;
@@ -186,7 +206,7 @@ Suggestion suggestNow({
   int historyWeight(Entry e) {
     final a = assessments[e.id];
     var weight = 3 - (a?.score ?? 3);
-    if ((likedRoutines[e.routine]?.length ?? 0) >= 2) weight--;
+    if (likedRoutines.contains(e.routine)) weight--;
     if (difficult(e)) weight += 4;
     if (a?.participation == 1 && e.minutes > 1) weight--;
     if (a?.participation == 2) weight++;

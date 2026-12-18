@@ -26,6 +26,7 @@ String calendarDay(DateTime day) => day.toIso8601String().split('T').first;
 Json preview(LocalBook book, DateTime now) => {
   'name': book.name,
   'phase': book.phaseAt(now),
+  'options': book.preferences.personal,
   'birth': ?book.preferences.birth?.toString(),
   'events': [
     for (final e in book.events)
@@ -404,7 +405,7 @@ class FamilyClient {
     final f = snapshot;
     if (f == null ||
         selected == null ||
-        !{'target', 'profile', 'change'}.contains(route)) {
+        !{'target', 'profile', 'change', 'options'}.contains(route)) {
       throw StateError('Invalid family operation');
     }
     await _save({

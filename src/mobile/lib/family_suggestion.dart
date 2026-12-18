@@ -25,7 +25,7 @@ Suggestion familySuggestion(
     phase: child['phase'],
     now: now,
     events: history.events,
-    preferences: Preferences(reduced: !allowed),
+    preferences: Preferences.shared(child, allowed: allowed),
     ratings: ratings,
   );
 }

@@ -5,6 +5,13 @@ import 'assessment.dart';
 import 'suggestion.dart';
 
 abstract final class LocalPt {
+  static const personal = 'Minhas preferências';
+  static const onlyMe =
+      'Só você vê estas escolhas. O apoio em inglês muda a apresentação da ficha.';
+  static const resetHint =
+      'Redefinir limpa suas escolhas e deixa de usar as avaliações anteriores nas sugestões. O histórico e o jardim continuam.';
+  static const signals = 'Rotinas com notas altas em dias diferentes';
+  static const saveOptions = 'Guardar preferências';
   static const reminderProfiles =
       'Escolha os perfis para o aviso da conta. Desmarque um perfil e salve para pausar só os lembretes dele.';
   static const selectReminder =

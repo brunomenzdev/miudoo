@@ -38,6 +38,7 @@ class Preferences {
     this.reduced = false,
     this.routines = const [],
     this.suspended = const [],
+    this.resetAt,
   });
   static const limits = [0, 5, 10, 15, 30];
   final BirthMonth? birth;
@@ -46,8 +47,10 @@ class Preferences {
   final int minutes;
   final List<String> routines;
   final List<int> suspended;
+  final DateTime? resetAt;
   Preferences pause(int id, bool paused) => Preferences(
     birth: birth,
+    resetAt: resetAt,
     automatic: automatic,
     support: support,
     minutes: minutes,
@@ -58,6 +61,18 @@ class Preferences {
   String phase(String manual, DateTime now) =>
       automatic ? birth!.phase(now) : manual;
 
+  Json get personal => toJson()
+    ..remove('automatic')
+    ..remove('birth');
+  factory Preferences.shared(Json child, {bool allowed = true}) {
+    final Json? data = child['options'];
+    if (data == null) return Preferences(reduced: !allowed);
+    return Preferences.decode({
+      ...data,
+      'automatic': false,
+      'reduced': !allowed || data['reduced'] == true,
+    });
+  }
   Json toJson() => {
     'birth': ?birth?.toString(),
     'automatic': automatic,
@@ -66,6 +81,7 @@ class Preferences {
     'reduced': reduced,
     'routines': routines,
     'suspended': suspended,
+    'resetAt': ?resetAt?.toUtc().toIso8601String(),
   };
   factory Preferences.decode(Json data) {
     final p = Preferences(
@@ -73,6 +89,9 @@ class Preferences {
           ? null
           : BirthMonth.parse(data['birth'], DateTime.utc(9999, 12)),
       automatic: data['automatic'],
+      resetAt: data['resetAt'] == null
+          ? null
+          : DateTime.parse(data['resetAt']).toUtc(),
       support: data['support'] == null
           ? null
           : Support.values.byName(data['support']),

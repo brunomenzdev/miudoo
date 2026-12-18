@@ -172,6 +172,8 @@ class SharingTests(unittest.TestCase):
         email = address()
         owner, carer, stranger = [login(e)["token"] for e in (address(), email, address())]
         request = transfer(10)
+        settings = dict(support="direct", minutes=15, reduced=False, routines=[], suspended=[101])
+        request["child"]["options"] = settings
         post("create", {**request, "confirmed": False}, owner, 400)
         result = post("create", request, owner)
         self.assertEqual(result, post("create", request, owner))
@@ -198,6 +200,16 @@ class SharingTests(unittest.TestCase):
         visible = post("family", ref, carer)
         self.assertEqual([c["id"] for c in visible["children"]], [first])
         self.assertIsNone(visible["children"][0]["birth"])
+        self.assertIsNone(visible["children"][0]["options"])
+        pref = dict(ref, child=first, epoch=visible["epoch"], revision=0,
+                    operation=secrets.token_hex(16), value=dict(settings, support="steps"))
+        post("options", dict(pref, child=second), carer, 403)
+        post("options", dict(pref, value=dict(settings, routines=["invalid"])), carer, 400)
+        post("options", pref, carer)
+        post("options", pref, carer)
+        post("options", dict(pref, operation=secrets.token_hex(16)), carer, 409)
+        self.assertEqual(post("family", ref, carer)["children"][0]["options"]["support"], "steps")
+        self.assertEqual(post("family", ref, owner)["children"][0]["options"]["support"], "direct")
         profile = dict(ref, epoch=before["epoch"], child=first, revision=1, name="Lua", phase="12-23",
                        operation=secrets.token_hex(16))
         post("profile", dict(profile, epoch=visible["epoch"]), carer, 403)
