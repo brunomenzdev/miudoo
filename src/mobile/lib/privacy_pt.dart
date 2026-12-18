@@ -1,4 +1,13 @@
 abstract final class PrivacyPt {
+  static const lock = 'Bloqueio do caderno';
+  static const enableLock = 'Ativar bloqueio do app';
+  static const disableLock = 'Desativar bloqueio do app';
+  static const credential = 'Confirmar identidade no aparelho';
+  static const noCredential =
+      'Configure um bloqueio de tela no Android para usar a proteção do app.';
+  static const lockHint =
+      'O Android pedirá a credencial deste aparelho ao abrir o caderno ou voltar ao app. Miudoo não recebe sua senha.';
+  static const notConfirmed = 'Confirmação não concluída. Tente novamente.';
   static const manage = 'Acessos e exclusões';
   static const pending =
       'Aguardando concordância de todos os administradores. Cada pessoa deve confirmar com seu próprio código.';

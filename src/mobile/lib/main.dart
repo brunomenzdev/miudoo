@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'field.dart';
 import 'print.dart';
 import 'device.dart';
+import 'device_lock.dart';
 import 'journal.dart';
 import 'pt.dart';
 
@@ -22,6 +23,7 @@ void main() => runApp(
     device: Device(),
     distribution: localDistribution(),
     internal: kDebugMode,
+    useDeviceLock: kDebugMode,
   ),
 );
 
@@ -31,13 +33,16 @@ class Caderno extends StatelessWidget {
     required this.device,
     required this.distribution,
     this.internal = false,
+    this.useDeviceLock = false,
   });
   final bool internal;
+  final bool useDeviceLock;
   final Device device;
   final Distribution distribution;
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
+    builder: useDeviceLock ? (_, child) => DeviceLock(child: child!) : null,
     locale: const Locale('pt', 'BR'),
     supportedLocales: const [Locale('pt', 'BR')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,

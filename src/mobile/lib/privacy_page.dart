@@ -7,6 +7,7 @@ import 'dart:async';
 import 'access_form.dart';
 import 'catalog.dart';
 import 'device.dart';
+import 'device_lock.dart';
 import 'family.dart';
 import 'family_pt.dart';
 import 'field.dart';
@@ -302,6 +303,7 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
             gap,
             if (visible) ...[
               if (status != null) live(status!),
+              const LockSettings(),
               const Text(PrivacyPt.purpose),
               gap,
               const Text(PrivacyPt.visibility),

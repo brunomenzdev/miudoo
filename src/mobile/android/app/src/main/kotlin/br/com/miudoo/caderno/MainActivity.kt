@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         internal val writer = Executors.newSingleThreadExecutor()
     }
+    private val deviceLock by lazy { DeviceLock(this) }
     private var speaker: TextToSpeech? = null
     private var ready = false
     private var playback: MethodChannel.Result? = null
@@ -22,6 +23,10 @@ class MainActivity : FlutterActivity() {
     private var destination: android.net.Uri? = null
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (requestCode == 703) {
+            deviceLock.finish(resultCode == RESULT_OK)
+            return
+        }
         if (requestCode != 702) {
             super.onActivityResult(requestCode, resultCode, data)
             return
@@ -45,6 +50,12 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(engine.dartExecutor.binaryMessenger, "caderno").setMethodCallHandler { call, result ->
             when (call.method) {
+                "lockState" -> result.success(deviceLock.state())
+                "confirmCredential" -> deviceLock.confirm(
+                    call.argument<Boolean>("enabled"),
+                    requireNotNull(call.argument<String>("title")),
+                    result
+                )
                 "selectReport" -> {
                     if (selection != null) {
                         result.success(false)
@@ -205,6 +216,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        deviceLock.release()
         speaker?.shutdown()
         super.onDestroy()
     }
