@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:async';
+
+import 'access_form.dart';
 import 'catalog.dart';
 import 'device.dart';
 import 'family.dart';
@@ -32,16 +35,25 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
   bool busy = false, visible = true, include = false;
   String? status;
   final scroll = ScrollController();
+  Timer? expiry;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (widget.client != null) run(load);
+    if (widget.client != null) {
+      run(load);
+      expiry = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (visible && client.currentId != null && client.snapshot == null) {
+          setState(() {});
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    expiry?.cancel();
     current.dispose();
     next.dispose();
     nextCode.dispose();
@@ -311,6 +323,18 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
                 ),
                 button(PrivacyPt.report, () => save(false)),
                 button(PrivacyPt.json, () => save(true)),
+              ],
+              if (widget.client != null && account != null) ...[
+                space,
+                AccessForm(client, account!['email'], () {
+                  if (!client.signedIn || client.currentId == null) {
+                    Navigator.pop(context);
+                  } else {
+                    setState(() {
+                      permit = null;
+                    });
+                  }
+                }),
               ],
               control(
                 widget.client == null

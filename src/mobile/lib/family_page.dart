@@ -660,7 +660,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                       ),
                     );
                     if (!mounted) return;
-                    if (!client.signedIn) {
+                    if (!client.signedIn || client.currentId == null) {
                       directory = null;
                       show(_View.list);
                     }

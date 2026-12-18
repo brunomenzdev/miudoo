@@ -154,6 +154,30 @@ class FamilyClient {
     await _save({'account': account});
   }
 
+  Future<String> govern(Json request) async {
+    final result = await call('govern', request);
+    final String state = result['state'];
+    if (state == 'account') {
+      _state = {};
+      await _save({});
+    } else if (state == 'left' ||
+        state == 'removed' &&
+            (request['action'] == 'family' ||
+                request['member'] == _state['account']['id'])) {
+      final next = {..._state}
+        ..remove('snapshot')
+        ..remove('selected');
+      next['pending'] = pending
+          .where((p) => p['family'] != request['family'])
+          .toList();
+      _state = next;
+      await _save(next);
+    } else {
+      await refresh(request['family']);
+    }
+    return state;
+  }
+
   Future<void> closeAll() async {
     await call('logout', {'id': 'all'});
     await _save({});

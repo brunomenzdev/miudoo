@@ -1,4 +1,40 @@
 abstract final class PrivacyPt {
+  static const manage = 'Acessos e exclusões';
+  static const pending =
+      'Aguardando concordância de todos os administradores. Cada pessoa deve confirmar com seu próprio código.';
+  static const approved = 'Sua confirmação já foi registrada.';
+  static const protected =
+      'Ação protegida. O último administrador precisa transferir a administração ou encerrar a família. Durante uma contestação, aguarde a análise.';
+  static const held =
+      'Operações administrativas suspensas. Contestação encaminhada à caixa de proteção para análise humana.';
+  static const routed = 'Pedido recebido pela fila de proteção.';
+  static const retry =
+      'Volte à família e confira o estado atual antes de tentar novamente.';
+  static const confirm = 'Confirmar com novo código';
+  static const cancel = 'Voltar sem alterar';
+  static const targets = 'Confira as pessoas e os perfis antes de confirmar.';
+  static const actions = {
+    'account': 'Excluir minha conta',
+    'family': 'Encerrar família',
+    'child': 'Excluir perfil',
+    'leave': 'Sair desta família',
+    'dispute': 'Contestar operação',
+    'promote': 'Transferir poderes de administração',
+    'grants': 'Alterar perfis autorizados',
+    'removeAdmin': 'Remover administrador',
+  };
+  static const effects = {
+    'account': 'A conta e as sessões serão excluídas. Suas práticas nas famílias ficarão sem identificação pessoal. O caderno local permanece neste aparelho.',
+    'family': 'Todos perderão o acesso. Perfis, práticas e convites desta família serão excluídos. Outras famílias e contas permanecem.',
+    'child': 'O perfil, as práticas, o jardim e as metas serão excluídos para todos. Esta ação não pode ser desfeita.',
+    'leave': 'Você perderá o acesso aos perfis desta família. As práticas ficam sem sua identificação.',
+    'dispute': 'A gestão da família e as exclusões ficarão suspensas para análise humana de teste. O aplicativo não decide quem tem guarda.',
+    'promote': 'A pessoa poderá administrar todos os perfis, dados e acessos. Você continuará na administração até sair.',
+    'grants': 'Somente os perfis marcados ficarão disponíveis. O acesso anterior será invalidado.',
+    'removeAdmin': 'Todos os administradores, inclusive a pessoa afetada, devem concordar com a remoção. As práticas permanecem.',
+  };
+  static String target(String action, String name) =>
+      '${actions[action]} · $name';
   static const title = 'Privacidade e sessões';
   static const purpose =
       'Ensaio de privacidade · versão 1. O contato verifica o acesso. O apelido distingue os perfis e o mês de nascimento opcional orienta a fase. Práticas e metas mantêm o percurso. Não informe dados reais.';
