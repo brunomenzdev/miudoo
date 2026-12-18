@@ -4,6 +4,8 @@ import 'journal.dart';
 import 'practice.dart';
 import 'weekly.dart';
 import 'preferences.dart';
+import 'assessment.dart';
+import 'daily.dart';
 
 class LocalBook {
   LocalBook(this.storage);
@@ -27,6 +29,10 @@ class LocalBook {
   ProgressSummary get summary => ProgressSummary(events, plan);
   bool _offered = false;
   bool get offered => _offered;
+  Map<String, Assessment> _ratings = const {};
+  Map<String, Assessment> get ratings => _ratings;
+  Daily? _visit;
+  Daily? get visit => _visit;
 
   static const phases = ageBands;
   Preferences _preferences = const Preferences();
@@ -45,6 +51,9 @@ class LocalBook {
     bool? offered,
     Preferences? options,
     bool draft = false,
+    Map<String, Assessment>? ratings,
+    Daily? visit,
+    bool resetVisit = false,
   }) => jsonEncode({
     'schema': 2,
     'revision': revision,
@@ -57,6 +66,8 @@ class LocalBook {
     if ((options ?? preferences) != const Preferences())
       'preferences': (options ?? preferences).toJson(),
     if (draft) 'draft': true,
+    if ((ratings ?? _ratings).isNotEmpty) 'ratings': ratings ?? _ratings,
+    if (!draft) 'visit': ?(resetVisit ? null : visit ?? _visit)?.toJson(),
   });
 
   void _accept(String? raw) {
@@ -68,6 +79,11 @@ class LocalBook {
     final weekly = WeeklyPlan.decode(data?['goals'] ?? []);
     final bool offered = data?['offered'] ?? false;
     final bool draft = data?['draft'] ?? false;
+    final visit = data?['visit'] == null ? null : Daily.decode(data!['visit']);
+    final ratings =
+        (data?['ratings'] as Map<String, dynamic>? ?? <String, dynamic>{}).map(
+          (key, row) => MapEntry(key, Assessment.decode(row)),
+        );
     final options = data?['preferences'] == null
         ? const Preferences()
         : Preferences.decode(data!['preferences']);
@@ -77,6 +93,9 @@ class LocalBook {
     if (data != null &&
         (revision < 1 ||
             !draft && name.trim().isEmpty ||
+            ratings.keys.any(
+              (key) => !events.any((event) => event.intent == key),
+            ) ||
             draft &&
                 (events.isNotEmpty ||
                     open != null ||
@@ -99,12 +118,17 @@ class LocalBook {
                   offered: offered,
                   options: options,
                   draft: draft,
+                  ratings: ratings,
+                  visit: visit,
+                  resetVisit: visit == null,
                 ))) {
       throw const FormatException('Unsupported local book');
     }
     _name = name;
     _preferences = options;
     _draft = draft;
+    _ratings = Map.unmodifiable(ratings);
+    _visit = visit;
     _phase = phase;
     _open = open;
     _plan = weekly;
@@ -132,7 +156,14 @@ class LocalBook {
       throw ArgumentError('Invalid profile');
     }
     return _write(
-      _encode(_revision + 1, name.trim(), phase, events, options: options),
+      _encode(
+        _revision + 1,
+        name.trim(),
+        phase,
+        events,
+        options: options,
+        resetVisit: true,
+      ),
     );
   }
 
@@ -155,6 +186,7 @@ class LocalBook {
       options: const Preferences(),
       weekly: WeeklyPlan.initial,
       offered: false,
+      ratings: const {},
       draft: true,
     ),
   );
@@ -166,7 +198,23 @@ class LocalBook {
     return _write(_encode(_revision + 1, name, phase, events, open: id));
   }
 
-  Future<Outcome> confirm(Practice event) {
+  Future<Outcome> recordVisit(Daily value) {
+    if (!ready) throw StateError('No profile');
+    final next = _encode(
+      _revision,
+      name,
+      phase,
+      events,
+      open: open,
+      visit: value,
+    );
+    if (next == _raw) return Future.value(Outcome.saved);
+    return _write(
+      _encode(_revision + 1, name, phase, events, open: open, visit: value),
+    );
+  }
+
+  Future<Outcome> confirm(Practice event, {Daily? access}) {
     if (!_loaded ||
         busy ||
         uncertain ||
@@ -184,7 +232,14 @@ class LocalBook {
       }
     }
     return _write(
-      _encode(_revision + 1, name, phase, [...events, event], offered: true),
+      _encode(
+        _revision + 1,
+        name,
+        phase,
+        [...events, event],
+        offered: true,
+        visit: access,
+      ),
     );
   }
 
@@ -212,7 +267,30 @@ class LocalBook {
   }
 
   Future<Outcome> correct(Practice event, DateTime? day, DateTime now) =>
-      _write(_encode(_revision + 1, name, phase, preview(event, day, now)));
+      _write(
+        _encode(
+          _revision + 1,
+          name,
+          phase,
+          preview(event, day, now),
+          ratings: day == null ? ({...ratings}..remove(event.intent)) : ratings,
+        ),
+      );
+
+  Future<Outcome> assess(Practice event, Assessment assessment) {
+    if (!events.contains(event) || event.author != 'adult') {
+      throw StateError('Invalid author');
+    }
+    final changes = {...ratings};
+    if (assessment.empty) {
+      changes.remove(event.intent);
+    } else {
+      changes[event.intent] = Assessment.decode(assessment.toJson());
+    }
+    return _write(
+      _encode(_revision + 1, name, phase, events, ratings: changes),
+    );
+  }
 
   Future<Outcome> _write(String value) {
     if (!_loaded || busy || uncertain) throw StateError('Cannot save');

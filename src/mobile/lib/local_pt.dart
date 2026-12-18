@@ -1,8 +1,102 @@
 import 'catalog.dart';
 import 'practice.dart';
 import 'weekly.dart';
+import 'assessment.dart';
+import 'suggestion.dart';
 
 abstract final class LocalPt {
+  static const whyNow = 'Por que agora?';
+  static String match(Entry item, Moment moment) => [
+    '${item.journey} · Capítulo ${item.chapter + 1} · ${band(item.phaseKey)}',
+    if (moment.minutes != null && moment.minutes! > 0)
+      'Cabe nos ${moment.minutes} min que você informou.',
+    if (moment.noMaterials) 'Você pediu uma opção sem materiais.',
+    if (moment.discarded.isNotEmpty)
+      'As opções que você acabou de trocar ficaram de fora.',
+    'Você pode mudar o tempo ou a rotina em “Ajustar para agora”.',
+  ].join('\n');
+  static const swap = 'Outra sugestão';
+  static const adjust = 'Ajustar para agora';
+  static const justMinute = 'Só tenho 1 minuto';
+  static const noMaterial = 'Estou sem materiais';
+  static const simpler = 'Algo mais simples';
+  static const variety = 'Variar a proposta';
+  static const pause = 'Suspender esta sugestão';
+  static const reactivate = 'Reativar sugestões';
+  static const notReady = 'Este não é um bom momento';
+  static const previous = 'Voltar à escolha anterior';
+  static const resetNow = 'Usar condições habituais';
+  static const directRecord = 'Já realizamos';
+  static const allRoutines = 'Qualquer rotina';
+  static const deferred = 'Deixar para depois';
+  static const planning = 'Como quer retomar?';
+  static const proceed = 'Continuar de onde paramos';
+  static const review = 'Rever a ficha';
+  static const replan = 'Refazer o planejamento';
+  static const didIt = 'Sim, realizamos';
+  static const didNot = 'Não realizamos';
+  static const skip = 'Pular';
+  static String yesterdayQuestion(String title) =>
+      'Vocês realizaram “$title” ontem?';
+  static String times(int count) => count == 0
+      ? 'Sem registro desta atividade.'
+      : 'Práticas desta atividade: $count';
+  static String reasonNow(Reason reason) => switch (reason) {
+    Reason.first => 'Uma primeira experiência curta na faixa escolhida.',
+    Reason.equivalent => 'Outra forma de explorar o mesmo objetivo.',
+    Reason.next => 'Uma opção para continuar a jornada na faixa escolhida.',
+    Reason.variety => 'Você pediu uma proposta diferente.',
+    Reason.liked => 'Uma experiência que recebeu uma nota positiva.',
+    Reason.simpler => 'Uma das opções mais curtas para este momento.',
+    Reason.repeat =>
+      'Vocês já registraram essa experiência. Podem repeti-la se quiserem.',
+    Reason.onlyOption =>
+      'É a única opção compatível agora, mesmo depois da proposta de ontem.',
+  };
+  static String missing(GapReason? reason) => switch (reason) {
+    GapReason.time => 'Não há outra opção que caiba neste tempo.',
+    GapReason.materials => 'Não há outra opção sem materiais.',
+    GapReason.routine => 'Não há uma atividade disponível para essa rotina.',
+    GapReason.deferred =>
+      'A escolha pode ficar para depois. Retome quando quiser.',
+    GapReason.readiness =>
+      'Vamos fazer uma pausa. Retome apenas se houver interesse e conforto.',
+    GapReason.dismissed => 'Você já viu as opções disponíveis para agora.',
+    GapReason.paused =>
+      'As sugestões disponíveis estão suspensas nas preferências.',
+    GapReason.unavailable =>
+      'Não encontramos uma opção compatível com as preferências atuais.',
+    _ => gap,
+  };
+  static const evaluate = 'Avaliar esta experiência';
+  static const editAssessment = 'Editar avaliação';
+  static const saveAssessment = 'Guardar avaliação';
+  static const removeAssessment = 'Remover avaliação';
+  static const visibility =
+      'Responder é opcional. Se você compartilhar o percurso, a nota e a percepção de participação ficarão visíveis aos adultos autorizados. A dificuldade de condução e os detalhes ficam só com você.';
+  static const score = 'Que nota você dá à atividade?';
+  static const leading = 'Como foi conduzir a proposta?';
+  static const participationQuestion =
+      'Como pareceu a participação da criança nesta ocasião?';
+  static const difficulties = [
+    'Muito fácil',
+    'Fácil',
+    'Moderada',
+    'Difícil',
+    'Muito difícil',
+  ];
+  static const unknown = 'Não consegui perceber';
+  static const useful = 'Foi útil para a rotina?';
+  static const fun = 'Foi divertido?';
+  static const yesNo = ['Sim', 'Não'];
+  static const unselect = 'Toque novamente em uma resposta para desmarcá-la.';
+  static String answer(Assessment a) => [
+    if (a.score != null) 'Nota ${a.score}',
+    if (a.leading != null)
+      'Condução (privada) · ${difficulties[a.leading! - 1]}',
+    if (a.participation != null)
+      'Participação · ${[...difficulties, unknown][a.participation! - 1]}',
+  ].join('\n');
   static const history = 'Histórico';
   static const emptyHistory =
       'Quando você confirmar uma vivência, ela aparecerá aqui.';

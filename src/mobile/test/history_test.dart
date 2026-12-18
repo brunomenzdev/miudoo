@@ -70,6 +70,9 @@ void main() {
       expect(find.textContaining('No nosso ritmo'), findsOneWidget);
       now = DateTime.utc(2026, 12, 18);
       await tap(LocalPt.back);
+      expect(find.text(LocalPt.didIt), findsOneWidget);
+      await tap(LocalPt.skip);
+      expect(book.events, hasLength(3));
       await tap(LocalPt.read);
       await tap(LocalPt.confirm);
       expect(find.text('Sementes: 29 · Práticas: 4'), findsOneWidget);

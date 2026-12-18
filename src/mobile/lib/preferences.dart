@@ -46,6 +46,15 @@ class Preferences {
   final int minutes;
   final List<String> routines;
   final List<int> suspended;
+  Preferences pause(int id, bool paused) => Preferences(
+    birth: birth,
+    automatic: automatic,
+    support: support,
+    minutes: minutes,
+    reduced: reduced,
+    routines: routines,
+    suspended: [...suspended.where((e) => e != id), if (paused) id],
+  );
   String phase(String manual, DateTime now) =>
       automatic ? birth!.phase(now) : manual;
 

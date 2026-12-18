@@ -272,6 +272,19 @@ class _ProfileFormState extends State<ProfileForm> {
             selected: reduced,
           ),
           const Text(LocalPt.reducedHint),
+          if (suspended.isNotEmpty) ...[
+            gap,
+            label(LocalPt.reactivate),
+            for (final item in widget.entries.where(
+              (e) => suspended.contains(e.id),
+            ))
+              control(
+                item.name,
+                () => change(() {
+                  suspended.remove(item.id);
+                }),
+              ),
+          ],
           control(
             LocalPt.reset,
             () => change(() {

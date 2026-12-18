@@ -6,6 +6,8 @@ import 'local_book.dart';
 import 'local_pt.dart';
 import 'practice.dart';
 import 'weekly.dart';
+import 'assessment.dart';
+import 'assessment_form.dart';
 
 Future<DateTime?> pickPracticeDate(
   BuildContext context,
@@ -51,12 +53,14 @@ class HistoryView extends StatelessWidget {
     required this.entries,
     required this.open,
     required this.correct,
+    required this.assess,
   });
   final LocalBook book;
   final DateTime Function() now;
   final List<Entry> entries;
   final ValueChanged<Entry> open;
   final void Function(Practice, DateTime?) correct;
+  final void Function(Practice, Assessment) assess;
 
   Future<void> change(
     BuildContext context,
@@ -112,6 +116,20 @@ class HistoryView extends StatelessWidget {
           heading(LocalPt.activity(event, byId[event.activity]?.name), 24),
           gap,
           Text(LocalPt.eventInfo(event, first[event.activity] == event)),
+          if (book.ratings[event.intent] case final assessment?)
+            Text(LocalPt.answer(assessment)),
+          control(
+            book.ratings.containsKey(event.intent)
+                ? LocalPt.editAssessment
+                : LocalPt.evaluate,
+            () async {
+              final answer = await editAssessment(
+                context,
+                book.ratings[event.intent],
+              );
+              if (context.mounted && answer != null) assess(event, answer);
+            },
+          ),
           if (byId[event.activity] case final item?)
             control(LocalPt.read, () => open(item))
           else

@@ -17,6 +17,9 @@ import 'history_view.dart';
 import 'weekly.dart';
 import 'preferences.dart';
 import 'profile_form.dart';
+import 'daily.dart';
+import 'suggestion.dart';
+import 'today_controls.dart';
 
 enum _Page { today, explore, detail, garden, history, profile }
 
@@ -44,13 +47,42 @@ class _LocalNotebookState extends State<LocalNotebook>
   String? visit;
   bool loading = true, failed = false, saved = false;
   _Page page = _Page.today, origin = _Page.today;
-  Timer? expiry, poll;
+  Timer? expiry, poll, midnight;
   bool active = true, resumePending = false;
   int? get selected => book.open;
   _Page? destination;
   bool resumed = false;
   bool offer = false;
   Set<Milestone> priorAwards = {};
+  Daily get access => Daily.arrive(book.visit, feed.now(), book.events);
+  Suggestion choose(Daily daily) => suggestNow(
+    entries: feed.entries,
+    phase: book.phaseAt(feed.now()),
+    now: feed.now(),
+    events: book.events,
+    preferences: book.preferences,
+    ratings: book.ratings,
+    moment: daily.moment,
+    previousDay: daily.previous,
+  );
+
+  Daily visibleVisit(Daily daily) {
+    if (page != _Page.today ||
+        daily.prompt != ReturnPrompt.none ||
+        feed.expired) {
+      return daily;
+    }
+    return daily.show(choose(daily).entry?.id);
+  }
+
+  Future<void> remember() async {
+    if (!book.ready) return;
+    final result = await book.recordVisit(visibleVisit(access));
+    if (result != Outcome.saved) failed = true;
+  }
+
+  void changeToday(Daily next) =>
+      write(() => book.recordVisit(visibleVisit(next)));
 
   @override
   void initState() {
@@ -69,6 +101,7 @@ class _LocalNotebookState extends State<LocalNotebook>
     WidgetsBinding.instance.removeObserver(this);
     expiry?.cancel();
     poll?.cancel();
+    midnight?.cancel();
     super.dispose();
   }
 
@@ -86,6 +119,25 @@ class _LocalNotebookState extends State<LocalNotebook>
   }
 
   void scheduleExpiry() {
+    midnight?.cancel();
+    final now = feed.now();
+    final tomorrow = now.isUtc
+        ? DateTime.utc(now.year, now.month, now.day + 1)
+        : DateTime(now.year, now.month, now.day + 1);
+    midnight = Timer(tomorrow.difference(now), () {
+      if (!mounted ||
+          !active ||
+          failed ||
+          !book.ready ||
+          page == _Page.profile) {
+        return;
+      }
+      if (loading || feed.checking) {
+        resumePending = true;
+      } else {
+        refresh();
+      }
+    });
     expiry?.cancel();
     if (!feed.expired) {
       expiry = Timer(feed.remaining, () {
@@ -121,7 +173,12 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
     if (!mounted) return;
     scheduleExpiry();
-    if (version != feed.version || expired != feed.expired) setState(() {});
+    if (version != feed.version || expired != feed.expired) {
+      setState(() {});
+      if (page == _Page.today && book.ready && !loading && !failed) {
+        changeToday(access);
+      }
+    }
     resumeIfNeeded();
   }
 
@@ -150,6 +207,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       }
       if (!mounted) return;
       scheduleExpiry();
+      await remember();
     } catch (_) {
       failed = true;
     }
@@ -182,6 +240,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       } else if (!failed) {
         saved = offer = false;
       }
+      if (!failed && page == _Page.today) await remember();
     } catch (_) {
       failed = true;
     }
@@ -199,6 +258,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       page = next;
       saved = offer = false;
     });
+    if (next == _Page.today && book.ready) changeToday(access);
   }
 
   void back() {
@@ -250,7 +310,68 @@ class _LocalNotebookState extends State<LocalNotebook>
           (yesterday ? civilDay(now).subtract(const Duration(days: 1)) : now),
       now: now,
     );
-    write(() => book.confirm(event), then: _Page.garden);
+    final daily = access;
+    final next =
+        yesterday &&
+            daily.prompt == ReturnPrompt.yesterday &&
+            daily.previous == item.id
+        ? daily.respond(ReturnAnswer.completed)
+        : daily;
+    write(() => book.confirm(event, access: next), then: _Page.garden);
+  }
+
+  Future<void> direct(Entry item) async {
+    final date = feed.now();
+    final yes = await confirmAction(
+      context,
+      LocalPt.recordOn(item.name, date),
+      LocalPt.accept,
+    );
+    if (mounted && yes && available(item)) confirm(item, date: date);
+  }
+
+  List<Widget> returnChoices(Daily daily) {
+    final prior = feed.entries.where((e) => e.id == daily.previous).firstOrNull;
+    void reply(ReturnAnswer choice) => changeToday(daily.respond(choice));
+    if (daily.prompt == ReturnPrompt.yesterday) {
+      return [
+        if (prior != null) ...[
+          heading(LocalPt.yesterdayQuestion(prior.name), 28),
+          space,
+          control(
+            LocalPt.didIt,
+            () => confirm(prior, yesterday: true),
+            primary: true,
+          ),
+          control(LocalPt.didNot, () => reply(ReturnAnswer.declined)),
+        ] else
+          live(LocalPt.gap),
+        control(LocalPt.skip, () => reply(ReturnAnswer.skipped)),
+      ];
+    }
+    return [
+      heading(LocalPt.planning, 28),
+      space,
+      control(
+        LocalPt.proceed,
+        () => reply(ReturnAnswer.continued),
+        primary: true,
+      ),
+      if (prior != null)
+        control(LocalPt.review, () async {
+          await write(
+            () => book.recordVisit(daily.respond(ReturnAnswer.reviewed)),
+          );
+          if (mounted && !failed && available(prior)) open(prior);
+        }),
+      control(
+        LocalPt.replan,
+        () => write(
+          () => book.recordVisit(daily.respond(ReturnAnswer.replanned)),
+          then: _Page.profile,
+        ),
+      ),
+    ];
   }
 
   List<Widget> content() {
@@ -279,7 +400,7 @@ class _LocalNotebookState extends State<LocalNotebook>
         if (book.ready) control(LocalPt.back, back) else legacy(),
       ];
     }
-    final garden = Garden(book.events, 'local');
+
     final phase = book.phaseAt(feed.now());
     final group = page == _Page.explore
         ? visit ?? (phase == outside ? ageBands.first : phase)
@@ -288,14 +409,14 @@ class _LocalNotebookState extends State<LocalNotebook>
               phase
         : phase;
     final rows = feed.entries.where((e) => e.phaseKey == group).toList();
-    final suggestion =
-        rows
-            .where((e) => !garden.completed(e.journey, e.chapter))
-            .firstOrNull ??
-        rows.firstOrNull;
+    final daily = access;
+    final asking = page == _Page.today && daily.prompt != ReturnPrompt.none;
+    final suggestion = choose(daily);
     final entry = page == _Page.detail
         ? rows.where((e) => e.id == selected).firstOrNull
-        : suggestion;
+        : page == _Page.explore
+        ? rows.firstOrNull
+        : suggestion.entry;
     return [
       label('${book.name} · ${LocalPt.band(phase)}'),
       if (group != phase) ...[
@@ -318,6 +439,8 @@ class _LocalNotebookState extends State<LocalNotebook>
         ),
       if (page == _Page.history)
         HistoryView(
+          assess: (event, assessment) =>
+              write(() => book.assess(event, assessment)),
           book: book,
           now: feed.now,
           entries: feed.entries,
@@ -344,10 +467,16 @@ class _LocalNotebookState extends State<LocalNotebook>
         ],
       ],
       if (page == _Page.today) ...[heading(LocalPt.today, 44), gap],
-      if (page != _Page.garden && page != _Page.history && entry == null) ...[
+      if (asking) ...returnChoices(daily),
+      if (!asking &&
+          page != _Page.garden &&
+          page != _Page.history &&
+          entry == null) ...[
         live(
           page == _Page.today && phase == outside
               ? LocalPt.uncovered
+              : page == _Page.today
+              ? LocalPt.missing(suggestion.gap)
               : LocalPt.gap,
         ),
         if (page == _Page.detail &&
@@ -356,11 +485,17 @@ class _LocalNotebookState extends State<LocalNotebook>
             (e) => e.equivalents.contains(selected),
           ))
             control(LocalPt.equivalent(item), () => open(item), primary: true),
-        if (page != _Page.today || phase != outside)
+        if (page != _Page.today ||
+            phase != outside && suggestion.gap == GapReason.noContent)
           control(LocalPt.retry, refresh),
       ],
-      if (entry != null && (page == _Page.today || page == _Page.detail)) ...[
-        if (page == _Page.today) ...[const Text(LocalPt.reason), space],
+      if (!asking &&
+          entry != null &&
+          (page == _Page.today || page == _Page.detail)) ...[
+        if (page == _Page.today) ...[
+          Text(LocalPt.reasonNow(suggestion.reason!)),
+          space,
+        ],
         heading(entry.name, 28),
         gap,
         label(LocalPt.facts(entry)),
@@ -369,6 +504,12 @@ class _LocalNotebookState extends State<LocalNotebook>
           careNote(entry.care),
           space,
           control(LocalPt.read, () => open(entry), primary: true),
+          gap,
+          Text(
+            LocalPt.times(
+              book.events.where((e) => e.activity == entry.id).length,
+            ),
+          ),
         ] else ...[
           if (resumed) ...[label(LocalPt.resume), gap],
           ActivityGuide(
@@ -396,6 +537,21 @@ class _LocalNotebookState extends State<LocalNotebook>
       if (page == _Page.today) ...[
         gap,
         line(),
+        if (!asking && phase != outside)
+          TodayControls(
+            choice: suggestion,
+            rows: rows,
+            access: daily,
+            change: changeToday,
+            pause: () => write(
+              () => book.profile(
+                book.name,
+                phase,
+                options: book.preferences.pause(entry!.id, true),
+              ),
+            ),
+            direct: () => direct(entry!),
+          ),
         control(LocalPt.explore, () => go(_Page.explore)),
         control(LocalPt.garden, () => go(_Page.garden)),
         control(LocalPt.history, () => go(_Page.history)),
