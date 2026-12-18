@@ -3,14 +3,15 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'field.dart';
-import 'local_book.dart';
+import 'practice.dart';
 import 'local_pt.dart';
 import 'weekly.dart';
 
 class GardenView extends StatefulWidget {
   const GardenView({
     super.key,
-    required this.book,
+    required this.events,
+    required this.plan,
     required this.now,
     required this.saved,
     required this.offer,
@@ -18,10 +19,11 @@ class GardenView extends StatefulWidget {
     required this.dismiss,
     required this.earned,
   });
-  final LocalBook book;
+  final List<Practice> events;
+  final WeeklyPlan plan;
   final DateTime now;
   final bool saved, offer;
-  final ValueChanged<int> changeGoal;
+  final ValueChanged<int>? changeGoal;
   final VoidCallback dismiss;
   final Set<Milestone> earned;
   @override
@@ -32,12 +34,12 @@ class _GardenViewState extends State<GardenView> {
   bool editing = false;
   @override
   Widget build(BuildContext context) {
-    final summary = widget.book.summary;
+    final summary = ProgressSummary(widget.events, widget.plan);
     final garden = summary.garden;
     final earlier = widget.saved
         ? summary.awards.difference(widget.earned)
         : summary.awards;
-    final journeys = widget.book.events.map((e) => e.journey).toSet();
+    final journeys = widget.events.map((e) => e.journey).toSet();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -61,7 +63,7 @@ class _GardenViewState extends State<GardenView> {
                 ? const Duration(milliseconds: 360)
                 : Duration.zero,
             tween: Tween(
-              begin: widget.saved && widget.book.events.last.journey == journey
+              begin: widget.saved && widget.events.last.journey == journey
                   ? 0.0
                   : 1.0,
               end: 1.0,
@@ -95,15 +97,15 @@ class _GardenViewState extends State<GardenView> {
               for (var n = 1; n <= 7; n++)
                 control(
                   LocalPt.days(n),
-                  () => widget.changeGoal(n),
-                  selected: widget.book.plan.goal(widget.now) == n,
+                  () => widget.changeGoal!(n),
+                  selected: widget.plan.goal(widget.now) == n,
                 ),
             ],
           ),
           if (widget.offer)
-            control(LocalPt.skipGoal, () => widget.changeGoal(2)),
-          if (widget.book.plan.goal(widget.now) != 0)
-            control(LocalPt.pauseGoal, () => widget.changeGoal(0)),
+            control(LocalPt.skipGoal, () => widget.changeGoal!(2)),
+          if (widget.plan.goal(widget.now) != 0)
+            control(LocalPt.pauseGoal, () => widget.changeGoal!(0)),
           if (!widget.offer)
             control(
               LocalPt.cancel,
@@ -111,7 +113,7 @@ class _GardenViewState extends State<GardenView> {
                 editing = false;
               }),
             ),
-        ] else
+        ] else if (widget.changeGoal != null)
           control(
             LocalPt.editGoal,
             () => setState(() {

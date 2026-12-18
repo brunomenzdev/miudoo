@@ -409,6 +409,14 @@ class _LocalNotebookState extends State<LocalNotebook>
           ),
           clear: () => write(book.clear, then: _Page.today),
         ),
+        if (!book.ready)
+          control(
+            FamilyPt.title,
+            () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => FamilyPage(book, feed)),
+            ),
+          ),
         if (book.ready) control(LocalPt.back, back) else legacy(),
       ];
     }
@@ -439,7 +447,8 @@ class _LocalNotebookState extends State<LocalNotebook>
       gap,
       if (page == _Page.garden)
         GardenView(
-          book: book,
+          events: book.events,
+          plan: book.plan,
           now: feed.now(),
           saved: saved,
           offer: offer,

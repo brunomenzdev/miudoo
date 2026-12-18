@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:caderno/catalog.dart';
 import 'package:caderno/family.dart';
+import 'package:caderno/weekly.dart';
 import 'package:caderno/journal.dart';
 import 'package:caderno/test_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +117,61 @@ void main() {
     expect(resumed.pending.length, 0);
     await owner.sync();
     expect(owner.snapshot!.list('children').single.list('events').length, 11);
+    Json child(FamilyClient client) => client.snapshot!.list('children').single;
+    expect(SharedHistory(child(owner)).events.length, 11);
+    await owner.enqueue('target', {
+      'revision': 1,
+      'days': 4,
+      'week': calendarDay(monday(now)),
+    });
+    await owner.sync();
+    expect(SharedHistory(child(owner)).plan.goal(now), 4);
+    final intent = child(resumed)
+        .list('events')
+        .singleWhere((e) => e['mine'])['intent'];
+    await resumed.enqueue('change', {
+      'intent': intent,
+      'action': 'assess',
+      'revision': 1,
+      'assessment': {'score': 4, 'leading': 3},
+    });
+    service.drop = '/v1/change';
+    await expectLater(resumed.sync(), throwsA(isA<ServiceFailure>()));
+    await resumed.sync();
+    await owner.sync();
+    Json current(FamilyClient c) =>
+        child(c).list('events').singleWhere((e) => e['intent'] == intent);
+    expect(current(resumed)['revision'], 2);
+    expect(current(resumed)['assessment']['leading'], 3);
+    expect(current(owner)['assessment']['leading'], isNull);
+    await owner.enqueue('change', {
+      'intent': intent,
+      'action': 'date',
+      'revision': 2,
+      'day': calendarDay(now.subtract(const Duration(days: 1))),
+    });
+    await resumed.enqueue('change', {
+      'intent': intent,
+      'action': 'delete',
+      'revision': 2,
+    });
+    await owner.sync();
+    await expectLater(
+      resumed.sync(),
+      throwsA(
+        isA<ServiceFailure>().having((e) => e.reason, 'reason', 'conflict'),
+      ),
+    );
+    expect(resumed.queue.length, 1);
+    await resumed.resolve(separate: false);
+    await resumed.enqueue('change', {
+      'intent': intent,
+      'action': 'delete',
+      'revision': 3,
+    });
+    await resumed.sync();
+    await owner.sync();
+    expect(SharedHistory(child(owner)).events.length, 10);
     final validated = DateTime.fromMillisecondsSinceEpoch(
       resumed.snapshot!['validated'],
       isUtc: true,

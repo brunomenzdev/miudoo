@@ -3,6 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'activity_guide.dart';
+import 'assessment.dart';
+import 'assessment_form.dart';
+import 'garden_view.dart';
+import 'preferences.dart';
+import 'weekly.dart';
 import 'catalog.dart';
 import 'device.dart';
 import 'distribution.dart';
@@ -14,7 +19,7 @@ import 'local_book.dart';
 import 'local_pt.dart';
 import 'test_service.dart';
 
-enum _View { list, profiles, members, choose, guide }
+enum _View { list, profiles, members, choose, guide, garden, add, edit }
 
 class FamilyPage extends StatefulWidget {
   const FamilyPage(this.book, this.feed, {super.key});
@@ -37,7 +42,9 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       busy = false,
       active = true,
       variation = false;
-  String? message, reason;
+  final nickname = TextEditingController(), birth = TextEditingController();
+  String? phase, message, reason;
+  int? editingRevision;
   Json? directory;
   _View view = _View.list;
   Entry? entry;
@@ -77,6 +84,8 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     timer.cancel();
+    nickname.dispose();
+    birth.dispose();
     for (final c in [email, pin, name, familyName, recipient]) {
       c.dispose();
     }
@@ -319,6 +328,163 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         await sync();
       }, primary: true),
   ];
+  void profile(Json? child) {
+    show(child == null ? _View.add : _View.edit);
+    nickname.text = child?['name'] ?? '';
+    phase = child?['phase'];
+    birth.text = child?['birth'] ?? '';
+    editingRevision = child?['revision'];
+  }
+
+  Future<void> mutate(String route, Json fields) async {
+    await client.enqueue(route, fields);
+    show(_View.profiles);
+    await sync();
+  }
+
+  List<Widget> profileForm(Json f) => [
+    heading(view == _View.add ? FamilyPt.newChild : FamilyPt.edit, 24),
+    const Text(FamilyPt.authorized),
+    input(nickname, FamilyPt.nickname),
+    input(birth, FamilyPt.birth),
+    gap,
+    label(LocalPt.phase),
+    for (final band in [...ageBands, outside])
+      control(
+        LocalPt.band(band),
+        () => setState(() => phase = band),
+        selected: phase == band,
+      ),
+    button(FamilyPt.save, () async {
+      if (phase == null ||
+          nickname.text.trim().isEmpty ||
+          nickname.text.length > 48) {
+        message = FamilyPt.invalid;
+        return;
+      }
+      try {
+        if (birth.text.trim().isNotEmpty) {
+          BirthMonth.parse(birth.text, widget.feed.now());
+        }
+      } on FormatException {
+        message = FamilyPt.invalid;
+        return;
+      }
+      final fields = {
+        'name': nickname.text.trim(),
+        'phase': phase,
+        if (birth.text.trim().isNotEmpty) 'birth': birth.text.trim(),
+      };
+      if (editingRevision == null) {
+        await client.transfer('', {...fields, 'events': []}, family: f['id']);
+        show(_View.profiles);
+      } else {
+        await mutate('profile', {...fields, 'revision': editingRevision});
+      }
+    }, primary: true),
+    if (view == _View.add && widget.book.ready)
+      button(FamilyPt.copy, () async {
+        final copy = preview(widget.book, widget.feed.now());
+        if (!await confirmAction(
+          context,
+          '${FamilyPt.preview(copy["name"], copy["phase"], widget.book.events.length)}\n${FamilyPt.separate}',
+          FamilyPt.copy,
+        )) {
+          return;
+        }
+        await client.transfer('', copy, family: f['id']);
+        show(_View.profiles);
+      }),
+  ];
+  Future<void> correct(Json child, Json e, bool remove) async {
+    final history = SharedHistory(child);
+    final event = history.events.singleWhere((p) => p.intent == e['intent']);
+    final now = widget.feed.now();
+    final date = remove
+        ? null
+        : await pickPracticeDate(context, now, original: event.day);
+    if (!mounted || !remove && date == null || client.snapshot == null) return;
+    final after = ProgressSummary([
+      for (final p in history.events)
+        if (p != event) p else if (date != null) p.onDay(date, now),
+    ], history.plan);
+    if (!await confirmAction(
+      context,
+      LocalPt.effects(history.progress, after, date),
+      remove ? LocalPt.confirmRemoval : LocalPt.confirmChange,
+    )) {
+      return;
+    }
+    await mutate('change', {
+      'intent': e['intent'],
+      'revision': e['revision'],
+      'action': remove ? 'delete' : 'date',
+      if (date != null) 'day': calendarDay(date),
+    });
+  }
+
+  Widget historyRow(Json f, Json child, Json e) {
+    final a = e['assessment'] == null
+        ? null
+        : Assessment.decode(e['assessment']);
+    return ExpansionTile(
+      key: ValueKey(e['intent']),
+      tilePadding: EdgeInsets.zero,
+      title: Text(
+        FamilyPt.event(
+          e['title'],
+          LocalPt.date(DateTime.parse(e['day'])),
+          e['author'] ?? FamilyPt.former,
+        ),
+      ),
+      children: [
+        if (a != null) Text(LocalPt.answer(a)),
+        if (e['mine'])
+          button(
+            a == null ? LocalPt.evaluate : LocalPt.editAssessment,
+            () async {
+              final rating = await editAssessment(context, a);
+              if (rating != null) {
+                await mutate('change', {
+                  'intent': e['intent'],
+                  'revision': e['revision'],
+                  'action': 'assess',
+                  if (!rating.empty) 'assessment': rating.toJson(),
+                });
+              }
+            },
+          ),
+        if (e['mine'] || f['admin']) ...[
+          button(LocalPt.changeDate, () => correct(child, e, false)),
+          button(LocalPt.remove, () => correct(child, e, true)),
+        ],
+      ],
+    );
+  }
+
+  Widget garden(Json f, Json child) {
+    final history = SharedHistory(child);
+    final now = widget.feed.now();
+    return GardenView(
+      events: history.events,
+      plan: history.plan,
+      now: now,
+      saved: false,
+      offer: false,
+      earned: const {},
+      dismiss: () {},
+      changeGoal: !f['admin']
+          ? null
+          : (days) => run(
+              () => mutate('target', {
+                'revision': child['revision'],
+                'week': calendarDay(monday(now)),
+                'days': days,
+              }),
+            ),
+    );
+  }
+
   bool available() =>
       client.snapshot != null &&
       widget.feed.entries.any(
@@ -340,13 +506,23 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
               await client.resolve(separate: true);
               await sync();
             }),
-          button(FamilyPt.drop, () async {
-            await client.resolve(separate: false);
-            await sync();
-          }),
+          if (reason == 'conflict') label(FamilyPt.revision),
+          button(
+            client.queue.first.containsKey('route')
+                ? FamilyPt.discard
+                : FamilyPt.drop,
+            () async {
+              await client.resolve(separate: false);
+              await sync();
+            },
+          ),
         ],
       ],
-      if (view == _View.members && f['admin'])
+      if (view == _View.garden && child != null)
+        garden(f, child)
+      else if ((view == _View.add || view == _View.edit) && f['admin'])
+        ...profileForm(f)
+      else if (view == _View.members && f['admin'])
         ...members(f)
       else if (view == _View.profiles) ...[
         label(FamilyPt.profiles),
@@ -362,22 +538,19 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             () async => show(_View.choose),
             primary: true,
           ),
-        if (f['admin'])
+        if (child != null)
+          button(LocalPt.garden, () async => show(_View.garden)),
+        if (f['admin']) ...[
+          if (child != null) button(FamilyPt.edit, () async => profile(child)),
+          if (!client.transferring)
+            button(FamilyPt.newChild, () async => profile(null)),
           button(FamilyPt.manage, () async => show(_View.members)),
+        ],
         if (child != null) ...[
           gap,
           heading(FamilyPt.history, 24),
-          for (final e in child.list('events').reversed) ...[
-            gap,
-            Text(
-              FamilyPt.event(
-                e['title'],
-                e['day'],
-                e['author'] ?? FamilyPt.former,
-              ),
-            ),
-            line(),
-          ],
+          for (final e in child.list('events').reversed)
+            historyRow(f, child, e),
         ],
       ] else if (child != null) ...[
         label(child['name']),

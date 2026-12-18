@@ -1,4 +1,17 @@
 abstract final class FamilyPt {
+  static const newChild = 'Adicionar perfil';
+  static const edit = 'Editar perfil';
+  static const copy = 'Copiar do caderno local';
+  static const nickname = 'Apelido fictício';
+  static const birth = 'Mês de nascimento (MM/AAAA, opcional)';
+  static const save = 'Salvar perfil';
+  static const discard = 'Descartar alteração pendente';
+  static const revision =
+      'A versão mudou. Confira o registro atualizado antes de tentar de novo.';
+  static const authorized =
+      'Perfil compartilhado com os administradores. Para outros cuidadores, selecione o perfil ao convidar.';
+  static const pendingLabel = 'Alteração para sincronizar';
+  static const correct = 'Revisar prática';
   static const title = 'Família e conta';
   static const back = 'Voltar ao caderno local';
   static const synthetic =

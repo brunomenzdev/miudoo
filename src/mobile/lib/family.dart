@@ -4,6 +4,8 @@ import 'dart:math';
 import 'catalog.dart';
 import 'journal.dart';
 import 'local_book.dart';
+import 'practice.dart';
+import 'weekly.dart';
 import 'test_service.dart';
 
 extension FamilyRows on Json {
@@ -44,6 +46,38 @@ Json preview(LocalBook book, DateTime now) => {
       },
   ],
 };
+
+class SharedHistory {
+  SharedHistory(Json child)
+    : events = [
+        for (final e in child.list('events'))
+          Practice.decode({
+            'intent': e['intent'],
+            'child': 'local',
+            'author': e['mine'] ? 'adult' : 'other',
+            'activity': e['activity'],
+            'version': e['version'],
+            'journey': e['journey'],
+            'chapter': e['chapter'],
+            'group': e['group'],
+            'day': e['day'],
+            'recorded': DateTime.parse(e['recorded']).toUtc().toIso8601String(),
+            'title': e['title'],
+            if (e['variation']) 'variation': 'cue',
+          }),
+      ],
+      plan = WeeklyPlan.decode([
+        for (final g in child.list('goals'))
+          [
+            DateTime.parse("${g['week']}T00:00:00Z").toIso8601String(),
+            g['days'],
+            g['protectedDays'],
+          ],
+      ]);
+  final List<Practice> events;
+  final WeeklyPlan plan;
+  ProgressSummary get progress => ProgressSummary(events, plan);
+}
 
 class FamilyClient {
   FamilyClient(this.storage, this.service);
@@ -236,13 +270,39 @@ class FamilyClient {
     await _save({..._state, 'pending': rows});
   }
 
+  Future<void> enqueue(String route, Json fields) async {
+    final f = snapshot;
+    if (f == null ||
+        selected == null ||
+        !{'target', 'profile', 'change'}.contains(route)) {
+      throw StateError('Invalid family operation');
+    }
+    await _save({
+      ..._state,
+      'pending': [
+        ...pending,
+        {
+          ...fields,
+          'route': route,
+          'operation': operationId(),
+          'family': f['id'],
+          'epoch': f['epoch'],
+          'child': selected,
+        },
+      ],
+    });
+  }
+
   Future<void> sync() async {
     final id = currentId;
     if (id == null) return;
     await refresh(id);
+    if (queue.isEmpty) return;
     while (queue.isNotEmpty) {
       final row = queue.first;
-      await call('practice', row);
+      final payload = {...row};
+      final String route = payload.remove('route') ?? 'practice';
+      await call(route, payload);
       await _save({..._state, 'pending': pending..remove(row)});
     }
     await refresh(id);
