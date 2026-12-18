@@ -7,7 +7,8 @@ import 'catalog.dart';
 typedef Validation = ({String raw, DateTime verified});
 
 class ServiceFailure implements Exception {
-  const ServiceFailure(this.status);
+  const ServiceFailure(this.status, [this.reason]);
+  final String? reason;
   final int status;
 }
 
@@ -55,7 +56,19 @@ class TestService {
         const Duration(seconds: 3),
       );
       if (response.statusCode != 200) {
-        if (payload != null) throw ServiceFailure(response.statusCode);
+        if (payload != null) {
+          String? reason;
+          try {
+            final raw = await response
+                .transform(utf8.decoder)
+                .join()
+                .timeout(const Duration(seconds: 3));
+            reason = (jsonDecode(raw) as Json)['error'] as String?;
+          } catch (_) {
+            // Preserve the HTTP status even when the error body is absent.
+          }
+          throw ServiceFailure(response.statusCode, reason);
+        }
         throw HttpException('Service unavailable');
       }
       final body = await response

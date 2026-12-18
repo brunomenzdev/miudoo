@@ -23,6 +23,8 @@ import 'today_controls.dart';
 import 'journey_view.dart';
 import 'reminders.dart';
 import 'help_inbox.dart';
+import 'family_page.dart';
+import 'family_pt.dart';
 
 enum _Page { today, explore, detail, garden, history, profile, journey }
 
@@ -599,6 +601,13 @@ class _LocalNotebookState extends State<LocalNotebook>
             ),
           ),
         control(LocalPt.settings, () => go(_Page.profile)),
+        control(
+          FamilyPt.title,
+          () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => FamilyPage(book, feed)),
+          ),
+        ),
         control(LocalPt.help, () => help()),
         legacy(),
       ] else

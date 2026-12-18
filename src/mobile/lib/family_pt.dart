@@ -1,0 +1,68 @@
+abstract final class FamilyPt {
+  static const title = 'Família e conta';
+  static const back = 'Voltar ao caderno local';
+  static const synthetic =
+      'Ensaio com dados fictícios. Use um endereço @example.test e consulte o código na caixa local do computador. Nenhum e-mail será enviado.';
+  static const email = 'Endereço de teste';
+  static const name = 'Como quer aparecer (opcional)';
+  static const pin = 'Código de uso único';
+  static const adult = 'Tenho 18 anos ou mais';
+  static const authority =
+      'Tenho autorização para cuidar dos dados que vou compartilhar';
+  static const request = 'Pedir código de acesso';
+  static const sent =
+      'Consulte a caixa de teste. O código vale por dez minutos.';
+  static const enter = 'Entrar ou recuperar acesso';
+  static const signOut = 'Sair deste aparelho';
+  static const familyName = 'Nome da família';
+  static const create = 'Criar família e copiar perfil';
+  static const separate =
+      'O caderno local continuará separado. Novas práticas só serão compartilhadas quando registradas dentro da família.';
+  static const resume = 'Retomar transferência';
+  static const refresh = 'Sincronizar';
+  static const offline =
+      'Sem confirmação do serviço. Verifique o pareamento e tente sincronizar novamente.';
+  static const denied = 'Acesso indisponível. Consulte suas famílias de novo.';
+  static const invalid = 'Confira os dados e o código de acesso.';
+  static const expired = 'Entre novamente para validar sua sessão.';
+  static const locked =
+      'Conecte-se para validar o acesso aos dados da família.';
+  static const conflict =
+      'Não foi possível sincronizar esta prática. Revise a pendência.';
+  static const duplicate =
+      'Outro adulto registrou esta ficha no mesmo dia. Foi outra vivência?';
+  static const keep = 'Sim, registrar outra vivência';
+  static const drop = 'Descartar meu envio pendente';
+  static const accept = 'Aceitar convite';
+  static const decline = 'Recusar';
+  static const admin = 'Administrar toda a família';
+  static const invite = 'Convidar adulto';
+  static const inviteHint =
+      'O convite vale sete dias. Reenviar ao mesmo endereço cancela o anterior.';
+  static const manage = 'Participantes e convites';
+  static const cancel = 'Cancelar convite';
+  static const revoke = 'Revogar acesso';
+  static const warning =
+      'O acesso remoto termina agora. Um aparelho desconectado pode manter dados por até 24 horas desde a última validação.';
+  static const switchFamily = 'Minhas famílias';
+  static const profiles = 'Escolha o perfil ativo';
+  static const history = 'Práticas compartilhadas';
+  static const practice = 'Escolher uma ficha';
+  static const people = 'Quem participou com você?';
+  static const done = 'Fizemos juntos';
+  static const none =
+      'Sem fichas disponíveis para esta fase. Confira a conexão e a fase do perfil.';
+  static const returnToProfile = 'Voltar aos perfis';
+  static const waiting = 'Aguarde a sincronização antes de sair.';
+  static const me = 'Eu';
+  static const former = 'Participante anterior';
+  static const verified = 'Cópia conferida no serviço.';
+  static String preview(String name, String phase, int count) =>
+      '$name · $phase meses · $count práticas. A cópia inclui fase, nascimento se informado, avaliações e metas. Outros adultos autorizados verão as práticas e a participação.';
+  static String invitation(String family, bool admin, int count) => admin
+      ? '$family · Administração de todos os perfis'
+      : '$family · Cuidado de $count perfil(is)';
+  static String pending(int n) => '$n envio(s) pendente(s)';
+  static String event(String title, String day, String who) =>
+      '$title · $day · $who';
+}

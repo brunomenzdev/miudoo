@@ -59,12 +59,14 @@ class MainActivity : FlutterActivity() {
                         runOnUiThread { result.error("seed", null, null) }
                     }
                 }
+                "readFamily", "replaceFamily",
                 "readHelp", "replaceHelp", "readService", "readStage", "replaceStage", "readBook", "replaceBook",
                 "readInternal", "replaceInternal", "read", "replace", "readCatalog", "replaceCatalog", "readCandidate" -> writer.execute {
                     val name = when (call.method) {
                         "readService" -> "service.pem"
                         "readHelp", "replaceHelp" -> "help.json"
                         "readStage", "replaceStage" -> "internal-next.json"
+                        "readFamily", "replaceFamily" -> "family.enc"
                         "readBook", "replaceBook" -> "book-v2.json"
                         "readInternal", "replaceInternal" -> "internal-cache.json"
                         "readCandidate" -> "candidate.json"
@@ -73,7 +75,9 @@ class MainActivity : FlutterActivity() {
                     }
                     val file = AtomicFile(File(noBackupFilesDir, name))
                     fun read(): String? = if (file.baseFile.exists()) {
-                        file.readFully().decodeToString(throwOnInvalidSequence = true)
+                        val raw = file.readFully()
+                        (if (name == "family.enc") FamilyVault.open(raw) else raw)
+                            .decodeToString(throwOnInvalidSequence = true)
                     } else null
                     try {
                         if (call.method.startsWith("read")) {
@@ -84,7 +88,7 @@ class MainActivity : FlutterActivity() {
                             val bytes = requireNotNull(call.argument<String>("value")).toByteArray()
                             val stream = file.startWrite()
                             try {
-                                stream.write(bytes)
+                                stream.write(if (name == "family.enc") FamilyVault.seal(bytes) else bytes)
                                 file.finishWrite(stream)
                             } catch (error: Exception) {
                                 file.failWrite(stream)
