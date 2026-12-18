@@ -25,6 +25,17 @@ abstract final class LocalPt {
       'Esta opção está indisponível. Verifique a conexão com o serviço de teste ou escolha outra atividade.';
   static String equivalent(Entry item) => 'Abrir alternativa · ${item.name}';
   static const read = 'Abrir ficha';
+  static const resume = 'Retomar a vivência';
+  static const change = 'Trocar atividade';
+  static const participation =
+      'Se vocês adaptaram a proposta ou pararam mais cedo, vale registrar quando houve participação.';
+  static const yesterday = 'Confirmo que realizamos ontem';
+  static const directions = 'Antes de guardar o celular';
+  static const example = 'Outra expressão para o mesmo momento';
+  static String stepOne(Entry item) => '1. ${item.action}…';
+  static String stepTwo(Entry item) =>
+      '2. “${item.en}” (${item.translation}) ${item.end}';
+  static String about(Entry item) => '${item.routine} · ${item.goal}';
   static const confirm = 'Confirmo que realizamos hoje';
   static const done = 'Prática salva neste aparelho.';
   static const reason = 'Uma opção curta da faixa escolhida, sem materiais.';
@@ -35,5 +46,5 @@ abstract final class LocalPt {
   static String total(Garden g) =>
       'Sementes: ${g.seeds} · Práticas: ${g.practices}';
   static String growth(String name, Garden g) =>
-      '$name · ${g.growth(name)} registro(s) · ${g.flowered(name) ? "Floresceu" : "Em crescimento"}';
+      '$name · ${g.growth(name) == 1 ? "1 registro" : "${g.growth(name)} registros"} · ${g.flowered(name) ? "Floresceu" : "Em crescimento"}';
 }

@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
+import 'activity_guide.dart';
+import 'device.dart';
 import 'distribution.dart';
 import 'field.dart';
 import 'journal.dart';
@@ -20,10 +22,12 @@ class LocalNotebook extends StatefulWidget {
     required this.book,
     required this.feed,
     required this.legacy,
+    this.device,
   });
   final LocalBook book;
   final Distribution feed;
   final Widget legacy;
+  final Device? device;
   @override
   State<LocalNotebook> createState() => _LocalNotebookState();
 }
@@ -32,13 +36,16 @@ class _LocalNotebookState extends State<LocalNotebook>
     with WidgetsBindingObserver {
   LocalBook get book => widget.book;
   Distribution get feed => widget.feed;
+  late final Device device = widget.device ?? Device();
   final name = TextEditingController();
   String phase = '';
   bool loading = true, failed = false, invalid = false, saved = false;
   _Page page = _Page.today, origin = _Page.today;
   Timer? expiry, poll;
   bool active = true, resumePending = false;
-  int? selected;
+  int? get selected => book.open;
+  _Page? destination;
+  bool resumed = false;
 
   @override
   void initState() {
@@ -125,6 +132,12 @@ class _LocalNotebookState extends State<LocalNotebook>
     expiry?.cancel();
     try {
       await book.load();
+      if (book.open != null) {
+        page = _Page.detail;
+        resumed = true;
+      } else if (page == _Page.detail) {
+        page = _Page.today;
+      }
       try {
         await feed.check();
       } catch (_) {
@@ -143,8 +156,12 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
   }
 
-  Future<void> write(Future<Outcome> Function() operation) async {
+  Future<void> write(
+    Future<Outcome> Function() operation, {
+    _Page? then,
+  }) async {
     if (loading) return;
+    if (!book.uncertain) destination = then;
     setState(() {
       loading = true;
     });
@@ -152,9 +169,11 @@ class _LocalNotebookState extends State<LocalNotebook>
       final result = await operation();
       if (!mounted) return;
       failed = result != Outcome.saved;
-      if (!failed && page == _Page.detail) {
-        page = _Page.garden;
-        saved = true;
+      if (!failed && destination != null) {
+        page = destination!;
+        saved = page == _Page.garden;
+        resumed = false;
+        destination = null;
       }
     } catch (_) {
       failed = true;
@@ -174,19 +193,24 @@ class _LocalNotebookState extends State<LocalNotebook>
     });
   }
 
-  void back() => go(page == _Page.detail ? origin : _Page.today);
-
-  void open(Entry entry) {
-    origin = page;
-    selected = entry.id;
-    go(_Page.detail);
+  void back() {
+    if (page == _Page.detail) {
+      write(() => book.bookmark(null), then: origin);
+    } else {
+      go(_Page.today);
+    }
   }
 
-  void confirm(Entry item) {
-    if (loading ||
-        !feed.entries.any(
-          (e) => e.id == item.id && e.version == item.version,
-        )) {
+  void open(Entry entry) {
+    if (!available(entry)) return;
+    if (page != _Page.detail) origin = page;
+    write(() => book.bookmark(entry.id), then: _Page.detail);
+  }
+
+  bool available(Entry item) =>
+      feed.entries.any((e) => e.id == item.id && e.version == item.version);
+  void confirm(Entry item, {bool yesterday = false}) {
+    if (loading || !available(item)) {
       return;
     }
     final random = Random.secure();
@@ -199,10 +223,10 @@ class _LocalNotebookState extends State<LocalNotebook>
       child: 'local',
       author: 'adult',
       entry: item,
-      day: now,
+      day: yesterday ? civilDay(now).subtract(const Duration(days: 1)) : now,
       now: now,
     );
-    write(() => book.confirm(event));
+    write(() => book.confirm(event), then: _Page.garden);
   }
 
   List<Widget> content() {
@@ -308,13 +332,7 @@ class _LocalNotebookState extends State<LocalNotebook>
           for (final item in rows.where(
             (e) => e.equivalents.contains(selected),
           ))
-            control(
-              LocalPt.equivalent(item),
-              () => setState(() {
-                selected = item.id;
-              }),
-              primary: true,
-            ),
+            control(LocalPt.equivalent(item), () => open(item), primary: true),
         control(LocalPt.retry, refresh),
       ],
       if (entry != null && (page == _Page.today || page == _Page.detail)) ...[
@@ -323,32 +341,30 @@ class _LocalNotebookState extends State<LocalNotebook>
         gap,
         label(LocalPt.facts(entry)),
         gap,
-        if (page == _Page.detail) ...[
-          Text(entry.goal),
-          gap,
-          Text(
-            entry.en,
-            style: serif(30).copyWith(fontStyle: FontStyle.italic),
+        if (page == _Page.today) ...[
+          careNote(entry.care),
+          space,
+          control(LocalPt.read, () => open(entry), primary: true),
+        ] else ...[
+          if (resumed) ...[label(LocalPt.resume), gap],
+          ActivityGuide(
+            key: ValueKey((entry.id, entry.version)),
+            item: entry,
+            device: device,
+            available: () => available(entry),
+            hasEquivalent: rows.any((e) => entry.equivalents.contains(e.id)),
           ),
-          Text(entry.translation),
-          gap,
-          Text('${entry.action} “${entry.en}” ${entry.end}'),
-          gap,
-        ],
-        Container(
-          decoration: const BoxDecoration(
-            border: Border(left: BorderSide(color: rust, width: 2)),
-          ),
-          padding: const EdgeInsets.only(left: 12),
-          child: Text(entry.care),
-        ),
-        space,
-        if (page == _Page.today)
-          control(LocalPt.read, () => open(entry), primary: true)
-        else ...[
-          const Text(LocalPt.putAway),
-          gap,
+          space,
           control(LocalPt.confirm, () => confirm(entry), primary: true),
+          control(LocalPt.yesterday, () => confirm(entry, yesterday: true)),
+          for (final alternative in rows.where(
+            (e) => entry.equivalents.contains(e.id),
+          ))
+            control(LocalPt.equivalent(alternative), () => open(alternative)),
+          control(
+            LocalPt.change,
+            () => write(() => book.bookmark(null), then: _Page.explore),
+          ),
         ],
       ],
       if (page == _Page.today) ...[

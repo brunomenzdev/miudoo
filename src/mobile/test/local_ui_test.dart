@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
 
@@ -9,12 +10,98 @@ import 'package:caderno/distribution.dart';
 import 'package:caderno/local_book.dart';
 import 'package:caderno/local_notebook.dart';
 import 'package:caderno/local_pt.dart';
+import 'package:caderno/pt.dart' as pt;
 
 import 'rehearsal.dart';
+
+class _Voice extends FakeDevice {
+  final playing = Completer<bool>();
+  final phrases = <String>[];
+  bool stopped = false;
+  @override
+  Future<bool> speak(String phrase) async {
+    phrases.add(phrase);
+    if (phrases.length == 1) return false;
+    return playing.future;
+  }
+
+  @override
+  Future<void> stop() async {
+    stopped = true;
+    playing.complete(false);
+  }
+}
 
 void main() {
   final raw = File('android/app/src/debug/assets/internal.json')
       .readAsStringSync();
+  testWidgets(
+    'resume without credit, guide, voice retry, cancel and yesterday',
+    (t) async {
+      final storage = FakeDevice(), cache = FakeDevice();
+      final voice = _Voice();
+      final date = DateTime.utc(2026, 12, 14);
+      var book = LocalBook(storage);
+      await book.load();
+      await book.profile('Lua', '6-11');
+      Future<void> launch() async {
+        book = LocalBook(storage);
+        await t.pumpWidget(
+          MaterialApp(
+            home: LocalNotebook(
+              key: UniqueKey(),
+              device: voice,
+              book: book,
+              feed: Distribution(
+                cache: cache,
+                internal: true,
+                seed: () async => raw,
+                source: () async => null,
+                clock: () => date,
+              ),
+              legacy: const SizedBox(),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+
+      Future<void> tap(String title) async {
+        final target = find.text(title);
+        await t.ensureVisible(target);
+        await t.pumpAndSettle();
+        await t.tap(target);
+        await t.pumpAndSettle();
+      }
+
+      await launch();
+      await tap(LocalPt.read);
+      expect(book.open, 100);
+      final bookmark = storage.raw;
+      await tap(pt.supports[1]);
+      expect(find.text(pt.Pt.pause), findsOneWidget);
+      await tap(pt.supports[2]);
+      expect(find.text(LocalPt.example), findsOneWidget);
+      await tap(pt.Pt.listen);
+      expect(find.text(pt.audioError), findsOneWidget);
+      await tap(pt.retry);
+      expect(voice.phrases, ['Hello there!', 'Hello there!']);
+      expect(storage.raw, bookmark);
+      await launch();
+      expect(voice.stopped, isTrue);
+      expect(find.text(LocalPt.resume), findsOneWidget);
+      expect(book.events, isEmpty);
+      await tap(LocalPt.back);
+      expect(book.open, isNull);
+      await launch();
+      expect(find.text(LocalPt.today), findsOneWidget);
+      await tap(LocalPt.read);
+      await tap(LocalPt.yesterday);
+      expect(book.events.single.day, DateTime.utc(2026, 12, 13));
+      expect(book.open, isNull);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets(
     'reconnect removes open care and offers the remaining equivalent',
     (t) async {

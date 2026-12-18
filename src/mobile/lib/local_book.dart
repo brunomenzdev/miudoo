@@ -16,6 +16,8 @@ class LocalBook {
   String get name => _name;
   String get phase => _phase;
   int _revision = 0;
+  int? _open;
+  int? get open => _open;
   List<Practice> _events = const [];
   List<Practice> get events => _events;
 
@@ -25,13 +27,15 @@ class LocalBook {
     int revision,
     String name,
     String phase,
-    List<Practice> events,
-  ) => jsonEncode({
+    List<Practice> events, {
+    int? open,
+  }) => jsonEncode({
     'schema': 2,
     'revision': revision,
     'name': name,
     'phase': phase,
     'events': events,
+    'open': ?open,
   });
 
   void _accept(String? raw) {
@@ -39,6 +43,7 @@ class LocalBook {
     final int revision = data == null ? 0 : data['revision'];
     final String name = data == null ? '' : data['name'];
     final String phase = data == null ? '' : data['phase'];
+    final int? open = data?['open'];
     final events = data == null
         ? <Practice>[]
         : [for (final e in data['events']) Practice.decode(e)];
@@ -48,11 +53,13 @@ class LocalBook {
             !phases.contains(phase) ||
             events.any((e) => e.child != 'local' || e.author != 'adult') ||
             events.map((e) => e.intent).toSet().length != events.length ||
-            raw != _encode(revision, name, phase, events))) {
+            open != null && (open < 100 || open > 131) ||
+            raw != _encode(revision, name, phase, events, open: open))) {
       throw const FormatException('Unsupported local book');
     }
     _name = name;
     _phase = phase;
+    _open = open;
     _events = List.unmodifiable(events);
     _revision = revision;
     _raw = raw;
@@ -76,6 +83,13 @@ class LocalBook {
       throw ArgumentError('Invalid profile');
     }
     return _write(_encode(_revision + 1, name.trim(), phase, events));
+  }
+
+  Future<Outcome> bookmark(int? id) {
+    if (name.isEmpty || id != null && (id < 100 || id > 131)) {
+      throw ArgumentError('Invalid activity');
+    }
+    return _write(_encode(_revision + 1, name, phase, events, open: id));
   }
 
   Future<Outcome> confirm(Practice event) {

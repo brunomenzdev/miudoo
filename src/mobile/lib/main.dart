@@ -55,6 +55,7 @@ class Caderno extends StatelessWidget {
     ),
     home: internal
         ? LocalNotebook(
+            device: device,
             book: LocalBook(BookStorage()),
             feed: internalDistribution(),
             legacy: Notebook(device: device, distribution: distribution),
