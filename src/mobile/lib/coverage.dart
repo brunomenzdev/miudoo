@@ -5,13 +5,19 @@ const _ageBands = ['6-11', '12-23', '24-35', '36-47'];
 // Audit the English launch plan independently of what the rehearsal can open.
 typedef Coverage = ({Map<Access, int> counts, List<String> gaps});
 
-Coverage auditCoverage(Catalog catalog, {bool freeOnly = false}) {
+Coverage auditCoverage(Catalog catalog, {bool freeOnly = false}) =>
+    _audit(catalog.forAudience(Audience.simulatedRelease), freeOnly);
+
+Coverage auditInternalStructure(Catalog catalog) =>
+    _audit(catalog.forAudience(Audience.rehearsal), false);
+
+Coverage _audit(Iterable<Entry> candidates, bool freeOnly) {
   final tiers = [Access.free, if (!freeOnly) Access.subscription];
   final counts = {for (final tier in tiers) tier: 0};
   final gaps = <String>[];
-  final english = catalog.entries.where((e) => e.discipline == 'english');
+  final english = candidates.where((e) => e.discipline == 'english');
   for (final phase in _ageBands) {
-    final entries = english.where((e) => e.phaseKey == phase && e.eligible);
+    final entries = english.where((e) => e.phaseKey == phase);
     final free = entries.where((e) => e.access == Access.free);
     for (final tier in tiers) {
       final label = tier == Access.free ? 'gratuito' : 'assinatura';
