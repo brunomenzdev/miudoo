@@ -13,9 +13,11 @@ class Distribution {
     required this.cache,
     required this.seed,
     required this.source,
+    this.internal = false,
     DateTime Function()? clock,
   }) : now = clock ?? DateTime.now;
   final Storage cache;
+  final bool internal;
   final CatalogSource seed, source;
   final DateTime Function() now;
   Catalog? _current;
@@ -43,6 +45,25 @@ class Distribution {
 
   Catalog _validate(String raw) {
     final catalog = Catalog.parse(raw);
+    if (internal) {
+      if (catalog.entries.length != 32) invalid('internal size');
+      for (final e in catalog.entries) {
+        final index = e.id - 100;
+        if (index < 0 ||
+            index >= 32 ||
+            e.discipline != 'english' ||
+            e.phaseKey !=
+                const ['6-11', '12-23', '24-35', '36-47'][index ~/ 8] ||
+            e.access != (index % 8 < 4 ? Access.free : Access.subscription) ||
+            e.chapter != index ~/ 2 % 2 ||
+            e.group != 'moment-${index ~/ 2}' ||
+            e.equivalents.length != 1 ||
+            e.equivalents.single != (e.id ^ 1)) {
+          invalid('unmapped internal identity');
+        }
+      }
+      return catalog;
+    }
     for (final entry in catalog.entries) {
       final chapter = recordedChapters[entry.id];
       if (chapter == null ||

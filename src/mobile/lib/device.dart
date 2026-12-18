@@ -28,12 +28,26 @@ class Device implements Storage {
 }
 
 class CatalogCache implements Storage {
+  const CatalogCache({this.internal = false});
+  final bool internal;
   @override
-  Future<String?> read() => Device.channel.invokeMethod<String>('readCatalog');
+  Future<String?> read() => Device.channel.invokeMethod<String>(
+    internal ? 'readInternal' : 'readCatalog',
+  );
   @override
-  Future<void> replace(String? expected, String value) => Device.channel
-      .invokeMethod('replaceCatalog', {'expected': expected, 'value': value});
+  Future<void> replace(String? expected, String value) =>
+      Device.channel.invokeMethod(
+        internal ? 'replaceInternal' : 'replaceCatalog',
+        {'expected': expected, 'value': value},
+      );
 }
+
+Distribution internalDistribution() => Distribution(
+  cache: const CatalogCache(internal: true),
+  seed: () => Device.channel.invokeMethod<String>('internalSeed'),
+  source: () async => null,
+  internal: true,
+);
 
 Distribution localDistribution() => Distribution(
   cache: CatalogCache(),

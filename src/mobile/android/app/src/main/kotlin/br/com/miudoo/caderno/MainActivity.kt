@@ -24,8 +24,17 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(engine.dartExecutor.binaryMessenger, "caderno").setMethodCallHandler { call, result ->
             when (call.method) {
-                "read", "replace", "readCatalog", "replaceCatalog", "readCandidate" -> writer.execute {
+                "internalSeed" -> writer.execute {
+                    try {
+                        val seed = assets.open("internal.json").bufferedReader().use { it.readText() }
+                        runOnUiThread { result.success(seed) }
+                    } catch (_: Exception) {
+                        runOnUiThread { result.error("seed", null, null) }
+                    }
+                }
+                "readInternal", "replaceInternal", "read", "replace", "readCatalog", "replaceCatalog", "readCandidate" -> writer.execute {
                     val name = when (call.method) {
+                        "readInternal", "replaceInternal" -> "internal-cache.json"
                         "readCandidate" -> "candidate.json"
                         "readCatalog", "replaceCatalog" -> "catalog.json"
                         else -> "journal.json"
