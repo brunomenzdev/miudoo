@@ -13,6 +13,54 @@ void main() {
   final raw = File('android/app/src/debug/assets/internal.json')
       .readAsStringSync();
   test(
+    'a staged withdrawal survives failed activation and offline restart',
+    () async {
+      final cache = FakeDevice(), stage = FakeDevice();
+      var now = DateTime.utc(2026, 12, 1);
+      final data = jsonDecode(raw);
+      data['version'] = 2;
+      data['entries'][0]['state'] = 'withdrawn';
+      String? online;
+      Distribution open() => Distribution(
+        internal: true,
+        cache: cache,
+        stage: stage,
+        clock: () => now,
+        seed: () async => raw,
+        source: () async => null,
+        validateOnline: () async =>
+            online == null ? null : (raw: online, verified: now),
+      );
+      final feed = open();
+      await feed.check();
+      expect(feed.entries.first.id, 100);
+      cache.unavailable = true;
+      online = jsonEncode(data);
+      await expectLater(feed.check(background: true), throwsStateError);
+      expect(feed.entries, isEmpty);
+      cache.unavailable = false;
+      online = null;
+      now = now.add(const Duration(days: 6));
+      final restored = open();
+      await restored.check();
+      expect(restored.entries.first.id, 101);
+      expect(restored.remaining, const Duration(days: 1));
+      now = now.add(const Duration(days: 1));
+      expect(restored.entries, isEmpty);
+      online = raw;
+      await restored.check();
+      expect(restored.rejected, isTrue);
+      expect(restored.entries, isEmpty);
+      online = jsonEncode(data);
+      await restored.check();
+      expect(restored.entries.first.id, 101);
+      expect(restored.remaining, const Duration(days: 7));
+      now = now.subtract(const Duration(minutes: 1));
+      await restored.check();
+      expect(restored.entries, isEmpty);
+    },
+  );
+  test(
     'internal free feed survives restart, blocks replay and expires',
     () async {
       final cache = FakeDevice();

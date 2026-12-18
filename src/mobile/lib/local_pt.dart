@@ -22,7 +22,8 @@ abstract final class LocalPt {
   static const error =
       'Não foi possível confirmar os dados. Tente novamente antes de continuar.';
   static const gap =
-      'Nenhuma ficha disponível. Atualize o catálogo para tentar de novo.';
+      'Esta opção está indisponível. Verifique a conexão com o serviço de teste ou escolha outra atividade.';
+  static String equivalent(Entry item) => 'Abrir alternativa · ${item.name}';
   static const read = 'Abrir ficha';
   static const confirm = 'Confirmo que realizamos hoje';
   static const done = 'Prática salva neste aparelho.';

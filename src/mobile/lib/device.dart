@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 
 import 'journal.dart';
 import 'distribution.dart';
+import 'test_service.dart';
 
 class Device implements Storage {
   static const channel = MethodChannel('caderno');
@@ -50,8 +51,22 @@ class CatalogCache implements Storage {
       );
 }
 
+class CatalogStage implements Storage {
+  @override
+  Future<String?> read() => Device.channel.invokeMethod<String>('readStage');
+  @override
+  Future<void> replace(String? expected, String value) => Device.channel
+      .invokeMethod('replaceStage', {'expected': expected, 'value': value});
+}
+
+final localService = TestService(
+  () => Device.channel.invokeMethod<String>('readService'),
+);
+
 Distribution internalDistribution() => Distribution(
   cache: const CatalogCache(internal: true),
+  stage: CatalogStage(),
+  validateOnline: localService.catalog,
   seed: () => Device.channel.invokeMethod<String>('internalSeed'),
   source: () async => null,
   internal: true,

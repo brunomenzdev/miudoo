@@ -40,8 +40,9 @@ class TestService {
       final response = await request.close().timeout(
         const Duration(seconds: 3),
       );
-      if (response.statusCode != 200)
+      if (response.statusCode != 200) {
         throw HttpException('Service unavailable');
+      }
       final body = await response
           .transform(utf8.decoder)
           .join()

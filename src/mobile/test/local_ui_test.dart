@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -14,6 +15,50 @@ import 'rehearsal.dart';
 void main() {
   final raw = File('android/app/src/debug/assets/internal.json')
       .readAsStringSync();
+  testWidgets(
+    'reconnect removes open care and offers the remaining equivalent',
+    (t) async {
+      final book = LocalBook(FakeDevice());
+      await book.load();
+      await book.profile('Lua', '6-11');
+      final data = jsonDecode(raw);
+      final feed = Distribution(
+        cache: FakeDevice(),
+        internal: true,
+        seed: () async => raw,
+        source: () async => null,
+        validateOnline: () async =>
+            (raw: jsonEncode(data), verified: DateTime.now().toUtc()),
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          home: LocalNotebook(book: book, feed: feed, legacy: const SizedBox()),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text(LocalPt.read));
+      await t.tap(find.text(LocalPt.read));
+      await t.pumpAndSettle();
+      expect(find.text('Hello there!'), findsOneWidget);
+      data['version'] = 2;
+      data['entries'][0]['state'] = 'suspended';
+      await t.pump(const Duration(seconds: 16));
+      await t.pumpAndSettle();
+      expect(find.text('Hello there!'), findsNothing);
+      expect(find.text(LocalPt.confirm), findsNothing);
+      await t.tap(find.textContaining('Abrir alternativa'));
+      await t.pumpAndSettle();
+      expect(find.text('Good morning!'), findsOneWidget);
+      data['version'] = 3;
+      data['entries'][1]['state'] = 'withdrawn';
+      await t.pump(const Duration(seconds: 16));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Abrir alternativa'), findsNothing);
+      expect(find.text(LocalPt.gap), findsOneWidget);
+      expect(book.events, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
   for (final width in [320, 390]) {
     for (final scale in [1, 2]) {
       testWidgets('empty to flowering and restart $width at $scale', (t) async {

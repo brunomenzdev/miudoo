@@ -36,7 +36,8 @@ class _LocalNotebookState extends State<LocalNotebook>
   String phase = '';
   bool loading = true, failed = false, invalid = false, saved = false;
   _Page page = _Page.today, origin = _Page.today;
-  Timer? expiry;
+  Timer? expiry, poll;
+  bool active = true, resumePending = false;
   int? selected;
 
   @override
@@ -44,22 +45,79 @@ class _LocalNotebookState extends State<LocalNotebook>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     refresh();
+    if (feed.validateOnline != null) {
+      poll = Timer.periodic(const Duration(seconds: 15), (_) {
+        if (active && !loading && !failed && !feed.checking) revalidate();
+      });
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     expiry?.cancel();
+    poll?.cancel();
     name.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !loading && !failed) refresh();
+    active = state == AppLifecycleState.resumed;
+    if (active && !failed) {
+      if (loading || feed.checking) {
+        resumePending = true;
+      } else {
+        refresh();
+      }
+    }
+  }
+
+  void scheduleExpiry() {
+    expiry?.cancel();
+    if (!feed.expired) {
+      expiry = Timer(feed.remaining, () {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  void resumeIfNeeded() {
+    if (mounted &&
+        resumePending &&
+        active &&
+        !loading &&
+        !feed.checking &&
+        !failed) {
+      resumePending = false;
+      refresh();
+    }
+  }
+
+  Future<void> revalidate() async {
+    final version = feed.version;
+    final expired = feed.expired;
+    try {
+      await feed.check(
+        background: true,
+        onInvalidate: () {
+          if (mounted) setState(() {});
+        },
+      );
+    } catch (_) {
+      // Keep the garden available while instructions are blocked.
+    }
+    if (!mounted) return;
+    scheduleExpiry();
+    if (version != feed.version || expired != feed.expired) setState(() {});
+    resumeIfNeeded();
   }
 
   Future<void> refresh() async {
+    if (feed.checking) {
+      resumePending = true;
+      return;
+    }
     setState(() {
       loading = true;
       failed = false;
@@ -67,13 +125,13 @@ class _LocalNotebookState extends State<LocalNotebook>
     expiry?.cancel();
     try {
       await book.load();
-      await feed.check();
-      if (!mounted) return;
-      if (!feed.expired) {
-        expiry = Timer(feed.remaining, () {
-          if (mounted) setState(() {});
-        });
+      try {
+        await feed.check();
+      } catch (_) {
+        // Recovery is offered alongside the local history.
       }
+      if (!mounted) return;
+      scheduleExpiry();
     } catch (_) {
       failed = true;
     }
@@ -81,6 +139,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       setState(() {
         loading = false;
       });
+      resumeIfNeeded();
     }
   }
 
@@ -104,6 +163,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       setState(() {
         loading = false;
       });
+      resumeIfNeeded();
     }
   }
 
@@ -123,7 +183,12 @@ class _LocalNotebookState extends State<LocalNotebook>
   }
 
   void confirm(Entry item) {
-    if (loading || feed.expired || !feed.entries.contains(item)) return;
+    if (loading ||
+        !feed.entries.any(
+          (e) => e.id == item.id && e.version == item.version,
+        )) {
+      return;
+    }
     final random = Random.secure();
     final now = feed.now();
     final event = Practice.confirm(
@@ -238,6 +303,18 @@ class _LocalNotebookState extends State<LocalNotebook>
       if (page == _Page.today) ...[heading(LocalPt.today, 44), gap],
       if (page != _Page.garden && entry == null) ...[
         live(LocalPt.gap),
+        if (page == _Page.detail &&
+            rows.any((e) => e.equivalents.contains(selected)))
+          for (final item in rows.where(
+            (e) => e.equivalents.contains(selected),
+          ))
+            control(
+              LocalPt.equivalent(item),
+              () => setState(() {
+                selected = item.id;
+              }),
+              primary: true,
+            ),
         control(LocalPt.retry, refresh),
       ],
       if (entry != null && (page == _Page.today || page == _Page.detail)) ...[

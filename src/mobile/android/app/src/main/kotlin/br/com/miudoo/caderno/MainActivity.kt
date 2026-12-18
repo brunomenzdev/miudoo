@@ -32,8 +32,11 @@ class MainActivity : FlutterActivity() {
                         runOnUiThread { result.error("seed", null, null) }
                     }
                 }
-                "readBook", "replaceBook", "readInternal", "replaceInternal", "read", "replace", "readCatalog", "replaceCatalog", "readCandidate" -> writer.execute {
+                "readService", "readStage", "replaceStage", "readBook", "replaceBook",
+                "readInternal", "replaceInternal", "read", "replace", "readCatalog", "replaceCatalog", "readCandidate" -> writer.execute {
                     val name = when (call.method) {
+                        "readService" -> "service.pem"
+                        "readStage", "replaceStage" -> "internal-next.json"
                         "readBook", "replaceBook" -> "book-v2.json"
                         "readInternal", "replaceInternal" -> "internal-cache.json"
                         "readCandidate" -> "candidate.json"
