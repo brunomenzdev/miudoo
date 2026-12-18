@@ -1,0 +1,7 @@
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/field_paper</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/field_mark</item>
+        <item name="android:windowBackground">@color/field_paper</item>
+    </style>
+</resources>

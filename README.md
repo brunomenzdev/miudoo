@@ -34,4 +34,10 @@ dotnet src/server/bin/Debug/net8.0/Miudoo.dll restore 101
 
 Open the first 6–11 month activity before suspending it. Allow up to 15 seconds per change or resume the app. Inspect the alternative, then the gap and recovery. Use `edit 100 "New title"` to rehearse a correction. Commands only modify synthetic records under `.scratch/astra-server`. They never approve content. The installed debug build reads the public certificate from private storage. Use `-PairOnly` on the script to reconnect after reinstalling, without starting a second service. Stop only the service PID printed at startup after confirming its identity. A restart generates a new key and requires pairing again.
 
+### Test inbox
+
+Use **Sinalizar esta ficha** in an activity or **Ajuda e proteção** in Hoje. Choose a category and check the receipt. Run `dotnet src/server/bin/Debug/net8.0/Miudoo.dll triage` from the root to route pending test tickets. Refresh the inbox in the app. From `src/mobile`, `flutter test --no-pub tool/help_test.dart` exercises the live service and the local triage command. The test inbox does not contact people or provide emergency response.
+
+PostgreSQL was unavailable in the test environment. The local service uses a dedicated SQLite file under `.scratch/astra-server` and protects records with ASP.NET Core Data Protection and Windows DPAPI. Only use synthetic fixtures. The Windows build uses [Microsoft.Data.Sqlite.Core](https://www.nuget.org/packages/Microsoft.Data.Sqlite.Core/8.0.34) (MIT) and [SQLitePCLRaw.provider.winsqlite3](https://www.nuget.org/packages/SQLitePCLRaw.provider.winsqlite3/2.1.11) (Apache-2.0) with [the Windows SQLite library](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/custom-versions).
+
 [Current decisions](docs/project-context.md) · [Development rules](AGENTS.md) · [Attribution](skills/README.md)

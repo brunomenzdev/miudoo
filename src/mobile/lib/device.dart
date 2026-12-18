@@ -40,6 +40,14 @@ class Device implements Storage {
   }
 }
 
+class HelpStorage implements Storage {
+  @override
+  Future<String?> read() => Device.channel.invokeMethod<String>('readHelp');
+  @override
+  Future<void> replace(String? expected, String value) => Device.channel
+      .invokeMethod('replaceHelp', {'expected': expected, 'value': value});
+}
+
 class BookStorage implements Storage {
   @override
   Future<String?> read() => Device.channel.invokeMethod<String>('readBook');

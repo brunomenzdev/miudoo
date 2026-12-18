@@ -7,6 +7,12 @@ var seed = Path.Combine(root, "mobile/android/app/src/debug/assets/internal.json
 var directory = Path.GetFullPath(Path.Combine(root, "../.scratch/astra-server"));
 Directory.CreateDirectory(directory);
 var catalog = new DemoCatalog(seed, directory);
+var database = new Database(directory);
+if (args is ["triage"])
+{
+    Console.WriteLine($"Test tickets routed: {Support.Route(database)}");
+    return;
+}
 if (args.Length > 0)
 {
     catalog.Edit(args);
@@ -33,6 +39,7 @@ builder.WebHost.ConfigureKestrel(options =>
     options.Listen(IPAddress.Loopback, 17843, endpoint => endpoint.UseHttps(certificate));
 });
 var app = builder.Build();
+app.MapPost("/v1/help", (HelpRequest request) => Support.Receive(database, request));
 app.MapGet("/health", () => Results.Ok(new { mode = "synthetic" }));
 app.MapGet("/v1/catalog", (string challenge, HttpResponse response) =>
 {

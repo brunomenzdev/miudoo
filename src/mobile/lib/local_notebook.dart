@@ -22,6 +22,7 @@ import 'suggestion.dart';
 import 'today_controls.dart';
 import 'journey_view.dart';
 import 'reminders.dart';
+import 'help_inbox.dart';
 
 enum _Page { today, explore, detail, garden, history, profile, journey }
 
@@ -554,6 +555,7 @@ class _LocalNotebookState extends State<LocalNotebook>
           control(LocalPt.confirm, () => confirm(entry), primary: true),
           control(LocalPt.yesterday, () => confirm(entry, yesterday: true)),
           control(LocalPt.previousDate, () => earlier(entry)),
+          control(LocalPt.report, () => help(entry)),
           for (final alternative in rows.where(
             (e) => entry.equivalents.contains(e.id),
           ))
@@ -597,11 +599,20 @@ class _LocalNotebookState extends State<LocalNotebook>
             ),
           ),
         control(LocalPt.settings, () => go(_Page.profile)),
+        control(LocalPt.help, () => help()),
         legacy(),
       ] else
         control(LocalPt.back, back),
     ];
   }
+
+  void help([Entry? item]) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          HelpPage(inbox: HelpInbox(HelpStorage(), localService), item: item),
+    ),
+  );
 
   Widget legacy() => control(
     LocalPt.legacy,

@@ -6,6 +6,11 @@ import 'catalog.dart';
 
 typedef Validation = ({String raw, DateTime verified});
 
+class ServiceFailure implements Exception {
+  const ServiceFailure(this.status);
+  final int status;
+}
+
 /// Only the paired local service can renew a catalog, even at the same version.
 class TestService {
   TestService(this.readCertificate, {DateTime Function()? clock})
@@ -18,8 +23,10 @@ class TestService {
   Future<Json> get(
     String path,
     Map<String, String> query,
-    String certificate,
-  ) async {
+    String certificate, {
+    Json? payload,
+    String? token,
+  }) async {
     final context = SecurityContext(withTrustedRoots: false)
       ..setTrustedCertificatesBytes(utf8.encode(certificate));
     final client = HttpClient(context: context)
@@ -34,13 +41,21 @@ class TestService {
         queryParameters: query,
       );
       final request = await client
-          .getUrl(uri)
+          .openUrl(payload == null ? 'GET' : 'POST', uri)
           .timeout(const Duration(seconds: 3));
       request.followRedirects = false;
+      if (token != null) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      }
+      if (payload != null) {
+        request.headers.contentType = ContentType.json;
+        request.add(utf8.encode(jsonEncode(payload)));
+      }
       final response = await request.close().timeout(
         const Duration(seconds: 3),
       );
       if (response.statusCode != 200) {
+        if (payload != null) throw ServiceFailure(response.statusCode);
         throw HttpException('Service unavailable');
       }
       final body = await response
@@ -51,6 +66,12 @@ class TestService {
     } finally {
       client.close(force: true);
     }
+  }
+
+  Future<Json> post(String path, Json payload, {String? token}) async {
+    final certificate = await readCertificate();
+    if (certificate == null) throw const ServiceFailure(0);
+    return get(path, {}, certificate, payload: payload, token: token);
   }
 
   Future<Validation?> catalog() async {

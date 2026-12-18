@@ -5,6 +5,30 @@ import 'assessment.dart';
 import 'suggestion.dart';
 
 abstract final class LocalPt {
+  static const help = 'Ajuda e proteção';
+  static const report = 'Sinalizar esta ficha';
+  static const helpHint =
+      'Canal interno de teste. Escolha o assunto para abrir um pedido sem nome ou dados da criança. Os pedidos ficam neste aparelho até o serviço confirmar o recebimento. Não há atendimento de emergência.';
+  static const helpReceipt = 'Caixa de teste';
+  static const syncHelp = 'Enviar pendências e consultar respostas';
+  static const helpOffline =
+      'Serviço indisponível. Tente de novo para conferir o recebimento.';
+  static const helpCategory = {
+    'content': 'Problema no conteúdo',
+    'access': 'Acesso ou compartilhamento indevido',
+    'protection': 'Preocupação com a proteção infantil',
+    'account': 'Ajuda com a conta',
+    'privacy': 'Pedido de privacidade',
+  };
+  static const helpStatus = {
+    'queued': 'Aguardando envio',
+    'received': 'Recebido no serviço de teste',
+    'safety': 'Na fila de proteção',
+    'editorial': 'Na fila de revisão editorial',
+    'support': 'Na fila de suporte',
+  };
+  static String reportVersion(int id, int version) =>
+      'Ficha $id · versão $version';
   static const reminders = 'Lembretes de prática';
   static const reminderHint =
       'Opcional. Um lembrete de teste por dia, só nesta caixa, se ainda não houver prática. Horário local, com silêncio das 21h às 7h. Ao ativar, autorize as notificações no Android.';
