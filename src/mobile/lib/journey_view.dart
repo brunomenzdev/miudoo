@@ -11,10 +11,12 @@ class JourneyView extends StatelessWidget {
     required this.rows,
     required this.events,
     required this.open,
+    this.title,
   });
   final List<Entry> rows;
   final List<Practice> events;
   final ValueChanged<Entry> open;
+  final String Function(Entry)? title;
   @override
   Widget build(BuildContext context) {
     final garden = Garden(events, 'local');
@@ -47,7 +49,7 @@ class JourneyView extends StatelessWidget {
             for (final entry in rows.where(
               (e) => e.journey == name && e.chapter == index,
             )) ...[
-              control(entry.name, () => open(entry)),
+              control(title?.call(entry) ?? entry.name, () => open(entry)),
               Text(LocalPt.facts(entry)),
               Text(
                 LocalPt.times(

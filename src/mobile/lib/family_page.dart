@@ -26,6 +26,7 @@ import 'privacy_pt.dart';
 import 'reminders.dart';
 import 'field.dart';
 import 'history_view.dart';
+import 'journey_view.dart';
 import 'local_book.dart';
 import 'local_pt.dart';
 import 'test_service.dart';
@@ -35,6 +36,7 @@ enum _View {
   profiles,
   members,
   choose,
+  journey,
   guide,
   garden,
   add,
@@ -74,6 +76,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   Json? directory;
   _View view = _View.list;
   Entry? entry;
+  String? browsing;
   final grants = <String>{}, participants = <String>{};
   late Timer timer;
   final device = Device();
@@ -121,6 +124,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
 
   void show(_View target) {
     view = target;
+    browsing = null;
     entry = null;
     participants.clear();
     grants.clear();
@@ -652,7 +656,13 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       if (item != null) ...[
         gap,
         Text(LocalPt.reasonNow(pick.reason!)),
-        button(title(item), () => guide(item, child), primary: true),
+        gap,
+        heading(title(item), 28),
+        label(LocalPt.facts(item)),
+        gap,
+        careNote(item.care),
+        gap,
+        button(LocalPt.read, () => guide(item, child), primary: true),
       ] else
         Text(LocalPt.missing(pick.gap)),
       TodayControls(
@@ -703,9 +713,16 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   List<Widget> shared(Json f) {
     final children = f.list('children').cast<Json>();
     final child = children.where((c) => c['id'] == client.selected).firstOrNull;
-    final rows = entries.where(
-      (e) => e.available && e.phaseKey == child?['phase'],
+    final phase = child?['phase'];
+    final group =
+        entry?.phaseKey ??
+        browsing ??
+        (phase == outside ? ageBands.first : phase);
+    final rows = entries.where((e) => e.available && e.phaseKey == group);
+    final alternatives = rows.where(
+      (e) => entry?.equivalents.contains(e.id) == true,
     );
+    final events = child == null ? null : SharedHistory(child).events;
     return [
       heading(f['name']),
       if (client.queue.isNotEmpty) ...[
@@ -786,6 +803,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           ),
         if (child != null) ...[
           ...today(f, child),
+          button(LocalPt.journey, () async => show(_View.journey)),
           button(FamilyPt.practice, () async => show(_View.choose)),
         ],
         if (child != null)
@@ -816,12 +834,48 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         ],
       ] else if (child != null) ...[
         label(child['name']),
-        if (view == _View.choose) ...[
-          if (rows.isEmpty) const Text(FamilyPt.none),
-          for (final item in rows)
-            button(title(item), () => guide(item, child)),
+        if (view == _View.journey) ...[
+          JourneyView(
+            rows: entries
+                .where(
+                  (e) =>
+                      e.available &&
+                      (e.phaseKey == phase ||
+                          events!.any((p) => p.journey == e.journey)),
+                )
+                .toList(),
+            events: events!,
+            title: title,
+            open: (e) => run(() => guide(e, child)),
+          ),
           if (!client.entitled) button(BillingPt.paid, planPage),
-        ] else if (available()) ...[
+        ],
+        if (view != _View.journey && group != phase) ...[
+          label(LocalPt.band(group)),
+          const Text(LocalPt.visit),
+        ],
+        if (view == _View.choose) ...[
+          Wrap(
+            children: [
+              for (final band in ageBands)
+                control(
+                  LocalPt.band(band),
+                  () => setState(() => browsing = band),
+                  selected: group == band,
+                ),
+            ],
+          ),
+          if (rows.isEmpty) const Text(FamilyPt.none),
+          for (final item in rows) ...[
+            button(title(item), () => guide(item, child)),
+            Text(LocalPt.facts(item)),
+            gap,
+          ],
+          if (!client.entitled) button(BillingPt.paid, planPage),
+        ] else if (view == _View.guide && available()) ...[
+          heading(title(entry!), 28),
+          label(LocalPt.facts(entry!)),
+          gap,
           ActivityGuide(
             key: ValueKey(entry!.id),
             item: entry!,
@@ -830,7 +884,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             available: available,
             variation: variation,
             toggle: () => setState(() => variation = !variation),
-            hasEquivalent: false,
+            hasEquivalent: alternatives.isNotEmpty,
           ),
           gap,
           label(FamilyPt.people),
@@ -866,7 +920,12 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
               );
             }
           }),
-        ] else ...[
+          for (final alternative in alternatives)
+            button(
+              LocalPt.equivalent(alternative),
+              () => guide(alternative, child),
+            ),
+        ] else if (view == _View.guide) ...[
           label(
             entry?.access == Access.subscription && !client.entitled
                 ? BillingPt.locked
@@ -886,7 +945,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          key: ValueKey((view, client.signedIn)),
+          key: ValueKey((view, client.signedIn, entry?.id)),
           padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -902,10 +961,14 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                 else if (!client.signedIn)
                   ...login()
                 else ...[
-                  button(FamilyPt.refresh, sync),
+                  if (view == _View.list ||
+                      message != null ||
+                      client.queue.isNotEmpty)
+                    button(FamilyPt.refresh, sync),
                   if (view == _View.list)
                     button(BillingPt.manage, () => planPage(payments: true)),
-                  if (f != null &&
+                  if (view == _View.list &&
+                      f != null &&
                       f
                           .list('children')
                           .any((c) => c.list('events').isNotEmpty))
@@ -919,21 +982,22 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                       );
                       if (mounted) await sync();
                     }),
-                  button(PrivacyPt.title, () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            PrivacyPage(widget.book, client: client),
-                      ),
-                    );
-                    if (!mounted) return;
-                    if (!client.signedIn || client.currentId == null) {
-                      directory = null;
-                      show(_View.list);
-                    }
-                    await sync();
-                  }),
+                  if (view == _View.list)
+                    button(PrivacyPt.title, () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              PrivacyPage(widget.book, client: client),
+                        ),
+                      );
+                      if (!mounted) return;
+                      if (!client.signedIn || client.currentId == null) {
+                        directory = null;
+                        show(_View.list);
+                      }
+                      await sync();
+                    }),
                   if (view == _View.list)
                     ...list()
                   else ...[
