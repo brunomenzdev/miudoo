@@ -1,5 +1,7 @@
 # Store temporary captures, recordings, APKs and execution evidence here.
 .scratch/
+/src/server/bin/
+/src/server/obj/
 **/.dart_tool/
 **/build/
 **/.flutter-plugins-dependencies
