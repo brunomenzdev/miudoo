@@ -59,6 +59,7 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
         return new
         {
             Id, Name, Revision, grant.Admin, grant.Epoch,
+            personalized = Privacy.Personalized(store,actor),
             validated = now.ToUnixTimeMilliseconds(),
             children = Children.Values.Where(c => grant.Allows(c.Id)).Select(c => new
             {

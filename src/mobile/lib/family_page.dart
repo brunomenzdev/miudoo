@@ -12,7 +12,10 @@ import 'catalog.dart';
 import 'device.dart';
 import 'distribution.dart';
 import 'family.dart';
+import 'family_suggestion.dart';
 import 'family_pt.dart';
+import 'privacy_page.dart';
+import 'privacy_pt.dart';
 import 'field.dart';
 import 'history_view.dart';
 import 'local_book.dart';
@@ -462,6 +465,32 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     );
   }
 
+  void guide(Entry item, Json child) {
+    show(_View.guide);
+    entry = item;
+    participants.add(child['id']);
+  }
+
+  List<Widget> today(Json f, Json child) {
+    final pick = familySuggestion(
+      f,
+      child,
+      widget.feed.entries,
+      widget.feed.now(),
+    );
+    final item = pick.entry;
+    return [
+      gap,
+      heading('${LocalPt.today} · ${child["name"]}', 24),
+      if (item != null) ...[
+        gap,
+        Text(LocalPt.reasonNow(pick.reason!)),
+        button(item.name, () async => guide(item, child), primary: true),
+      ] else
+        Text(LocalPt.missing(pick.gap)),
+    ];
+  }
+
   Widget garden(Json f, Json child) {
     final history = SharedHistory(child);
     final now = widget.feed.now();
@@ -518,9 +547,10 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           ),
         ],
       ],
-      if (view == _View.garden && child != null)
-        garden(f, child)
-      else if ((view == _View.add || view == _View.edit) && f['admin'])
+      if (view == _View.garden && child != null) ...[
+        label(child['name']),
+        garden(f, child),
+      ] else if ((view == _View.add || view == _View.edit) && f['admin'])
         ...profileForm(f)
       else if (view == _View.members && f['admin'])
         ...members(f)
@@ -532,12 +562,10 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             busy ? null : () => run(() => client.select(c['id'])),
             selected: c == child,
           ),
-        if (child != null)
-          button(
-            FamilyPt.practice,
-            () async => show(_View.choose),
-            primary: true,
-          ),
+        if (child != null) ...[
+          ...today(f, child),
+          button(FamilyPt.practice, () async => show(_View.choose)),
+        ],
         if (child != null)
           button(LocalPt.garden, () async => show(_View.garden)),
         if (f['admin']) ...[
@@ -557,11 +585,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         if (view == _View.choose) ...[
           if (rows.isEmpty) const Text(FamilyPt.none),
           for (final item in rows)
-            button(item.name, () async {
-              show(_View.guide);
-              entry = item;
-              participants.add(child['id']);
-            }),
+            button(item.name, () async => guide(item, child)),
         ] else if (available()) ...[
           ActivityGuide(
             key: ValueKey(entry!.id),
@@ -627,6 +651,21 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                   ...login()
                 else ...[
                   button(FamilyPt.refresh, sync),
+                  button(PrivacyPt.title, () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            PrivacyPage(widget.book, client: client),
+                      ),
+                    );
+                    if (!mounted) return;
+                    if (!client.signedIn) {
+                      directory = null;
+                      show(_View.list);
+                    }
+                    await sync();
+                  }),
                   if (view == _View.list)
                     ...list()
                   else ...[

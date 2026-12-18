@@ -106,9 +106,11 @@ class PrivacyTests(unittest.TestCase):
         choice = dict(purpose="personalization", version=1, enabled=True)
         post("permission", choice, first)
         post("permission", choice, other)
+        self.assertTrue(post("family", ref, other)["personalized"])
         post("permission", dict(choice, version=2), first, 400)
         post("permission", dict(choice, enabled=False), first)
         self.assertEqual(len(post("privacy", {}, first)["evidence"]), 2)
+        self.assertFalse(post("family", ref, other)["personalized"])
         post("export", dict(ref, code=""), first, 400)
         code = issue(old)
         download = {"id": post("export", dict(ref, code=code), first)["id"]}

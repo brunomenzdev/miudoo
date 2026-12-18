@@ -154,6 +154,11 @@ class FamilyClient {
     await _save({'account': account});
   }
 
+  Future<void> closeAll() async {
+    await call('logout', {'id': 'all'});
+    await _save({});
+  }
+
   Future<void> logout() async {
     await call('logout', {'id': _state['account']['session']});
     await _save({});

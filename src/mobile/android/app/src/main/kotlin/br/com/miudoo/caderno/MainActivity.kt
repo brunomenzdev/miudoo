@@ -18,6 +18,18 @@ class MainActivity : FlutterActivity() {
     private var playback: MethodChannel.Result? = null
     private var serial = 0
     private var permission: MethodChannel.Result? = null
+    private var selection: MethodChannel.Result? = null
+    private var destination: android.net.Uri? = null
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (requestCode != 702) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        destination = data?.data?.takeIf { resultCode == RESULT_OK && it.scheme == "content" }
+        selection?.success(destination != null)
+        selection = null
+    }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -33,6 +45,40 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(engine.dartExecutor.binaryMessenger, "caderno").setMethodCallHandler { call, result ->
             when (call.method) {
+                "selectReport" -> {
+                    if (selection != null) {
+                        result.success(false)
+                    } else {
+                        val json = call.arguments == true
+                        val request = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
+                            addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                            type = if (json) "application/json" else "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TITLE, if (json) "Miudoo.json" else "Miudoo.txt")
+                            putExtra(android.content.Intent.EXTRA_LOCAL_ONLY, true)
+                        }
+                        destination = null
+                        selection = result
+                        try {
+                            startActivityForResult(request, 702)
+                        } catch (_: Exception) {
+                            selection = null
+                            result.error("picker", null, null)
+                        }
+                    }
+                }
+                "writeReport" -> {
+                    val target = destination
+                    destination = null
+                    writer.execute {
+                        try {
+                            val bytes = (call.arguments as String).toByteArray()
+                            requireNotNull(contentResolver.openOutputStream(requireNotNull(target), "wt")).use { it.write(bytes) }
+                            runOnUiThread { result.success(true) }
+                        } catch (_: Exception) {
+                            runOnUiThread { result.error("report", null, null) }
+                        }
+                    }
+                }
                 "noticePermission" -> {
                     if (android.os.Build.VERSION.SDK_INT < 33 || PracticeAlarm.allowed(this)) {
                         result.success(PracticeAlarm.allowed(this))

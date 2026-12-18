@@ -25,6 +25,8 @@ import 'reminders.dart';
 import 'help_inbox.dart';
 import 'family_page.dart';
 import 'family_pt.dart';
+import 'privacy_page.dart';
+import 'privacy_pt.dart';
 
 enum _Page { today, explore, detail, garden, history, profile, journey }
 
@@ -615,6 +617,13 @@ class _LocalNotebookState extends State<LocalNotebook>
           () => Navigator.push(
             context,
             MaterialPageRoute<void>(builder: (_) => FamilyPage(book, feed)),
+          ),
+        ),
+        control(
+          PrivacyPt.title,
+          () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => PrivacyPage(book)),
           ),
         ),
         control(LocalPt.help, () => help()),

@@ -76,6 +76,10 @@ static class Privacy
         });
     }
 
+    public static bool Personalized(Store s,string actor) =>
+        s.All<Evidence>().Where(p=>p.Owner==actor && p.Purpose=="personalization")
+            .OrderBy(p=>p.At).LastOrDefault() is { Enabled:true, Version:1 };
+
     static Evidence[] Permissions(Store s,Adult user) =>
         s.All<Evidence>().Where(p=>p.Owner==user.Id).OrderBy(p=>p.At).ToArray();
 
