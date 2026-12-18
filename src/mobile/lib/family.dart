@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'catalog.dart';
+import 'daily.dart';
 import 'journal.dart';
 import 'local_book.dart';
 import 'practice.dart';
@@ -244,6 +245,8 @@ class FamilyClient {
         final cleared = {..._state}
           ..remove('snapshot')
           ..remove('selected');
+        cleared['visits'] = _visits
+          ..removeWhere((k, v) => v['family'] == body['family']);
         cleared['pending'] = pending
             .where((p) => p['family'] != body['family'])
             .toList();
@@ -272,6 +275,8 @@ class FamilyClient {
       final next = {..._state}
         ..remove('snapshot')
         ..remove('selected');
+      next['visits'] = _visits
+        ..removeWhere((k, v) => v['family'] == request['family']);
       next['pending'] = pending
           .where((p) => p['family'] != request['family'])
           .toList();
@@ -345,6 +350,13 @@ class FamilyClient {
     if (!data.list('children').any((c) => c['id'] == selected)) {
       next.remove('selected');
     }
+    next['visits'] = _visits
+      ..removeWhere(
+        (k, v) =>
+            v['family'] == id &&
+            (v['epoch'] != data['epoch'] ||
+                !data.list('children').any((c) => c['id'] == k)),
+      );
     next['pending'] = pending
         .where((p) => p['family'] != id || p['epoch'] == data['epoch'])
         .toList();
@@ -363,6 +375,7 @@ class FamilyClient {
     Entry entry,
     List<String> children, {
     bool variation = false,
+    DateTime? day,
   }) async {
     final data = snapshot;
     if (data == null ||
@@ -387,7 +400,7 @@ class FamilyClient {
             'intent': operationId(),
             'activity': entry.id,
             'version': entry.version,
-            'day': calendarDay(now),
+            'day': calendarDay(day ?? now),
             'recorded': now.toUtc().toIso8601String(),
             'variation': variation,
           },
@@ -440,11 +453,68 @@ class FamilyClient {
     });
   }
 
+  Json get _visits => {...?_state['visits'] as Json?};
+
+  Daily arrival(Json child, DateTime now) {
+    final value = _visits[child['id']]?['value'] ?? child['visit'];
+    return Daily.arrive(
+      value == null ? null : Daily.decode(value),
+      now,
+      SharedHistory(child).events,
+    );
+  }
+
+  Future<void> remember(Json child, Daily daily) async {
+    final f = snapshot;
+    if (f == null || child['id'] != selected) throw StateError('Invalid visit');
+    final value = daily.toJson();
+    final previous = _visits[selected]?['value'] ?? child['visit'];
+    if (previous != null &&
+        jsonEncode(Daily.decode(previous).toJson()) == jsonEncode(value)) {
+      return;
+    }
+    await _save({
+      ..._state,
+      'visits': {
+        ..._visits,
+        selected!: {
+          'child': selected,
+          'family': f['id'],
+          'epoch': f['epoch'],
+          'operation': operationId(),
+          'revision': child['visitRevision'],
+          'value': value,
+        },
+      },
+    });
+  }
+
+  Future<void> flushVisits() async {
+    final f = snapshot;
+    if (f == null) return;
+    for (final child in f.list('children')) {
+      final Json? update = _visits[child['id']];
+      if (update == null) continue;
+      final day = Daily.decode(update['value']).day;
+      if (service.now().toUtc().difference(day).inDays < 90) {
+        try {
+          await call('visit', update);
+          child['visit'] = update['value'];
+          child['visitRevision'] = update['revision'] + 1;
+        } on ServiceFailure catch (e) {
+          if (e.status != 409 || e.reason != 'visit') rethrow;
+          await refresh(f['id']);
+        }
+      }
+      await _save({..._state, 'visits': _visits..remove(child['id'])});
+    }
+  }
+
   Future<void> sync() async {
     final id = currentId;
     if (id == null) return;
     await refresh(id);
-    if (queue.isEmpty) return;
+    final changed = queue.isNotEmpty;
     while (queue.isNotEmpty) {
       final row = queue.first;
       final payload = {...row};
@@ -452,6 +522,7 @@ class FamilyClient {
       await call(route, payload);
       await _save({..._state, 'pending': pending..remove(row)});
     }
-    await refresh(id);
+    if (changed) await refresh(id);
+    await flushVisits();
   }
 }

@@ -72,6 +72,8 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
             children = Children.Values.Where(c => grant.Allows(c.Id)).Select(c => new
             {
                 c.Id, c.Name, c.Phase, c.Revision, birth = grant.Admin ? c.Birth : null, c.Goals,
+                visit = FamilyService.FindVisit(store,actor,c.Id,grant.Epoch)?.Value,
+                visitRevision = FamilyService.FindVisit(store,actor,c.Id,grant.Epoch)?.Revision??0,
                 options = store.Get<PersonalOptions>(actor+c.Id)?.Value,
                 optionsRevision = store.Get<PersonalOptions>(actor+c.Id)?.Revision ?? 0,
                 events = c.Events.Values.Select(e => new
@@ -256,6 +258,7 @@ sealed partial class FamilyService(DemoCatalog catalog,Billing billing)
             Governance.Detach(s,f,r.Member,billing);
             return new { revoked = true };
         });
+        Post<VisitUpdate>("visit",Visit);
         Post<SubmitHistory>("propose",Propose);
         Post<DecideHistory>("decide",Decide);
         Post<WritePractice>("practice", Write);

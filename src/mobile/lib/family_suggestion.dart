@@ -1,5 +1,6 @@
 import 'assessment.dart';
 import 'catalog.dart';
+import 'daily.dart';
 import 'family.dart';
 import 'preferences.dart';
 import 'suggestion.dart';
@@ -9,6 +10,7 @@ Suggestion familySuggestion(
   Json child,
   List<Entry> entries,
   DateTime now,
+  Daily daily,
 ) {
   final history = SharedHistory(child);
   final allowed = family['personalized'] == true;
@@ -27,5 +29,7 @@ Suggestion familySuggestion(
     events: history.events,
     preferences: Preferences.shared(child, allowed: allowed),
     ratings: ratings,
+    moment: daily.moment,
+    previousDay: daily.previous,
   );
 }

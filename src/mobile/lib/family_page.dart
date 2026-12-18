@@ -12,6 +12,8 @@ import 'review_form.dart';
 import 'weekly.dart';
 import 'catalog.dart';
 import 'device.dart';
+import 'daily.dart';
+import 'today_controls.dart';
 import 'distribution.dart';
 import 'family.dart';
 import 'family_history.dart';
@@ -145,6 +147,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     }
     try {
       await action();
+      await rememberToday();
       if (silent && message == FamilyPt.offline) {
         message = null;
       }
@@ -550,8 +553,94 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     participants.add(child['id']);
   }
 
+  Future<void> rememberToday() async {
+    final f = client.snapshot;
+    if (!mounted || !active || view != _View.profiles || f == null) return;
+    final child = f
+        .list('children')
+        .where((c) => c['id'] == client.selected)
+        .firstOrNull;
+    if (child == null) return;
+    final now = widget.feed.now();
+    var daily = client.arrival(child, now);
+    if (daily.prompt == ReturnPrompt.none) {
+      daily = daily.show(
+        familySuggestion(f, child, entries, now, daily).entry?.id,
+      );
+    }
+    await client.remember(child, daily);
+    await client.flushVisits();
+  }
+
+  Future<void> dated(
+    Entry item,
+    List<String> ids,
+    DateTime date, {
+    bool variant = false,
+  }) async {
+    if (!mounted ||
+        !await confirmAction(
+          context,
+          LocalPt.recordOn(item.name, date),
+          LocalPt.accept,
+        )) {
+      return;
+    }
+    if (!await client.allow(item)) {
+      message = BillingPt.locked;
+      return;
+    }
+    await client.record(item, ids, day: date, variation: variant);
+    show(_View.profiles);
+    await sync();
+  }
+
   List<Widget> today(Json f, Json child) {
-    final pick = familySuggestion(f, child, entries, widget.feed.now());
+    final now = widget.feed.now();
+    final daily = client.arrival(child, now);
+    Future<void> reply(ReturnAnswer answer) =>
+        client.remember(child, daily.respond(answer));
+    final rows = entries
+        .where((e) => e.available && e.phaseKey == child['phase'])
+        .toList();
+    final prior = rows.where((e) => e.id == daily.previous).firstOrNull;
+    final ids = <String>[child['id']];
+    if (daily.prompt == ReturnPrompt.yesterday) {
+      return [
+        if (prior != null) ...[
+          heading(LocalPt.yesterdayQuestion(prior.name), 24),
+          button(
+            LocalPt.didIt,
+            () =>
+                dated(prior, ids, daily.day.subtract(const Duration(days: 1))),
+            primary: true,
+          ),
+          button(LocalPt.didNot, () => reply(ReturnAnswer.declined)),
+        ] else
+          live(LocalPt.gap),
+        button(LocalPt.skip, () => reply(ReturnAnswer.skipped)),
+      ];
+    }
+    if (daily.prompt == ReturnPrompt.planning) {
+      return [
+        heading(LocalPt.planning, 24),
+        button(
+          LocalPt.proceed,
+          () => reply(ReturnAnswer.continued),
+          primary: true,
+        ),
+        if (prior != null)
+          button(LocalPt.review, () async {
+            await reply(ReturnAnswer.reviewed);
+            await guide(prior, child);
+          }),
+        button(LocalPt.replan, () async {
+          await reply(ReturnAnswer.replanned);
+          show(_View.personal);
+        }),
+      ];
+    }
+    final pick = familySuggestion(f, child, entries, now, daily);
     final item = pick.entry;
     return [
       gap,
@@ -562,6 +651,20 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         button(title(item), () => guide(item, child), primary: true),
       ] else
         Text(LocalPt.missing(pick.gap)),
+      TodayControls(
+        key: ValueKey(child['id']),
+        choice: pick,
+        rows: rows,
+        access: daily,
+        change: (next) => run(() => client.remember(child, next)),
+        direct: () => run(() => dated(item!, ids, now)),
+        pause: () => run(
+          () => mutate('options', {
+            'revision': child['optionsRevision'],
+            'value': Preferences.shared(child).pause(item!.id, true).personal,
+          }),
+        ),
+      ),
     ];
   }
 
@@ -731,6 +834,17 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             show(_View.profiles);
             await sync();
           }, primary: true),
+          button(LocalPt.previousDate, () async {
+            final date = await pickPracticeDate(context, widget.feed.now());
+            if (date != null && available()) {
+              await dated(
+                entry!,
+                participants.toList(),
+                date,
+                variant: variation,
+              );
+            }
+          }),
         ] else ...[
           label(
             entry?.access == Access.subscription && !client.entitled

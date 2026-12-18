@@ -36,6 +36,7 @@ static class Retention
     {
         store.RemoveWhere<ExportPermit>(p=>now>=p.Created.AddHours(24));
         store.RemoveWhere<FamilyCopy>(p=>now>=p.Created.AddDays(90));
+        store.RemoveWhere<PrivateVisit>(p=>now>=p.At.AddDays(90));
         store.RemoveWhere<AccessAudit>(p=>now>=p.At.AddMonths(12));
         store.RemoveWhere<Challenge>(p=>now>=p.Issued.AddMinutes(10));
         store.RemoveWhere<Session>(p=>now>=p.Expires);

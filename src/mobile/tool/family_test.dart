@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:caderno/catalog.dart';
 import 'package:caderno/family.dart';
+import 'package:caderno/daily.dart';
+import 'package:caderno/practice.dart';
 import 'package:caderno/weekly.dart';
 import 'package:caderno/journal.dart';
 import 'package:caderno/test_service.dart';
@@ -84,6 +86,16 @@ void main() {
     final other = FamilyClient(Memory(), service);
     await identify(other, address);
     await other.refresh(reopened.currentId!);
+    Json profile(FamilyClient client) =>
+        client.snapshot!.list('children').single;
+    await other.select(reopened.selected!);
+    final day = civilDay(DateTime.now());
+    await other.remember(profile(other), Daily(day, shown: free.id));
+    await reopened.remember(profile(reopened), Daily(day, shown: extra.id));
+    await other.sync();
+    await reopened.sync();
+    expect(reopened.arrival(profile(reopened), day).shown, free.id);
+    expect(profile(reopened)['visitRevision'], 1);
     await other.simulate(await other.plan(), 'refund');
     expect(await reopened.allow(extra), isFalse);
     expect(reopened.entitled, isFalse);
@@ -154,6 +166,27 @@ void main() {
     });
     await remote.refresh(owner.currentId!);
     await remote.select(ids.single);
+    Json only(FamilyClient c) => c.snapshot!.list('children').single;
+    final today = civilDay(DateTime.now());
+    expect(
+      Daily.arrive(
+        Daily(civilDay(now).subtract(const Duration(days: 1)), shown: entry.id),
+        now,
+        SharedHistory(only(owner)).events,
+      ).prompt,
+      ReturnPrompt.none,
+    );
+    final tomorrow = today.add(const Duration(days: 1));
+    await owner.remember(only(owner), Daily(today, shown: entry.id));
+    service.drop = '/v1/visit';
+    await expectLater(owner.sync(), throwsA(isA<ServiceFailure>()));
+    owner = FamilyClient(disk, service);
+    await owner.load();
+    await owner.sync();
+    expect(only(owner)['visitRevision'], 1);
+    expect(owner.arrival(only(owner), tomorrow).prompt, ReturnPrompt.yesterday);
+    await remote.sync();
+    expect(only(remote)['visit'], isNull);
     await remote.record(entry, ids);
     service.drop = '/v1/practice';
     await expectLater(remote.sync(), throwsA(isA<ServiceFailure>()));
@@ -166,6 +199,7 @@ void main() {
     expect(owner.snapshot!.list('children').single.list('events').length, 11);
     Json child(FamilyClient client) => client.snapshot!.list('children').single;
     expect(SharedHistory(child(owner)).events.length, 11);
+    expect(owner.arrival(only(owner), tomorrow).prompt, ReturnPrompt.none);
     await owner.enqueue('target', {
       'revision': 1,
       'days': 4,
