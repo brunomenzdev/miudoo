@@ -167,6 +167,38 @@ class GovernanceTests(unittest.TestCase):
                          child=transfer()["child"]), owner, 409)
 
 
+class IncorporationTests(unittest.TestCase):
+    def test_review_without_automatic_merge(self):
+        who = address()
+        owner, caregiver = login(address())["token"], login(who)["token"]
+        ids = post("create", transfer(1), owner)
+        ref = dict(family=ids["family"])
+        invite = post("invite", dict(ref, email=who, children=[ids["child"]], admin=False), owner)
+        post("reply", dict(ref, invite=invite["id"], accept=True), caregiver)
+        visible = post("family", ref, caregiver)
+        events = [event(),event(101)]
+        request = dict(ids, epoch=visible["epoch"], confirmed=True, operation=secrets.token_hex(16), events=events)
+        post("propose", dict(request, confirmed=False), caregiver, 403)
+        post("propose", request, caregiver)
+        post("propose", request, caregiver)
+        before = post("family", ref, owner)
+        self.assertEqual(len(before["children"][0]["events"]), 1)
+        pending, = before["requests"]
+        self.assertTrue(pending["events"][0]["possible"])
+        self.assertNotIn("assessment", pending["events"][1])
+        review = dict(ids, request=pending["id"], confirmed=True, operation=secrets.token_hex(16),
+                      revision=before["revision"], epoch=before["epoch"], include=[events[1]["intent"]])
+        post("decide", dict(review, epoch=visible["epoch"]), caregiver, 403)
+        post("decide", dict(review, revision=0), owner, 409)
+        post("decide", review, owner)
+        post("decide", review, owner)
+        after = post("family", ref, owner)
+        self.assertEqual(len(after["children"][0]["events"]), 2)
+        self.assertIsNone(after["children"][0]["events"][1]["assessment"]["leading"])
+        self.assertEqual(after["requests"], [])
+        self.assertTrue(post("family", ref, caregiver)["children"][0]["events"][1]["mine"])
+
+
 class SharingTests(unittest.TestCase):
     def test_transfer_selective_access_sync_conflicts_and_revocation(self):
         email = address()

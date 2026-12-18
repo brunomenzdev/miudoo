@@ -1,4 +1,22 @@
 abstract final class FamilyPt {
+  static const combine = 'Revisar práticas locais';
+  static const keepLocal = 'Manter separado';
+  static const requestReview = 'Solicitar revisão';
+  static const reviewHint =
+      'O caderno local permanece separado. Só as práticas enviadas e aprovadas entrarão no perfil selecionado. Nota e participação ficarão visíveis na família. A condução é privada. O nascimento e as preferências do perfil de destino não mudam.';
+  static const nothingNew =
+      'Todas as práticas locais já estão neste histórico.';
+  static const waitingReview = 'O pedido aguarda revisão da administração.';
+  static const selectReview =
+      'Marque apenas as vivências que devem entrar no histórico. Confira datas e repetições. As demais ficarão de fora.';
+  static const possible = 'Pode ser outra anotação da mesma vivência.';
+  static const reject = 'Recusar pedido';
+  static const acceptSelected = 'Incluir as práticas marcadas';
+  static String reviewTarget(String family, String name, int count) =>
+      '$family · $name · ${practices(count)}';
+  static String practices(int count) =>
+      count == 1 ? '1 prática' : '$count práticas';
+  static String from(String name) => 'Pedido de $name';
   static const inactivity = {
     'first': 'Há 24 meses sem acesso. Abra o espaço para continuar ou exportar os dados antes do encerramento em 60 dias.',
     'last': 'Último aviso de inatividade. Abra a família para continuar. O encerramento começa 60 dias após o primeiro aviso.',
@@ -76,11 +94,12 @@ abstract final class FamilyPt {
   static const former = 'Participante anterior';
   static const verified = 'Cópia conferida no serviço.';
   static String preview(String name, String phase, int count) =>
-      '$name · $phase meses · $count práticas. A cópia inclui fase, nascimento se informado, avaliações e metas. Outros adultos autorizados verão as práticas e a participação.';
+      '$name · ${phase == "outside" ? "Fora das faixas do catálogo" : "$phase meses"} · ${practices(count)}. A cópia inclui fase, nascimento se informado, avaliações, preferências privadas e metas. Outros adultos autorizados verão as práticas e a participação.';
   static String invitation(String family, bool admin, int count) => admin
       ? '$family · Administração de todos os perfis'
-      : '$family · Cuidado de $count perfil(is)';
-  static String pending(int n) => '$n envio(s) pendente(s)';
+      : '$family · Cuidado de ${count == 1 ? "1 perfil" : "$count perfis"}';
+  static String pending(int n) =>
+      n == 1 ? '1 envio pendente' : '$n envios pendentes';
   static String event(String title, String day, String who) =>
       '$title · $day · $who';
 }

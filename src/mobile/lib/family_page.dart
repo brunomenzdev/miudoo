@@ -8,6 +8,7 @@ import 'assessment_form.dart';
 import 'garden_view.dart';
 import 'preferences.dart';
 import 'private_form.dart';
+import 'review_form.dart';
 import 'weekly.dart';
 import 'catalog.dart';
 import 'device.dart';
@@ -37,6 +38,7 @@ enum _View {
   add,
   edit,
   personal,
+  review,
 }
 
 class FamilyPage extends StatefulWidget {
@@ -619,7 +621,17 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           ),
         ],
       ],
-      if (view == _View.personal && child != null)
+      if (view == _View.review && child != null)
+        ReviewForm(
+          key: ValueKey((f['revision'], child['id'])),
+          family: f,
+          child: child,
+          local: widget.book,
+          now: widget.feed.now,
+          submit: (route, data) => run(() => mutate(route, data)),
+          back: () => setState(() => show(_View.profiles)),
+        )
+      else if (view == _View.personal && child != null)
         PrivateForm(
           key: ValueKey(child['id']),
           child: child,
@@ -657,6 +669,10 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         if (child != null)
           button(LocalPt.personal, () async => show(_View.personal)),
         button(BillingPt.title, planPage),
+        if (child != null &&
+            (widget.book.events.isNotEmpty ||
+                f.list('requests').any((p) => p['child'] == child['id'])))
+          button(FamilyPt.combine, () async => show(_View.review)),
         if (f['admin']) ...[
           if (child != null) button(FamilyPt.edit, () async => profile(child)),
           if (!client.transferring)

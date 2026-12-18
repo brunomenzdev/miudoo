@@ -64,6 +64,7 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
             decision = grant.Admin && vote?.Revision==Revision ?
                 new { vote.Action,vote.Child,vote.Member,approved=vote.Votes.Contains(actor) } : null,
             review = Held ? store.Get<Ticket>(store.Get<Review>(Id)!.Ticket)?.State : null,
+            requests=FamilyService.Requests(store,this,actor),
             plan = billing?.View(store,this,actor,now),
             personalized = Privacy.Personalized(store,actor),
             inactivity = grant.Admin ? store.Get<ReminderStage>(Id)?.Stage : null,
@@ -110,7 +111,7 @@ record MutationReceipt(string Hash);
 record SetTarget(string Family, string Epoch, string Child, int Revision, DateOnly Week, int Days, string Operation);
 record UpdateProfile(string Family, string Epoch, string Child, int Revision, string Name, string Phase, string? Birth, string Operation);
 
-sealed class FamilyService(DemoCatalog catalog,Billing billing)
+sealed partial class FamilyService(DemoCatalog catalog,Billing billing)
 {
     public static string Operation(string? id) =>
         id is { Length: 32 } && id.All(Uri.IsHexDigit) ? id : throw new Denied(400, "intent");
@@ -255,6 +256,8 @@ sealed class FamilyService(DemoCatalog catalog,Billing billing)
             Governance.Detach(s,f,r.Member,billing);
             return new { revoked = true };
         });
+        Post<SubmitHistory>("propose",Propose);
+        Post<DecideHistory>("decide",Decide);
         Post<WritePractice>("practice", Write);
         Post<ChangePractice>("change", Change);
         Post<UpdateOptions>("options",(s,a,r)=>{

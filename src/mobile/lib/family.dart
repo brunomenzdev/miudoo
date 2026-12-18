@@ -205,6 +205,15 @@ class FamilyClient {
   Future<void> load() async {
     _raw = await storage.read();
     _state = _raw == null ? {} : jsonDecode(_raw!);
+    final Json? cached = _state['snapshot'];
+    if (cached != null) {
+      cached.putIfAbsent('requests', () => []);
+      cached.putIfAbsent('personalized', () => false);
+      cached.putIfAbsent('held', () => false);
+      for (final c in cached.list('children')) {
+        c.putIfAbsent('optionsRevision', () => 0);
+      }
+    }
     loaded = true;
   }
 
@@ -405,7 +414,14 @@ class FamilyClient {
     final f = snapshot;
     if (f == null ||
         selected == null ||
-        !{'target', 'profile', 'change', 'options'}.contains(route)) {
+        !{
+          'target',
+          'profile',
+          'change',
+          'options',
+          'propose',
+          'decide',
+        }.contains(route)) {
       throw StateError('Invalid family operation');
     }
     await _save({

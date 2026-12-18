@@ -78,6 +78,8 @@ static class Governance
             var member = r.Member ?? "";
             if (f.Access(member).Admin || r.Children is not { Length: > 0 } ||
                 r.Children.Any(id => string.IsNullOrEmpty(id) || !f.Children.ContainsKey(id))) throw new Denied();
+            s.RemoveWhere<HistoryRequest>(p=>p.Family==f.Id&&p.Author==member);
+            s.RemoveWhere<PersonalOptions>(p=>p.Family==f.Id&&p.Owner==member&&!r.Children.Contains(p.Child));
             f.Members[member] = new Grant(false, r.Children.Distinct().ToArray(), Identity.Id());
             f.Save(s);
             Audit(s, f.Id, r.Action);
@@ -87,6 +89,7 @@ static class Governance
         {
             var member = r.Member ?? "";
             if (f.Access(member).Admin) throw new Denied();
+            s.RemoveWhere<HistoryRequest>(p=>p.Family==f.Id&&p.Author==member);
             f.Members[member] = new Grant(true, [], Identity.Id());
             f.Save(s);
             Audit(s, f.Id, r.Action);
@@ -117,6 +120,7 @@ static class Governance
         {
             var id = r.Child!;
             f.Children.Remove(id);
+            s.RemoveWhere<HistoryRequest>(p=>p.Child==id);
             s.RemoveWhere<PersonalOptions>(p=>p.Child==id);
             // Keep the opaque receipt to reject a delayed transfer retry after deletion.
             foreach (var invite in f.Invites.Values.Where(i => i.Children.Contains(id)).ToList())
@@ -140,6 +144,7 @@ static class Governance
     {
         billing?.Depart(s,f.Id,actor);
         f.Members.Remove(actor);
+        s.RemoveWhere<HistoryRequest>(p=>p.Family==f.Id&&p.Author==actor);
         s.RemoveWhere<PersonalOptions>(p=>p.Family==f.Id&&p.Owner==actor);
         foreach (var i in f.Invites.Values.Where(i => i.Sender == actor).ToList()) f.Invites.Remove(i.Id);
         foreach (var c in f.Children.Values)
@@ -161,6 +166,7 @@ static class Governance
         s.RemoveWhere<ExportPermit>(r => r.Family == f.Id);
         s.Remove<Approval>(f.Id);
         s.Remove<Family>(f.Id);
+        s.RemoveWhere<HistoryRequest>(p=>p.Family==f.Id);
         s.RemoveWhere<PersonalOptions>(p=>p.Family==f.Id);
         s.Remove<FamilyCopy>(f.Id);
         s.Remove<ReminderStage>(f.Id);
