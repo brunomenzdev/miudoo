@@ -1,4 +1,24 @@
 abstract final class BillingPt {
+  static const summary = 'Resumo do período';
+  static const filter = 'Filtrar registros';
+  static const periods = ['Todo o histórico', 'Semana atual', 'Mês atual'];
+  static const kinds = ['Todas as práticas', 'Primeira vez', 'Repetição'];
+  static const journeys = 'Todas as jornadas';
+  static const empty = 'Nenhuma prática nesta seleção.';
+  static String info(String journey, int chapter, bool first) =>
+      '$journey · Capítulo ${chapter + 1} · ${kinds[first ? 1 : 2]}';
+  static String detail(
+    int practices,
+    int distinct,
+    int repeats,
+    int days,
+    int weeks,
+    int chapters,
+    int journeys,
+    int seeds,
+  ) =>
+      'Práticas: $practices · Atividades diferentes: $distinct · Repetições: $repeats\nDias com prática: $days · Semanas com prática: $weeks\nCapítulos concluídos: $chapters · Jornadas concluídas: $journeys\nSementes novas: $seeds';
+  static String awards(String titles) => 'Conquistas no período · $titles';
   static const title = 'Assinatura familiar';
   static const manage = 'Minhas compras de teste';
   static const channel = 'Simulação local · sem débito';

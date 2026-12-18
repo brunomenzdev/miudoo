@@ -12,6 +12,7 @@ import 'catalog.dart';
 import 'device.dart';
 import 'distribution.dart';
 import 'family.dart';
+import 'family_history.dart';
 import 'plan_page.dart';
 import 'billing_pt.dart';
 import 'family_suggestion.dart';
@@ -437,7 +438,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     });
   }
 
-  Widget historyRow(Json f, Json child, Json e) {
+  Widget historyRow(Json f, Json child, Json e, bool first) {
     final item = entries.where((item) => item.id == e['activity']).firstOrNull;
     final extra = widget.feed
         .authorized(additional: true)
@@ -451,6 +452,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     return ExpansionTile(
       key: ValueKey(e['intent']),
       tilePadding: EdgeInsets.zero,
+      subtitle: Text(BillingPt.info(e['journey'], e['chapter'], first)),
       title: Text(
         FamilyPt.event(
           e['title'],
@@ -637,8 +639,13 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         if (child != null) ...[
           gap,
           heading(FamilyPt.history, 24),
-          for (final e in child.list('events').reversed)
-            historyRow(f, child, e),
+          FamilyHistory(
+            key: ValueKey((child['id'], client.entitled)),
+            child: child,
+            extra: client.entitled,
+            now: widget.feed.now(),
+            row: (e, first) => historyRow(f, child, e, first),
+          ),
         ],
       ] else if (child != null) ...[
         label(child['name']),
