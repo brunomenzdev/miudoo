@@ -53,7 +53,7 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
         return family;
     }
 
-    public object View(Store store, string actor)
+    public object View(Store store, string actor,Billing? billing=null)
     {
         var grant = Access(actor);
         var now = DateTimeOffset.UtcNow;
@@ -64,6 +64,7 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
             decision = grant.Admin && vote?.Revision==Revision ?
                 new { vote.Action,vote.Child,vote.Member,approved=vote.Votes.Contains(actor) } : null,
             review = Held ? store.Get<Ticket>(store.Get<Review>(Id)!.Ticket)?.State : null,
+            plan = billing?.View(store,this,actor,now),
             personalized = Privacy.Personalized(store,actor),
             inactivity = grant.Admin ? store.Get<ReminderStage>(Id)?.Stage : null,
             validated = now.ToUnixTimeMilliseconds(),
@@ -104,7 +105,7 @@ record MutationReceipt(string Hash);
 record SetTarget(string Family, string Epoch, string Child, int Revision, DateOnly Week, int Days, string Operation);
 record UpdateProfile(string Family, string Epoch, string Child, int Revision, string Name, string Phase, string? Birth, string Operation);
 
-sealed class FamilyService(DemoCatalog catalog)
+sealed class FamilyService(DemoCatalog catalog,Billing billing)
 {
     public static string Operation(string? id) =>
         id is { Length: 32 } && id.All(Uri.IsHexDigit) ? id : throw new Denied(400, "intent");
@@ -114,7 +115,7 @@ sealed class FamilyService(DemoCatalog catalog)
         if (day == default || day > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(14))) throw new Denied(400, "day");
     }
 
-    private EntryRecord Record(EventInput input, string author, bool migration)
+    private EntryRecord Record(EventInput input, string author, bool migration,bool additional=false)
     {
         Operation(input.Intent);
         CheckDay(input.Day);
@@ -122,7 +123,7 @@ sealed class FamilyService(DemoCatalog catalog)
         var item = JsonNode.Parse(catalog.Read())!["entries"]!.AsArray().SingleOrDefault(row => row!["id"]!.GetValue<int>() == input.Activity);
         if (item == null || input.Version < 1 || item["version"]!.GetValue<int>() < input.Version ||
             input.Recorded == default || input.Recorded > DateTimeOffset.UtcNow.AddMinutes(2)) throw new Denied(400, "event");
-        if (item["access"]!.GetValue<string>() != "free") throw new Denied();
+        if (item["access"]!.GetValue<string>() != "free" && !additional) throw new Denied();
         if (!migration && (item["state"]!.GetValue<string>() is "withdrawn" or "suspended" ||
             item["version"]!.GetValue<int>() != input.Version)) throw new Denied(409, "catalog");
         return new EntryRecord(input, author, item["journey"]!.GetValue<string>(), item["chapter"]!.GetValue<int>(),
@@ -180,7 +181,7 @@ sealed class FamilyService(DemoCatalog catalog)
         }
         Post<CreateFamily>("create", (s,a,r) => Transfer(s,a,r.Intent,null,r.Name,r.Child,r.Confirmed));
         Post<AddChild>("add", (s,a,r) => Transfer(s,a,r.Intent,r.Family ?? throw new Denied(),null,r.Child,r.Confirmed));
-        Post<FamilyRef>("family", (s,a,r) => Family.Load(s,r.Family,a).View(s,a));
+        Post<FamilyRef>("family", (s,a,r) => Family.Load(s,r.Family,a).View(s,a,billing));
         Post<Empty>("list", (s,a,_) =>
         {
             var user = s.Get<Adult>(a)!;
@@ -232,7 +233,7 @@ sealed class FamilyService(DemoCatalog catalog)
             var f = Family.Load(s,r.Family,a);
             f.RequireAdmin(a);
             if (f.Access(r.Member).Admin) throw new Denied(409,"protected");
-            Governance.Detach(s,f,r.Member);
+            Governance.Detach(s,f,r.Member,billing);
             return new { revoked = true };
         });
         Post<WritePractice>("practice", Write);
@@ -298,7 +299,7 @@ sealed class FamilyService(DemoCatalog catalog)
                 throw new Denied(409, "conflict");
             return new { applied = true };
         }
-        var record = Record(incoming, actor, false);
+        var record = Record(incoming, actor, false,billing.Active(store,f.Id,DateTimeOffset.UtcNow));
         foreach (var child in children)
         {
             if (store.Get<DeletedEvent>(f.Id + child.Id + key) != null) throw new Denied(409, "removed");

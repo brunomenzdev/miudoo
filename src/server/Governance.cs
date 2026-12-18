@@ -9,7 +9,7 @@ static class Governance
     static void Audit(Store store, string family, string action) =>
         store.Put(Identity.Id(), new AccessAudit(family, action, DateTimeOffset.UtcNow));
 
-    public static void Map(WebApplication app, Database db)
+    public static void Map(WebApplication app, Database db,Billing billing)
     {
         app.MapPost("/v1/govern", IResult (HttpRequest http, ProtectedRequest r) =>
         {
@@ -20,11 +20,11 @@ static class Governance
                 return Identity.Consume(s, user.Email, r.Code) ? user.Email : null;
             });
             if (verified == null) return Results.BadRequest();
-            return db.Run<IResult>(s => Apply(s, Identity.Authenticate(s, http).Owner, verified, r));
+            return db.Run<IResult>(s => Apply(s, Identity.Authenticate(s, http).Owner, verified, r,billing));
         });
     }
 
-    static IResult Apply(Store s, string actor, string verified, ProtectedRequest r)
+    static IResult Apply(Store s, string actor, string verified, ProtectedRequest r,Billing billing)
     {
         var user = s.Get<Adult>(actor)!;
         if (user.Email != verified) throw new Denied();
@@ -34,7 +34,7 @@ static class Governance
         {
             var spaces = s.All<Family>().Where(f => f.Members.ContainsKey(actor)).ToList();
             if (spaces.Any(f => !CanLeave(f, actor))) return Results.Conflict(new { error = "protected" });
-            foreach (var space in spaces) Detach(s, space, actor);
+            foreach (var space in spaces) Detach(s, space, actor,billing);
             foreach (var space in s.All<Family>())
             {
                 var expired = space.Invites.Values.Where(i => i.Email == user.Email).ToList();
@@ -68,7 +68,7 @@ static class Governance
         if (r.Action == "leave")
         {
             if (!CanLeave(f, actor)) return Results.Conflict(new { error = "protected" });
-            Detach(s, f, actor);
+            Detach(s, f, actor,billing);
             return Results.Ok(new { state = "left" });
         }
         f.RequireAdmin(actor);
@@ -107,8 +107,11 @@ static class Governance
             return Results.Ok(new { state = "waiting" });
         }
         s.Remove<Approval>(f.Id);
-        if (r.Action == "family") Close(s, f);
-        else if (r.Action == "removeAdmin") Detach(s, f, r.Member!);
+        if (r.Action == "family") {
+            foreach(var member in f.Members.Keys)billing.Depart(s,f.Id,member);
+            Close(s, f);
+        }
+        else if (r.Action == "removeAdmin") Detach(s, f, r.Member!,billing);
         else
         {
             var id = r.Child!;
@@ -131,8 +134,9 @@ static class Governance
     static bool CanLeave(Family f, string actor) =>
         !f.Held && (!f.Access(actor).Admin || f.Members.Any(m => m.Key != actor && m.Value.Admin));
 
-    public static void Detach(Store s, Family f, string actor)
+    public static void Detach(Store s, Family f, string actor,Billing? billing=null)
     {
+        billing?.Depart(s,f.Id,actor);
         f.Members.Remove(actor);
         foreach (var i in f.Invites.Values.Where(i => i.Sender == actor).ToList()) f.Invites.Remove(i.Id);
         foreach (var c in f.Children.Values)

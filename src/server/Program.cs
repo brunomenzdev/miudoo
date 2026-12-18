@@ -7,15 +7,22 @@ var seed = Path.Combine(root, "mobile/android/app/src/debug/assets/internal.json
 var directory = Path.GetFullPath(Path.Combine(root, "../.scratch/astra-server"));
 Directory.CreateDirectory(directory);
 var catalog = new DemoCatalog(seed, directory);
+if (args is ["commercial-check"])
+{
+    CommercialChecks.Run(directory,seed);
+    return;
+}
 if (args is ["retention-check"])
 {
     RetentionChecks.Run(directory);
     return;
 }
 var database = new Database(directory);
+var price = int.TryParse(Environment.GetEnvironmentVariable("MIUDOO_TEST_CENTS"),out var value) && value>0 ? value : 1990;
+var billing=new Billing(new MonthlySimulator(),catalog,price);
 if (args is ["maintenance"])
 {
-    database.Run(store => { Retention.Sweep(store,DateTimeOffset.UtcNow,_=>false); return true; });
+    database.Run(store => { Retention.Sweep(store,DateTimeOffset.UtcNow,f=>billing.Active(store,f.Id,DateTimeOffset.UtcNow)); return true; });
     return;
 }
 if (args is ["mailbox"] && Console.IsInputRedirected && Console.IsOutputRedirected)
@@ -68,10 +75,11 @@ app.Use(async (context, next) =>
 });
 Identity.Map(app, database);
 Privacy.Map(app, database);
-Governance.Map(app, database);
+billing.Map(app,database);
+Governance.Map(app, database,billing);
 Retention.Map(app,database);
 Reminders.Map(app,database);
-new FamilyService(catalog).Map(app, database);
+new FamilyService(catalog,billing).Map(app, database);
 app.MapPost("/v1/help", (HelpRequest request) => Support.Receive(database, request));
 app.MapGet("/health", () => Results.Ok(new { mode = "synthetic" }));
 app.MapGet("/v1/catalog", (string challenge, HttpResponse response) =>
@@ -89,7 +97,7 @@ var stopping=app.Lifetime.ApplicationStopping;
 try
 {
     while(await ticker.WaitForNextTickAsync(stopping))
-        database.Run(store=>{Reminders.Tick(store,DateTimeOffset.UtcNow);return true;});
+        database.Run(store=>{billing.Tick(store,DateTimeOffset.UtcNow);Reminders.Tick(store,DateTimeOffset.UtcNow);return true;});
 }
 catch(OperationCanceledException) when(stopping.IsCancellationRequested) { }
 await app.WaitForShutdownAsync();
