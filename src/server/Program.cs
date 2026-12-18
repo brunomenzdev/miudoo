@@ -58,6 +58,7 @@ app.Use(async (context, next) =>
 });
 Identity.Map(app, database);
 Privacy.Map(app, database);
+Governance.Map(app, database);
 new FamilyService(catalog).Map(app, database);
 app.MapPost("/v1/help", (HelpRequest request) => Support.Receive(database, request));
 app.MapGet("/health", () => Results.Ok(new { mode = "synthetic" }));

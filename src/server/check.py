@@ -129,6 +129,44 @@ class PrivacyTests(unittest.TestCase):
         post("family", ref, login(new)["token"])
 
 
+class GovernanceTests(unittest.TestCase):
+    def test_concurrence_deletion_and_protected_review(self):
+        a, b = address(), address()
+        owner, partner = login(a)["token"], login(b)["token"]
+        original = transfer(2)
+        receipt = post("create", original, owner)
+        ref = dict(family=receipt["family"])
+        def govern(action, who=owner, expected=200, **extras):
+            body = {} if action == "account" else dict(ref, revision=post("family", ref, who)["revision"])
+            return post("govern", dict(body, code=issue(a if who == owner else b),
+                                       action=action, confirmed=True, **extras), who, expected)
+        govern("leave", expected=409)
+        govern("account", expected=409)
+        invite = post("invite", dict(ref, email=b, admin=False, children=[receipt["child"]]), owner)
+        post("reply", dict(ref, invite=invite["id"], accept=True), partner)
+        pid = next(m["id"] for m in post("family", ref, owner)["members"] if not m["mine"])
+        govern("family", partner, 403)
+        govern("promote", member=pid)
+        self.assertEqual(govern("child", child=receipt["child"])["state"], "waiting")
+        self.assertEqual(govern("child", child=receipt["child"])["state"], "waiting")
+        self.assertEqual(len(post("family", ref, partner)["children"]), 1)
+        govern("child", partner, child=receipt["child"])
+        self.assertEqual(post("family", ref, owner)["children"], [])
+        post("create", original, owner, 403)
+        self.assertEqual(govern("family", partner)["state"], "waiting")
+        govern("family")
+        post("family", ref, partner, 403)
+        post("family", ref, owner, 403)
+        govern("account", partner)
+        post("privacy", {}, partner, 401)
+        ref = dict(family=post("create", transfer(1), owner)["family"])
+        self.assertEqual(govern("dispute")["state"], "held")
+        self.assertEqual(post("family", ref, owner)["review"], "received")
+        govern("family", expected=409)
+        post("add", dict(ref, intent=secrets.token_hex(16), confirmed=True,
+                         child=transfer()["child"]), owner, 409)
+
+
 class SharingTests(unittest.TestCase):
     def test_transfer_selective_access_sync_conflicts_and_revocation(self):
         email = address()

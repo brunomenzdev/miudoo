@@ -55,7 +55,7 @@ static class Privacy
         Post<PrepareExport>("export", (s,session,user,r) =>
         {
             var family = r.Family == null ? null : Family.Load(s,r.Family,user.Id);
-            family?.RequireAdmin(user.Id);
+            if (family!=null && !family.Access(user.Id).Admin) throw new Denied();
             if (!Identity.Consume(s,user.Email,r.Code)) return Results.BadRequest();
             var now = DateTimeOffset.UtcNow;
             s.RemoveWhere<ExportPermit>(p=>p.Created.AddHours(24)<=now);
@@ -70,7 +70,7 @@ static class Privacy
             if (permit == null || permit.Owner != user.Id || permit.Session != session.Id ||
                 now < permit.Created || now >= permit.Created.AddHours(24)) throw new Denied();
             var family = permit.Family == null ? null : Family.Load(s,permit.Family,user.Id);
-            family?.RequireAdmin(user.Id);
+            if (family!=null && !family.Access(user.Id).Admin) throw new Denied();
             if (family?.Access(user.Id).Epoch != permit.Epoch) throw new Denied();
             return Results.Ok(Report(s,user,family));
         });

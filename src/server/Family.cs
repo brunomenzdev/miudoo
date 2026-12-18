@@ -22,7 +22,7 @@ record Learner(string Id, string Name, string Phase, string? Birth, Dictionary<s
     List<Goal> Goals, int Revision);
 record Invite(string Id, string Email, string Sender, bool Admin, string[] Children, DateTimeOffset Expires);
 record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictionary<string,Learner> Children,
-    Dictionary<string,Invite> Invites, int Revision, DateTimeOffset Active)
+    Dictionary<string,Invite> Invites, int Revision, DateTimeOffset Active, bool Held=false)
 {
     public Grant Access(string actor)
     {
@@ -40,6 +40,7 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
     public void RequireAdmin(string actor)
     {
         if (!Access(actor).Admin) throw new Denied();
+        if (Held) throw new Denied(409,"protected");
     }
 
     public void Save(Store store) => store.Put(Id, this with { Revision = Revision + 1, Active = DateTimeOffset.UtcNow });
@@ -56,9 +57,13 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
     {
         var grant = Access(actor);
         var now = DateTimeOffset.UtcNow;
+        var vote=store.Get<Approval>(Id);
         return new
         {
-            Id, Name, Revision, grant.Admin, grant.Epoch,
+            Id, Name, Revision, grant.Admin, grant.Epoch, Held,
+            decision = grant.Admin && vote?.Revision==Revision ?
+                new { vote.Action,vote.Child,vote.Member,approved=vote.Votes.Contains(actor) } : null,
+            review = Held ? store.Get<Ticket>(store.Get<Review>(Id)!.Ticket)?.State : null,
             personalized = Privacy.Personalized(store,actor),
             validated = now.ToUnixTimeMilliseconds(),
             children = Children.Values.Where(c => grant.Allows(c.Id)).Select(c => new
@@ -211,6 +216,7 @@ sealed class FamilyService(DemoCatalog catalog)
         Post<Reply>("reply", (s,a,r) =>
         {
             var f = s.Get<Family>(r.Family) ?? throw new Denied();
+            if (f.Held) throw new Denied(409,"protected");
             if (!f.Invites.TryGetValue(r.Invite, out var i) || i.Email != s.Get<Adult>(a)!.Email ||
                 i.Expires <= DateTimeOffset.UtcNow || !f.Members.TryGetValue(i.Sender, out var sender) || !sender.Admin ||
                 i.Children.Any(id => !f.Children.ContainsKey(id)) || f.Members.ContainsKey(a)) throw new Denied();
@@ -224,8 +230,7 @@ sealed class FamilyService(DemoCatalog catalog)
             var f = Family.Load(s,r.Family,a);
             f.RequireAdmin(a);
             if (f.Access(r.Member).Admin) throw new Denied(409,"protected");
-            f.Members.Remove(r.Member);
-            f.Save(s);
+            Governance.Detach(s,f,r.Member);
             return new { revoked = true };
         });
         Post<WritePractice>("practice", Write);
@@ -310,6 +315,7 @@ sealed class FamilyService(DemoCatalog catalog)
         var child = f.Child(actor,request.Child);
         var id = Operation(request.Intent);
         if (grant.Epoch != request.Epoch) throw new Denied();
+        if (f.Held && request.Action=="delete") throw new Denied(409,"protected");
         if (request.Operation != null && Repeated(store, actor, request.Operation, request)) return new { applied = true };
         if (!child.Events.TryGetValue(id,out var e) ||
             e.Author != actor && (!grant.Admin || request.Action == "assess")) throw new Denied();
