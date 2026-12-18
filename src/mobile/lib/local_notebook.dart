@@ -15,8 +15,10 @@ import 'practice.dart';
 import 'garden_view.dart';
 import 'history_view.dart';
 import 'weekly.dart';
+import 'preferences.dart';
+import 'profile_form.dart';
 
-enum _Page { today, explore, detail, garden, history }
+enum _Page { today, explore, detail, garden, history, profile }
 
 class LocalNotebook extends StatefulWidget {
   const LocalNotebook({
@@ -39,9 +41,8 @@ class _LocalNotebookState extends State<LocalNotebook>
   LocalBook get book => widget.book;
   Distribution get feed => widget.feed;
   late final Device device = widget.device ?? Device();
-  final name = TextEditingController();
-  String phase = '';
-  bool loading = true, failed = false, invalid = false, saved = false;
+  String? visit;
+  bool loading = true, failed = false, saved = false;
   _Page page = _Page.today, origin = _Page.today;
   Timer? expiry, poll;
   bool active = true, resumePending = false;
@@ -68,7 +69,6 @@ class _LocalNotebookState extends State<LocalNotebook>
     WidgetsBinding.instance.removeObserver(this);
     expiry?.cancel();
     poll?.cancel();
-    name.dispose();
     super.dispose();
   }
 
@@ -76,6 +76,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     active = state == AppLifecycleState.resumed;
     if (active && !failed) {
+      if (!book.ready || page == _Page.profile) return;
       if (loading || feed.checking) {
         resumePending = true;
       } else {
@@ -194,6 +195,7 @@ class _LocalNotebookState extends State<LocalNotebook>
 
   void go(_Page next) {
     setState(() {
+      if (next == _Page.today) visit = null;
       page = next;
       saved = offer = false;
     });
@@ -262,59 +264,30 @@ class _LocalNotebookState extends State<LocalNotebook>
         ),
       ];
     }
-    if (book.name.isEmpty) {
+    if (!book.ready || page == _Page.profile) {
       return [
-        heading(LocalPt.start),
-        gap,
-        const Text(LocalPt.intro),
-        gap,
-        const Text(LocalPt.loss),
-        space,
-        TextField(
-          controller: name,
-          maxLength: 48,
-          decoration: const InputDecoration(labelText: LocalPt.name),
+        ProfileForm(
+          book: book,
+          now: feed.now,
+          entries: feed.entries,
+          save: (name, phase, options) => write(
+            () => book.profile(name, phase, options: options),
+            then: _Page.today,
+          ),
+          clear: () => write(book.clear, then: _Page.today),
         ),
-        gap,
-        label(LocalPt.phase),
-        gap,
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final p in LocalBook.phases)
-              control(
-                LocalPt.band(p),
-                () => setState(() {
-                  phase = p;
-                }),
-                selected: p == phase,
-              ),
-          ],
-        ),
-        space,
-        if (invalid) live(LocalPt.invalid),
-        control(LocalPt.save, () {
-          if (name.text.trim().isEmpty || phase.isEmpty) {
-            setState(() {
-              invalid = true;
-            });
-            return;
-          }
-          write(() => book.profile(name.text, phase));
-        }, primary: true),
-        gap,
-        legacy(),
+        if (book.ready) control(LocalPt.back, back) else legacy(),
       ];
     }
     final garden = Garden(book.events, 'local');
-    final rows = feed.entries
-        .where(
-          (e) =>
-              e.phaseKey == book.phase ||
-              page == _Page.detail && e.id == selected,
-        )
-        .toList();
+    final phase = book.phaseAt(feed.now());
+    final group = page == _Page.explore
+        ? visit ?? (phase == outside ? ageBands.first : phase)
+        : page == _Page.detail
+        ? feed.entries.where((e) => e.id == selected).firstOrNull?.phaseKey ??
+              phase
+        : phase;
+    final rows = feed.entries.where((e) => e.phaseKey == group).toList();
     final suggestion =
         rows
             .where((e) => !garden.completed(e.journey, e.chapter))
@@ -324,7 +297,12 @@ class _LocalNotebookState extends State<LocalNotebook>
         ? rows.where((e) => e.id == selected).firstOrNull
         : suggestion;
     return [
-      label('${book.name} · ${LocalPt.band(book.phase)}'),
+      label('${book.name} · ${LocalPt.band(phase)}'),
+      if (group != phase) ...[
+        gap,
+        label(LocalPt.band(group)),
+        const Text(LocalPt.visit),
+      ],
       gap,
       if (page == _Page.garden)
         GardenView(
@@ -350,6 +328,14 @@ class _LocalNotebookState extends State<LocalNotebook>
       if (page == _Page.explore) ...[
         heading(LocalPt.explore),
         gap,
+        choices(
+          ageBands.map(LocalPt.band).toList(),
+          ageBands.indexOf(group),
+          (i) => setState(() {
+            visit = ageBands[i];
+          }),
+        ),
+        gap,
         for (final item in rows) ...[
           line(),
           control(item.name, () => open(item)),
@@ -359,14 +345,19 @@ class _LocalNotebookState extends State<LocalNotebook>
       ],
       if (page == _Page.today) ...[heading(LocalPt.today, 44), gap],
       if (page != _Page.garden && page != _Page.history && entry == null) ...[
-        live(LocalPt.gap),
+        live(
+          page == _Page.today && phase == outside
+              ? LocalPt.uncovered
+              : LocalPt.gap,
+        ),
         if (page == _Page.detail &&
             rows.any((e) => e.equivalents.contains(selected)))
           for (final item in rows.where(
             (e) => e.equivalents.contains(selected),
           ))
             control(LocalPt.equivalent(item), () => open(item), primary: true),
-        control(LocalPt.retry, refresh),
+        if (page != _Page.today || phase != outside)
+          control(LocalPt.retry, refresh),
       ],
       if (entry != null && (page == _Page.today || page == _Page.detail)) ...[
         if (page == _Page.today) ...[const Text(LocalPt.reason), space],
@@ -381,6 +372,7 @@ class _LocalNotebookState extends State<LocalNotebook>
         ] else ...[
           if (resumed) ...[label(LocalPt.resume), gap],
           ActivityGuide(
+            initial: book.preferences.support ?? Support.direct,
             key: ValueKey((entry.id, entry.version)),
             item: entry,
             device: device,
@@ -407,6 +399,7 @@ class _LocalNotebookState extends State<LocalNotebook>
         control(LocalPt.explore, () => go(_Page.explore)),
         control(LocalPt.garden, () => go(_Page.garden)),
         control(LocalPt.history, () => go(_Page.history)),
+        control(LocalPt.settings, () => go(_Page.profile)),
         legacy(),
       ] else
         control(LocalPt.back, back),
@@ -429,7 +422,7 @@ class _LocalNotebookState extends State<LocalNotebook>
     child: Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          key: ValueKey((page, book.name, loading)),
+          key: ValueKey((page, book.ready, loading)),
           padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

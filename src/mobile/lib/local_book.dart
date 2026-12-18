@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'journal.dart';
 import 'practice.dart';
 import 'weekly.dart';
+import 'preferences.dart';
 
 class LocalBook {
   LocalBook(this.storage);
@@ -27,7 +28,12 @@ class LocalBook {
   bool _offered = false;
   bool get offered => _offered;
 
-  static const phases = ['6-11', '12-23', '24-35', '36-47'];
+  static const phases = ageBands;
+  Preferences _preferences = const Preferences();
+  Preferences get preferences => _preferences;
+  bool _draft = false;
+  bool get ready => !_draft && name.isNotEmpty;
+  String phaseAt(DateTime time) => preferences.phase(phase, time);
 
   String _encode(
     int revision,
@@ -37,6 +43,8 @@ class LocalBook {
     int? open,
     WeeklyPlan? weekly,
     bool? offered,
+    Preferences? options,
+    bool draft = false,
   }) => jsonEncode({
     'schema': 2,
     'revision': revision,
@@ -46,6 +54,9 @@ class LocalBook {
     'open': ?open,
     if ((weekly ?? plan).changes.isNotEmpty) 'goals': (weekly ?? plan).toJson(),
     if (offered ?? _offered) 'offered': true,
+    if ((options ?? preferences) != const Preferences())
+      'preferences': (options ?? preferences).toJson(),
+    if (draft) 'draft': true,
   });
 
   void _accept(String? raw) {
@@ -56,13 +67,24 @@ class LocalBook {
     final int? open = data?['open'];
     final weekly = WeeklyPlan.decode(data?['goals'] ?? []);
     final bool offered = data?['offered'] ?? false;
+    final bool draft = data?['draft'] ?? false;
+    final options = data?['preferences'] == null
+        ? const Preferences()
+        : Preferences.decode(data!['preferences']);
     final events = data == null
         ? <Practice>[]
         : [for (final e in data['events']) Practice.decode(e)];
     if (data != null &&
         (revision < 1 ||
-            name.trim().isEmpty ||
-            !phases.contains(phase) ||
+            !draft && name.trim().isEmpty ||
+            draft &&
+                (events.isNotEmpty ||
+                    open != null ||
+                    offered ||
+                    weekly.changes.isNotEmpty) ||
+            !(phases.contains(phase) ||
+                phase == outside ||
+                draft && phase.isEmpty) ||
             events.any((e) => e.child != 'local' || e.author != 'adult') ||
             events.map((e) => e.intent).toSet().length != events.length ||
             open != null && (open < 100 || open > 131) ||
@@ -75,10 +97,14 @@ class LocalBook {
                   open: open,
                   weekly: weekly,
                   offered: offered,
+                  options: options,
+                  draft: draft,
                 ))) {
       throw const FormatException('Unsupported local book');
     }
     _name = name;
+    _preferences = options;
+    _draft = draft;
     _phase = phase;
     _open = open;
     _plan = weekly;
@@ -101,15 +127,40 @@ class LocalBook {
     }
   }
 
-  Future<Outcome> profile(String name, String phase) {
-    if (name.trim().isEmpty || !phases.contains(phase)) {
+  Future<Outcome> profile(String name, String phase, {Preferences? options}) {
+    if (name.trim().isEmpty || !phases.contains(phase) && phase != outside) {
       throw ArgumentError('Invalid profile');
     }
-    return _write(_encode(_revision + 1, name.trim(), phase, events));
+    return _write(
+      _encode(_revision + 1, name.trim(), phase, events, options: options),
+    );
   }
 
+  Future<Outcome> saveDraft(String name, String phase, Preferences options) {
+    if (ready ||
+        phase.isNotEmpty && !phases.contains(phase) && phase != outside) {
+      throw StateError('Invalid draft');
+    }
+    return _write(
+      _encode(_revision + 1, name, phase, [], options: options, draft: true),
+    );
+  }
+
+  Future<Outcome> clear() => _write(
+    _encode(
+      _revision + 1,
+      '',
+      '',
+      [],
+      options: const Preferences(),
+      weekly: WeeklyPlan.initial,
+      offered: false,
+      draft: true,
+    ),
+  );
+
   Future<Outcome> bookmark(int? id) {
-    if (name.isEmpty || id != null && (id < 100 || id > 131)) {
+    if (!ready || id != null && (id < 100 || id > 131)) {
       throw ArgumentError('Invalid activity');
     }
     return _write(_encode(_revision + 1, name, phase, events, open: id));
@@ -119,7 +170,7 @@ class LocalBook {
     if (!_loaded ||
         busy ||
         uncertain ||
-        name.isEmpty ||
+        !ready ||
         event.child != 'local' ||
         event.author != 'adult') {
       throw StateError('Invalid confirmation');
@@ -138,7 +189,7 @@ class LocalBook {
   }
 
   Future<Outcome> setGoal(DateTime now, int days) {
-    if (name.isEmpty) throw StateError('No profile');
+    if (!ready) throw StateError('No profile');
     final weekly = plan.update(now, days, summary.days(now));
     return _write(
       _encode(

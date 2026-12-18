@@ -62,7 +62,38 @@ abstract final class LocalPt {
       'Os registros ficam neste aparelho. Desinstalar o app pode apagá-los.';
   static const name = 'Nome fictício';
   static const phase = 'Escolha uma faixa orientativa';
-  static String band(String value) => '${value.replaceAll('-', '–')} meses';
+  static String band(String value) =>
+      value == 'outside' ? outside : '${value.replaceAll('-', '–')} meses';
+  static const outside = 'Fora das faixas do catálogo';
+  static const uncovered =
+      'Ainda não há uma jornada para essa idade. Você pode explorar as fichas sem assumir que sejam adequadas.';
+  static const visit =
+      'Exploração livre · Confira a faixa e as condições antes de escolher. A jornada principal não muda.';
+  static const settings = 'Perfil e preferências';
+  static const clear = 'Limpar perfil local';
+  static const clearWarning =
+      'Apagar o nome, as preferências e todas as práticas deste perfil neste aparelho? O jardim também será apagado. Esta ação não pode ser desfeita.';
+  static const birth = 'Informar mês e ano';
+  static const removeBirth = 'Continuar sem a data';
+  static const birthLabel = 'Nascimento fictício · MM/AAAA';
+  static const birthHint =
+      'Opcional. O mês e o ano ajudam a sugerir uma faixa. Escolha manualmente se a transição ainda não fizer sentido.';
+  static const autoPhase = 'Atualizar a faixa pelo mês';
+  static const invalidBirth = 'Informe mês e ano válidos, até o mês atual.';
+  static const draftError =
+      'Não foi possível salvar o cadastro. Verifique o armazenamento e tente de novo.';
+  static const more = 'Ajustar tempo e apoio';
+  static const time = 'Tempo habitual';
+  static const english = 'Como prefere o apoio em inglês?';
+  static const englishHint =
+      'Opcional. Sua escolha muda só a apresentação das instruções.';
+  static const any = 'Sem preferência';
+  static const routine = 'Rotinas preferidas';
+  static const reduced = 'Usar menos personalização';
+  static const reducedHint =
+      'Ignorar notas e padrões de prática nas sugestões, mantendo a continuidade e as condições que você informou.';
+  static const reset = 'Redefinir preferências';
+  static String limit(int n) => n == 0 ? any : 'Até $n min';
   static const save = 'Guardar perfil';
   static const invalid = 'Informe um nome fictício e escolha uma faixa.';
   static const legacy = 'Ensaio separado · Brisa e Trama';

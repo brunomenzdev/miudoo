@@ -13,11 +13,13 @@ class ActivityGuide extends StatefulWidget {
     required this.device,
     required this.available,
     required this.hasEquivalent,
+    required this.initial,
   });
   final Entry item;
   final Device device;
   final bool Function() available;
   final bool hasEquivalent;
+  final Support initial;
 
   @override
   State<ActivityGuide> createState() => _ActivityGuideState();
@@ -25,7 +27,7 @@ class ActivityGuide extends StatefulWidget {
 
 class _ActivityGuideState extends State<ActivityGuide>
     with WidgetsBindingObserver {
-  Support support = Support.direct;
+  late Support support = widget.initial;
   bool playing = false, unavailable = false;
   int generation = 0;
 
