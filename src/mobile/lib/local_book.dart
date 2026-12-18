@@ -72,8 +72,9 @@ class LocalBook {
   }
 
   Future<Outcome> profile(String name, String phase) {
-    if (name.trim().isEmpty || !phases.contains(phase))
+    if (name.trim().isEmpty || !phases.contains(phase)) {
       throw ArgumentError('Invalid profile');
+    }
     return _write(_encode(_revision + 1, name.trim(), phase, events));
   }
 
@@ -83,12 +84,14 @@ class LocalBook {
         uncertain ||
         name.isEmpty ||
         event.child != 'local' ||
-        event.author != 'adult')
+        event.author != 'adult') {
       throw StateError('Invalid confirmation');
+    }
     for (final previous in events) {
       if (previous.intent == event.intent) {
-        if (jsonEncode(previous) != jsonEncode(event))
+        if (jsonEncode(previous) != jsonEncode(event)) {
           throw StateError('Intent reused');
+        }
         return Future.value(Outcome.saved);
       }
     }

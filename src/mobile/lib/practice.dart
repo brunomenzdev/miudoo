@@ -103,8 +103,9 @@ class Garden {
     for (final event in history.where((e) => e.child == child)) {
       final encoded = jsonEncode(event);
       if (seen.containsKey(event.intent)) {
-        if (seen[event.intent] != encoded)
+        if (seen[event.intent] != encoded) {
           throw StateError('Conflicting intent');
+        }
         continue;
       }
       seen[event.intent] = encoded;

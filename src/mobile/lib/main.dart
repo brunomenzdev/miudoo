@@ -1,5 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+
+import 'local_book.dart';
+import 'local_notebook.dart';
+
 import 'catalog.dart';
 import 'recommend.dart';
 import 'distribution.dart';
@@ -12,11 +17,22 @@ import 'device.dart';
 import 'journal.dart';
 import 'pt.dart';
 
-void main() =>
-    runApp(Caderno(device: Device(), distribution: localDistribution()));
+void main() => runApp(
+  Caderno(
+    device: Device(),
+    distribution: localDistribution(),
+    internal: kDebugMode,
+  ),
+);
 
 class Caderno extends StatelessWidget {
-  const Caderno({super.key, required this.device, required this.distribution});
+  const Caderno({
+    super.key,
+    required this.device,
+    required this.distribution,
+    this.internal = false,
+  });
+  final bool internal;
   final Device device;
   final Distribution distribution;
   @override
@@ -37,7 +53,13 @@ class Caderno extends StatelessWidget {
         bodyMedium: TextStyle(fontSize: 16, height: 1.4, color: ink),
       ),
     ),
-    home: Notebook(device: device, distribution: distribution),
+    home: internal
+        ? LocalNotebook(
+            book: LocalBook(BookStorage()),
+            feed: internalDistribution(),
+            legacy: Notebook(device: device, distribution: distribution),
+          )
+        : Notebook(device: device, distribution: distribution),
   );
 }
 
