@@ -21,6 +21,7 @@ import 'daily.dart';
 import 'suggestion.dart';
 import 'today_controls.dart';
 import 'journey_view.dart';
+import 'reminders.dart';
 
 enum _Page { today, explore, detail, garden, history, profile, journey }
 
@@ -585,6 +586,16 @@ class _LocalNotebookState extends State<LocalNotebook>
         control(LocalPt.journey, () => go(_Page.journey)),
         control(LocalPt.garden, () => go(_Page.garden)),
         control(LocalPt.history, () => go(_Page.history)),
+        if (book.events.isNotEmpty)
+          control(
+            LocalPt.reminders,
+            () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => ReminderPage(device: device),
+              ),
+            ),
+          ),
         control(LocalPt.settings, () => go(_Page.profile)),
         legacy(),
       ] else

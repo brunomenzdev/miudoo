@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 import 'journal.dart';
@@ -5,6 +7,16 @@ import 'distribution.dart';
 import 'test_service.dart';
 
 class Device implements Storage {
+  Future<bool> permission() async =>
+      await channel.invokeMethod<bool>('noticePermission') ?? false;
+  Future<Map<String, dynamic>> reminders([
+    Map<String, dynamic>? changes,
+  ]) async => jsonDecode(
+    (await channel.invokeMethod<String>(
+      'reminders',
+      changes == null ? null : jsonEncode(changes),
+    ))!,
+  );
   static const channel = MethodChannel('caderno');
   @override
   Future<String?> read() => channel.invokeMethod<String>('read');

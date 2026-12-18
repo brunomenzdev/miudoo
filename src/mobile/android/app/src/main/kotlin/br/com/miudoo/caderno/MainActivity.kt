@@ -11,12 +11,21 @@ import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     companion object {
-        private val writer = Executors.newSingleThreadExecutor()
+        internal val writer = Executors.newSingleThreadExecutor()
     }
     private var speaker: TextToSpeech? = null
     private var ready = false
     private var playback: MethodChannel.Result? = null
     private var serial = 0
+    private var permission: MethodChannel.Result? = null
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 701) {
+            permission?.success(grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+            permission = null
+        }
+    }
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
@@ -24,6 +33,24 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(engine.dartExecutor.binaryMessenger, "caderno").setMethodCallHandler { call, result ->
             when (call.method) {
+                "noticePermission" -> {
+                    if (android.os.Build.VERSION.SDK_INT < 33 || PracticeAlarm.allowed(this)) {
+                        result.success(PracticeAlarm.allowed(this))
+                    } else if (permission != null) {
+                        result.success(false)
+                    } else {
+                        permission = result
+                        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 701)
+                    }
+                }
+                "reminders" -> writer.execute {
+                    try {
+                        val state = PracticeAlarm.configure(this, call.arguments as? String)
+                        runOnUiThread { result.success(state) }
+                    } catch (_: Exception) {
+                        runOnUiThread { result.error("reminders", null, null) }
+                    }
+                }
                 "internalSeed" -> writer.execute {
                     try {
                         val seed = assets.open("internal.json").bufferedReader().use { it.readText() }
@@ -61,6 +88,9 @@ class MainActivity : FlutterActivity() {
                             } catch (error: Exception) {
                                 file.failWrite(stream)
                                 throw error
+                            }
+                            if (call.method == "replaceBook" && org.json.JSONObject(bytes.decodeToString()).optBoolean("draft")) {
+                                PracticeAlarm.configure(this, null)
                             }
                             runOnUiThread { result.success(null) }
                         }

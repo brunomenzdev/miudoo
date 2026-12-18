@@ -5,6 +5,24 @@ import 'assessment.dart';
 import 'suggestion.dart';
 
 abstract final class LocalPt {
+  static const reminders = 'Lembretes de prática';
+  static const reminderHint =
+      'Opcional. Um lembrete de teste por dia, só nesta caixa, se ainda não houver prática. Horário local, com silêncio das 21h às 7h. Ao ativar, autorize as notificações no Android.';
+  static const reminderOn = 'Lembrete ativo';
+  static const reminderOff = 'Lembrete desligado';
+  static const activateReminder = 'Ativar lembrete';
+  static const saveReminder = 'Guardar horário e dias';
+  static const pauseReminder = 'Pausar lembrete';
+  static const permissionDenied =
+      'O Android não autorizou o lembrete. Você pode continuar sem ele ou ajustar a permissão nas configurações do aparelho.';
+  static const reminderError =
+      'Não foi possível conferir o lembrete. Tente de novo.';
+  static const reminderInvalid =
+      'Selecione pelo menos um dia e um horário entre 7h e 20h59.';
+  static const week = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+  static const noticeToday =
+      'Se for um bom momento, há uma sugestão para hoje.';
+  static String reminderTime(String time) => 'Horário · $time';
   static const whyNow = 'Por que agora?';
   static String match(Entry item, Moment moment) => [
     '${item.journey} · Capítulo ${item.chapter + 1} · ${band(item.phaseKey)}',
