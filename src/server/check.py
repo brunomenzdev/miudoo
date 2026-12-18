@@ -124,6 +124,23 @@ class SharingTests(unittest.TestCase):
         visible = post("family", ref, carer)
         self.assertEqual([c["id"] for c in visible["children"]], [first])
         self.assertIsNone(visible["children"][0]["birth"])
+        profile = dict(ref, epoch=before["epoch"], child=first, revision=1, name="Lua", phase="12-23",
+                       operation=secrets.token_hex(16))
+        post("profile", dict(profile, epoch=visible["epoch"]), carer, 403)
+        post("profile", profile, owner)
+        post("profile", profile, owner)
+        post("profile", dict(profile, name="Sol"), owner, 409)
+        today = datetime.now(timezone.utc).date()
+        target = dict(ref, epoch=before["epoch"], child=first, revision=2, days=5,
+                      week=(today - timedelta(days=today.weekday())).isoformat(), operation=secrets.token_hex(16))
+        post("target", dict(target, epoch=visible["epoch"]), carer, 403)
+        post("target", dict(target, days=9), owner, 400)
+        post("target", target, owner)
+        post("target", target, owner)
+        post("target", dict(target, operation=secrets.token_hex(16)), owner, 409)
+        updated_child = post("family", ref, carer)["children"][0]
+        self.assertEqual(updated_child["revision"], 3)
+        self.assertEqual(updated_child["goals"][0]["days"], 5)
         record = visible["children"][0]["events"][0]
         self.assertIsNone(record["assessment"]["leading"])
         self.assertEqual(record["assessment"]["score"], 4)

@@ -91,8 +91,11 @@ record InviteInput(string Family, string Email, bool Admin, string[] Children);
 record Reply(string Family, string Invite, bool Accept);
 record ManageMember(string Family, string Member);
 record WritePractice(string Family, string Epoch, string[] Children, EventInput Event, bool Separate);
-record ChangePractice(string Family, string Epoch, string Child, string Intent, int Revision, DateOnly? Day, Rating? Assessment, string Action);
+record ChangePractice(string Family, string Epoch, string Child, string Intent, int Revision, DateOnly? Day, Rating? Assessment, string Action, string? Operation = null);
 record DeletedEvent(string Intent);
+record MutationReceipt(string Hash);
+record SetTarget(string Family, string Epoch, string Child, int Revision, DateOnly Week, int Days, string Operation);
+record UpdateProfile(string Family, string Epoch, string Child, int Revision, string Name, string Phase, string? Birth, string Operation);
 
 sealed class FamilyService(DemoCatalog catalog)
 {
@@ -226,6 +229,50 @@ sealed class FamilyService(DemoCatalog catalog)
         });
         Post<WritePractice>("practice", Write);
         Post<ChangePractice>("change", Change);
+        Post<SetTarget>("target", (s,a,r) => {
+            var f = Family.Load(s,r.Family,a);
+            f.RequireAdmin(a);
+            var c = f.Child(a,r.Child);
+            if (f.Access(a).Epoch != r.Epoch) throw new Denied();
+            if (Repeated(s,a,r.Operation,r)) return new { applied = true };
+            if (c.Revision != r.Revision) throw new Denied(409,"conflict");
+            CheckDay(r.Week);
+            if (r.Week.DayOfWeek != DayOfWeek.Monday || r.Days is < 0 or > 7 ||
+                c.Goals.Any(g => g.Week > r.Week)) throw new Denied(400);
+            var previous = c.Goals.LastOrDefault();
+            var limit = previous?.Days ?? 2;
+            if (previous?.Week == r.Week && previous.ProtectedDays > 0)
+                limit = limit == 0 ? previous.ProtectedDays : Math.Min(limit, previous.ProtectedDays);
+            var days = c.Events.Values.Select(e => e.Data.Day).Distinct().Count(d => d >= r.Week && d < r.Week.AddDays(7));
+            var goals = c.Goals.Where(g => g.Week < r.Week).ToList();
+            goals.Add(new Goal(r.Week,r.Days,days >= limit ? limit : 0));
+            f.Children[c.Id] = c with { Goals = goals, Revision = c.Revision+1 };
+            f.Save(s);
+            return new { applied = true };
+        });
+        Post<UpdateProfile>("profile", (s,a,r) => {
+            var f = Family.Load(s,r.Family,a);
+            f.RequireAdmin(a);
+            var c = f.Child(a,r.Child);
+            if (f.Access(a).Epoch != r.Epoch) throw new Denied();
+            if (Repeated(s,a,r.Operation,r)) return new { applied = true };
+            if (c.Revision != r.Revision) throw new Denied(409,"conflict");
+            var clean = Import(new LearnerInput(r.Name,r.Phase,r.Birth,[],[]),a);
+            f.Children[c.Id] = c with { Name = clean.Name, Phase = clean.Phase, Birth = clean.Birth, Revision = c.Revision+1 };
+            f.Save(s);
+            return new { applied = true };
+        });
+    }
+
+    static bool Repeated(Store store, string actor, string operation, object request)
+    {
+        var key = actor + Operation(operation);
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(request)));
+        var receipt = store.Get<MutationReceipt>(key);
+        if (receipt != null && receipt.Hash != hash) throw new Denied(409,"conflict");
+        if (receipt == null) store.Put(key,new MutationReceipt(hash));
+        return receipt != null;
     }
 
     object Write(Store store, string actor, WritePractice request)
@@ -261,7 +308,9 @@ sealed class FamilyService(DemoCatalog catalog)
         var grant = f.Access(actor);
         var child = f.Child(actor,request.Child);
         var id = Operation(request.Intent);
-        if (grant.Epoch != request.Epoch || !child.Events.TryGetValue(id,out var e) ||
+        if (grant.Epoch != request.Epoch) throw new Denied();
+        if (request.Operation != null && Repeated(store, actor, request.Operation, request)) return new { applied = true };
+        if (!child.Events.TryGetValue(id,out var e) ||
             e.Author != actor && (!grant.Admin || request.Action == "assess")) throw new Denied();
         if (request.Revision != e.Revision) throw new Denied(409, "conflict");
         switch (request.Action)
