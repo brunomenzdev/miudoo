@@ -135,6 +135,21 @@ void main() {
     expect(recovered.pending, isEmpty);
     expect(SharedHistory(profile(recovered)).events.length, 2);
     expect((await c.call('payments', {})).list('payments').length, 1);
+    final previous = recovered.currentId!;
+    await recovered.logout();
+    expect(await disk.read(), '{}');
+    final replacement = FamilyClient(disk, service);
+    await identify(replacement);
+    await replacement.load();
+    expect(replacement.signedIn, isTrue);
+    expect(replacement.snapshot, isNull);
+    expect(replacement.selected, isNull);
+    expect(replacement.pending, isEmpty);
+    expect((await replacement.call('payments', {})).list('payments'), isEmpty);
+    await expectLater(
+      replacement.refresh(previous),
+      throwsA(isA<ServiceFailure>().having((e) => e.status, 'status', 403)),
+    );
   });
   test('lost receipts survive client replacement and revocation purges stale grants', () async {
     DateTime? clock;

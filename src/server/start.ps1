@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot)
 $public = Join-Path $root '.scratch/astra-server/public.pem'
 $adb = Join-Path $env:LOCALAPPDATA 'Android/Sdk/platform-tools/adb.exe'
+if ($Device -notmatch '^emulator-\d+$' -or (& $adb -s $Device emu avd name | Select-Object -First 1) -notmatch '^Miudoo(Astra|Acceptance)\s*$') { throw 'Expected dedicated MiudooAstra or MiudooAcceptance emulator' }
+if ((& $adb -s $Device shell getprop sys.boot_completed) -ne '1') { throw 'Wait for Android to finish booting before pairing.' }
 if (!$PairOnly) {
     [void][System.IO.Directory]::CreateDirectory((Join-Path $root '.scratch'))
     dotnet build $PSScriptRoot
@@ -15,7 +17,6 @@ if (!$PairOnly) {
     } until (Select-String -Path (Join-Path $root '.scratch/astra-service.log') -SimpleMatch 'service ready' -Quiet)
     Write-Output "Miudoo service PID $($service.Id)"
 }
-if ($Device -notmatch '^emulator-\d+$' -or (& $adb -s $Device emu avd name | Select-Object -First 1) -notmatch '^Miudoo(Astra|Acceptance)\s*$') { throw 'Expected dedicated MiudooAstra or MiudooAcceptance emulator' }
 & $adb -s $Device reverse tcp:17843 tcp:17843
 if ($LASTEXITCODE) { throw 'Port forwarding failed' }
 & $adb -s $Device shell run-as br.com.miudoo.caderno mkdir -p no_backup
