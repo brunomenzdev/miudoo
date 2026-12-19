@@ -292,10 +292,12 @@ class FamilyClient {
         _state = {};
         await _save({});
       }
-      if (e.status == 403 && route == 'family') {
-        final cleared = {..._state}
-          ..remove('snapshot')
-          ..remove('selected');
+      if (e.status == 403 && (route == 'family' || route == 'open')) {
+        final cleared = {..._state};
+        if (currentId == body['family']) {
+          cleared.remove('snapshot');
+          cleared.remove('selected');
+        }
         cleared['visits'] = _visits
           ..removeWhere((k, v) => v['family'] == body['family']);
         cleared['pending'] = pending

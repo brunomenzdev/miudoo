@@ -292,6 +292,9 @@ void main() {
     expect(resumed.snapshot == null, isTrue);
     clock = null;
     await resumed.record(entry, ids);
+    final copy = Memory()..value = await resumed.storage.read();
+    final opening = FamilyClient(copy, service);
+    await opening.load();
     await owner.call('revoke', {
       ...ref,
       'member': owner.snapshot!
@@ -304,5 +307,12 @@ void main() {
     );
     expect(resumed.snapshot == null, isTrue);
     expect(resumed.pending.length, 0);
+    await expectLater(
+      opening.call('open', ref),
+      throwsA(isA<ServiceFailure>().having((e) => e.status, 'status', 403)),
+    );
+    await opening.load();
+    expect(opening.snapshot, isNull);
+    expect(opening.pending, isEmpty);
   });
 }
