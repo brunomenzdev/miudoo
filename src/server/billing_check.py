@@ -1,6 +1,7 @@
 """Two-client test channel. No platform billing credentials or chargeable transactions."""
 import concurrent.futures
 import http.client
+import json
 import secrets
 import unittest
 
@@ -78,6 +79,15 @@ class BillingTests(unittest.TestCase):
         post("practice", dict(practice, event=event(104)), carer, 403)
         post("practice", dict(practice, event=event()), carer)
         self.assertEqual(len(post("family", self.ref, carer)["children"][0]["events"]), 2)
+        # AP-21. Losing the entitlement does not gate privacy or the original history.
+        setting = dict(purpose="personalization", version=1, enabled=False)
+        post("permission", setting, self.second)
+        self.assertFalse(post("privacy", {}, self.payer)["evidence"][-1]["enabled"])
+        permit = post("export", dict(self.ref, code=issue(self.email)), self.payer)
+        data = post("download", dict(id=permit["id"]), self.payer)
+        exported = json.loads(data["structured"])["family"]["children"][0]["events"]
+        self.assertCountEqual([row["activity"] for row in exported], [100,104])
+        self.assertTrue(all(row["assessment"]["leading"] is None for row in exported))
         self.assertTrue(self.status()["canBuy"])
 
     def test_unknown_concurrent_retry_reordered_and_refund(self):

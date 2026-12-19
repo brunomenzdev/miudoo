@@ -139,6 +139,13 @@ class PrivacyTests(unittest.TestCase):
         removed = json.loads(post("download", dict(id=own["id"]), partner)["structured"])
         self.assertEqual(removed["ratings"], [])
         self.assertEqual(removed["preferences"], [])
+        # AP-16 / AC-17. Departure preserves the practice but detaches the author.
+        kept = post("family", ref, owner)["children"][0]["events"]
+        self.assertEqual(len(kept), 1)
+        self.assertIsNone(kept[0]["author"])
+        self.assertEqual(kept[0]["assessment"]["score"], 4)
+        self.assertIsNone(kept[0]["assessment"]["leading"])
+        self.assertEqual(kept[0]["intent"], practice["intent"])
         self.assertEqual(personal["preferences"][0]["value"]["support"], "expressions")
         for filename in ("astra-service.log", "astra-error.log"):
             log = (ROOT / ".scratch" / filename).read_bytes().replace(b"\\x00", b"")
@@ -167,6 +174,17 @@ class PrivacyTests(unittest.TestCase):
         fields = json.loads(data["structured"])
         self.assertEqual(len(fields["family"]["children"][0]["events"]), 3)
         self.assertTrue(first not in data["structured"] and "session" not in data["structured"])
+        # AP-06. Remove just the rating. All practice and credit inputs survive.
+        family = post("family", ref, first)
+        child = family["children"][0]
+        original = child["events"][0]
+        change = dict(ref, child=child["id"], intent=original["intent"], revision=original["revision"],
+                      epoch=family["epoch"], action="assess", assessment=None, operation=secrets.token_hex(16))
+        post("change", change, first)
+        post("change", change, first)
+        events = post("family", ref, other)["children"][0]["events"]
+        self.assertEqual(len(events), 3)
+        self.assertEqual(events[0], dict(original, revision=original["revision"]+1, assessment=None))
         post("contact", dict(email=new, code=issue(old), newCode=issue(new)), first)
         post("privacy", {}, other, 401)
         post("download", download, first, 403)
