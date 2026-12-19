@@ -119,7 +119,9 @@ class PrivacyTests(unittest.TestCase):
         invite = post("invite", dict(ref, email=b, admin=False, children=[child]), owner)
         post("reply", dict(ref, invite=invite["id"], accept=True), partner)
         epoch = post("family", ref, partner)["epoch"]
-        options = dict(support="expressions", minutes=30, reduced=True, routines=[], suspended=[100])
+        options = dict(support="expressions", minutes=47, reduced=True, routines=[], suspended=[100])
+        post("options", dict(ref, child=child, epoch=epoch, revision=0, operation=secrets.token_hex(16),
+                             value=dict(options, minutes=-1)), partner, 400)
         post("options", dict(ref, child=child, epoch=epoch, revision=0, operation=secrets.token_hex(16),
                              value=options), partner)
         practice = event()
@@ -155,6 +157,7 @@ class PrivacyTests(unittest.TestCase):
         self.assertIsNone(kept[0]["assessment"]["leading"])
         self.assertEqual(kept[0]["intent"], practice["intent"])
         self.assertEqual(personal["preferences"][0]["value"]["support"], "expressions")
+        self.assertEqual(personal["preferences"][0]["value"]["minutes"], 47)
         for filename in ("astra-service.log", "astra-error.log"):
             log = (ROOT / ".scratch" / filename).read_bytes().replace(b"\\x00", b"")
             self.assertFalse(any(value.encode() in log for value in [a,b,marker,practice["intent"],source["child"]["birth"],'"leading"']))

@@ -41,6 +41,33 @@ void main() {
     }
   });
 
+  test('legacy profiles and new levels survive storage and month changes', () {
+    const legacy = Preferences(support: Support.expressions, minutes: 10);
+    expect(Preferences.decode(legacy.toJson()).toJson(), legacy.toJson());
+    for (final level in EnglishLevel.values) {
+      final p = Preferences(
+        birth: BirthMonth.parse('01/2026', now),
+        automatic: true,
+        level: level,
+        minutes: 75,
+      );
+      final saved = Preferences.decode(p.pause(100, true).toJson());
+      expect(saved.level, level);
+      expect(saved.phase('', now), '6-11');
+      expect(saved.phase('', DateTime.utc(2027, 1)), '12-23');
+      expect(saved.personal.containsKey('level'), isFalse);
+      expect(saved.personal.containsKey('birth'), isFalse);
+      expect(
+        Preferences.shared({'options': saved.personal}).support,
+        p.support,
+      );
+    }
+    expect(
+      () => Preferences.decode({...legacy.toJson(), 'minutes': -1}),
+      throwsFormatException,
+    );
+  });
+
   testWidgets(
     'interrupted draft and birth refusal preserve optional settings until confirmed clear',
     (t) async {
@@ -76,21 +103,50 @@ void main() {
       }
 
       await launch();
+      await tap(LocalPt.begin);
       await t.enterText(find.byType(TextField), 'Lua');
-      await tap(LocalPt.band('6-11'));
+      await tap(LocalPt.next);
+      await tap(LocalPt.next);
+      expect(find.text(LocalPt.invalidBirth), findsOneWidget);
+      await tap(LocalPt.month);
+      await tap(LocalPt.months[0]);
+      await tap(LocalPt.year);
+      await tap('2026');
       await launch();
       expect(book.ready, isFalse);
       expect(find.text('Lua'), findsOneWidget);
       expect(book.phase, '6-11');
-      await tap(LocalPt.birth);
-      await t.enterText(find.byType(TextField).last, '01/2027');
-      await tap(LocalPt.save);
-      expect(find.text(LocalPt.invalidBirth), findsOneWidget);
-      await t.enterText(find.byType(TextField).last, '12/2026');
-      await tap(LocalPt.more);
-      await tap(LocalPt.limit(10));
-      await tap(pt.supports[1]);
-      await tap(LocalPt.save);
+      await tap(LocalPt.next);
+      expect(find.text('Mês · Janeiro'), findsOneWidget);
+      await tap('Mês · Janeiro');
+      await t.scrollUntilVisible(
+        find.text('Dezembro'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .last,
+      );
+      await tap('Dezembro');
+      await tap(LocalPt.next);
+      await tap(LocalPt.custom);
+      await t.enterText(find.byType(TextField), '0');
+      await tap(LocalPt.next);
+      expect(find.text(LocalPt.invalidMinutes), findsOneWidget);
+      await t.enterText(find.byType(TextField), '47');
+      await tap(LocalPt.next);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('47'), findsOneWidget);
+      await tap(LocalPt.next);
+      storage.unavailable = true;
+      await tap(LocalPt.levels[1]);
+      expect(find.text(LocalPt.draftError), findsOneWidget);
+      storage.unavailable = false;
+      await tap(LocalPt.next);
+      await tap(LocalPt.finish);
       expect(find.text(LocalPt.uncovered), findsOneWidget);
       expect(find.text(LocalPt.read), findsNothing);
       await tap(LocalPt.explore);
@@ -103,7 +159,8 @@ void main() {
       await tap(LocalPt.save);
       await launch();
       expect(book.preferences.birth, isNull);
-      expect(book.preferences.minutes, 10);
+      expect(book.preferences.minutes, 47);
+      expect(book.preferences.level, EnglishLevel.basic);
       expect(book.preferences.support, Support.steps);
       expect(storage.raw, isNot(contains('12/2026')));
       await tap(LocalPt.read);
@@ -124,6 +181,27 @@ void main() {
       expect(book.name, isEmpty);
       expect(book.events, isEmpty);
       expect(storage.raw, isNot(contains('Lua')));
+      await tap(LocalPt.begin);
+      await t.enterText(find.byType(TextField), 'Sol');
+      await tap(LocalPt.next);
+      await tap(LocalPt.skipBirth);
+      await tap(LocalPt.any);
+      await tap(LocalPt.next);
+      await tap(LocalPt.levels.last);
+      await tap(LocalPt.next);
+      await tap(LocalPt.finish);
+      expect(book.preferences.birth, isNull);
+      expect(book.preferences.minutes, 0);
+      expect(find.text(LocalPt.noAge), findsOneWidget);
+      expect(find.text(LocalPt.read), findsNothing);
+      await tap(LocalPt.settings);
+      await tap(LocalPt.band('6-11'));
+      await tap(LocalPt.save);
+      await tap(LocalPt.read);
+      expect(find.text(pt.supports.first), findsNothing);
+      expect(find.text(LocalPt.translation), findsOneWidget);
+      await tap(LocalPt.translation);
+      expect(find.byType(ExpansionTile), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     },
   );

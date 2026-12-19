@@ -168,6 +168,7 @@ void main() {
                     key: UniqueKey(),
                     book: LocalBook(storage),
                     feed: Distribution(
+                      clock: () => DateTime(2026, 12, 17),
                       internal: true,
                       seed: () async => raw,
                       source: () async => null,
@@ -204,11 +205,27 @@ void main() {
 
         await launch();
         await capture('start');
-        await tap(LocalPt.save);
+        expect(find.byType(TextField), findsNothing);
+        await tap(LocalPt.begin);
+        await tap(LocalPt.next);
         expect(find.text(LocalPt.invalid), findsOneWidget);
         await t.enterText(find.byType(TextField), 'Lua');
-        await tap(LocalPt.band('6-11'));
-        await tap(LocalPt.save);
+        await capture('nickname');
+        await tap(LocalPt.next);
+        await tap(LocalPt.month);
+        await tap(LocalPt.months[5]);
+        await tap(LocalPt.year);
+        await tap('2026');
+        await capture('birth');
+        await tap(LocalPt.next);
+        await tap(LocalPt.any);
+        await capture('time');
+        await tap(LocalPt.next);
+        await tap(LocalPt.levels[2]);
+        await capture('level');
+        await tap(LocalPt.next);
+        await capture('done');
+        await tap(LocalPt.finish);
         await capture('today');
         await tap(LocalPt.read);
         await capture('detail');

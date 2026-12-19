@@ -5,6 +5,7 @@ import 'device.dart';
 import 'field.dart';
 import 'local_pt.dart';
 import 'pt.dart';
+import 'preferences.dart';
 
 class ActivityGuide extends StatefulWidget {
   const ActivityGuide({
@@ -14,6 +15,7 @@ class ActivityGuide extends StatefulWidget {
     required this.available,
     required this.hasEquivalent,
     required this.initial,
+    this.level,
     required this.variation,
     required this.toggle,
   });
@@ -22,6 +24,7 @@ class ActivityGuide extends StatefulWidget {
   final bool Function() available;
   final bool hasEquivalent;
   final Support initial;
+  final EnglishLevel? level;
   final bool variation;
   final VoidCallback toggle;
 
@@ -89,7 +92,13 @@ class _ActivityGuideState extends State<ActivityGuide>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(phrase.en, style: serif(30).copyWith(fontStyle: FontStyle.italic)),
-        Text(phrase.translation),
+        if (widget.level != EnglishLevel.fluent)
+          Text(phrase.translation)
+        else
+          ExpansionTile(
+            title: const Text(LocalPt.translation),
+            children: [Text(phrase.translation)],
+          ),
         control(
           playing
               ? Pt.playingAudio
@@ -109,15 +118,21 @@ class _ActivityGuideState extends State<ActivityGuide>
         space,
         heading(Pt.guide, 23),
         gap,
-        choices(
-          supports,
-          support.index,
-          (index) => setState(() {
-            support = Support.values[index];
-          }),
-        ),
+        if (widget.level == null)
+          choices(
+            supports,
+            support.index,
+            (index) => setState(() {
+              support = Support.values[index];
+            }),
+          ),
         gap,
         if (support == Support.steps) ...[
+          if (widget.level == EnglishLevel.none && widget.hasEquivalent) ...[
+            label(LocalPt.example),
+            Text(widget.variation ? item.steps : item.cue),
+            gap,
+          ],
           Text(LocalPt.stepOne(item)),
           gap,
           Text(LocalPt.stepTwo(item, phrase)),
@@ -134,7 +149,13 @@ class _ActivityGuideState extends State<ActivityGuide>
             ],
             gap,
           ],
-          Text(LocalPt.instruction(item, phrase)),
+          Text(
+            LocalPt.instruction(
+              item,
+              phrase,
+              translate: widget.level != EnglishLevel.fluent,
+            ),
+          ),
         ],
         space,
         heading(Pt.why, 23),
@@ -146,7 +167,13 @@ class _ActivityGuideState extends State<ActivityGuide>
         space,
         heading(LocalPt.directions, 23),
         gap,
-        Text(LocalPt.instruction(item, phrase)),
+        Text(
+          LocalPt.instruction(
+            item,
+            phrase,
+            translate: widget.level != EnglishLevel.fluent,
+          ),
+        ),
         Text(item.stop),
         gap,
         const Text(LocalPt.putAway),

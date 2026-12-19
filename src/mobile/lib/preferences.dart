@@ -29,21 +29,31 @@ class BirthMonth {
       '${month.toString().padLeft(2, "0")}/${year.toString().padLeft(4, "0")}';
 }
 
+enum EnglishLevel { none, basic, intermediate, advanced, fluent }
+
 class Preferences {
   const Preferences({
     this.birth,
     this.automatic = false,
-    this.support,
+    Support? support,
+    this.level,
     this.minutes = 0,
     this.reduced = false,
     this.routines = const [],
     this.suspended = const [],
     this.resetAt,
-  });
+  }) : _legacySupport = support;
   static const limits = [0, 5, 10, 15, 30];
   final BirthMonth? birth;
   final bool automatic, reduced;
-  final Support? support;
+  final EnglishLevel? level;
+  final Support? _legacySupport;
+  Support? get support => switch (level) {
+    EnglishLevel.none || EnglishLevel.basic => Support.steps,
+    EnglishLevel.intermediate => Support.expressions,
+    EnglishLevel.advanced || EnglishLevel.fluent => Support.direct,
+    null => _legacySupport,
+  };
   final int minutes;
   final List<String> routines;
   final List<int> suspended;
@@ -52,7 +62,8 @@ class Preferences {
     birth: birth,
     resetAt: resetAt,
     automatic: automatic,
-    support: support,
+    support: _legacySupport,
+    level: level,
     minutes: minutes,
     reduced: reduced,
     routines: routines,
@@ -63,7 +74,9 @@ class Preferences {
 
   Json get personal => toJson()
     ..remove('automatic')
-    ..remove('birth');
+    ..remove('birth')
+    ..remove('level')
+    ..addAll({'support': ?support?.name});
   factory Preferences.shared(Json child, {bool allowed = true}) {
     final Json? data = child['options'];
     if (data == null) return Preferences(reduced: !allowed);
@@ -76,7 +89,8 @@ class Preferences {
   Json toJson() => {
     'birth': ?birth?.toString(),
     'automatic': automatic,
-    'support': ?support?.name,
+    'support': ?_legacySupport?.name,
+    'level': ?level?.name,
     'minutes': minutes,
     'reduced': reduced,
     'routines': routines,
@@ -92,6 +106,9 @@ class Preferences {
       resetAt: data['resetAt'] == null
           ? null
           : DateTime.parse(data['resetAt']).toUtc(),
+      level: data['level'] == null
+          ? null
+          : EnglishLevel.values.byName(data['level']),
       support: data['support'] == null
           ? null
           : Support.values.byName(data['support']),
@@ -101,7 +118,8 @@ class Preferences {
       suspended: List<int>.unmodifiable(data['suspended']),
     );
     if (p.automatic && p.birth == null ||
-        !limits.contains(p.minutes) ||
+        p.minutes < 0 ||
+        p.minutes > 2147483647 ||
         p.routines.any((r) => r.trim().isEmpty) ||
         p.suspended.any((id) => id < 100 || id > 131)) {
       throw const FormatException('Invalid profile preferences');

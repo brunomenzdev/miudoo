@@ -76,7 +76,7 @@ class _GardenViewState extends State<GardenView> {
             curve: Curves.easeOut,
             builder: (_, value, _) => CustomPaint(
               size: const Size(double.infinity, 130),
-              painter: _Plant(
+              painter: GardenPlant(
                 garden.growth(journey),
                 garden.flowered(journey),
                 value,
@@ -140,13 +140,13 @@ class _GardenViewState extends State<GardenView> {
 
 /// Successive leaves and seed heads follow the practice count, including
 /// after flowering. Each plant is drawn from its persisted history.
-class _Plant extends CustomPainter {
-  const _Plant(this.count, this.flowered, this.value);
+class GardenPlant extends CustomPainter {
+  const GardenPlant(this.count, this.flowered, this.value);
   final int count;
   final bool flowered;
   final double value;
   @override
-  bool shouldRepaint(_Plant old) =>
+  bool shouldRepaint(GardenPlant old) =>
       old.count != count || old.flowered != flowered || old.value != value;
   @override
   void paint(Canvas c, Size size) {

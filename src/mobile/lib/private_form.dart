@@ -6,6 +6,7 @@ import 'family.dart';
 import 'field.dart';
 import 'local_pt.dart';
 import 'preferences.dart';
+import 'profile_questions.dart';
 import 'pt.dart' show supports;
 import 'suggestion.dart';
 
@@ -30,16 +31,24 @@ class PrivateForm extends StatefulWidget {
 class _PrivateFormState extends State<PrivateForm> {
   late final original = Preferences.shared(widget.child);
   late final int revision = widget.child['optionsRevision'];
+  EnglishLevel? level;
   late Support? support = original.support;
-  late int minutes = original.minutes;
+  late final time = DurationChoice(original.minutes);
+  @override
+  void dispose() {
+    time.input.dispose();
+    super.dispose();
+  }
+
   late bool reduced = original.reduced;
   late DateTime? reset = original.resetAt;
   late final routines = original.routines.toSet();
   late final suspended = original.suspended.toSet();
 
   Preferences options() => Preferences(
-    support: support,
-    minutes: minutes,
+    level: level,
+    support: level == null ? support : null,
+    minutes: time.value ?? 0,
     reduced: reduced,
     resetAt: reset,
     routines: routines.toList(),
@@ -70,19 +79,15 @@ class _PrivateFormState extends State<PrivateForm> {
         gap,
         const Text(LocalPt.onlyMe),
         gap,
+        if (level == null && support != null)
+          Text(LocalPt.currentSupport(supports[support!.index])),
         label(LocalPt.english),
-        choices(
-          [...supports, LocalPt.any],
-          support?.index ?? 3,
-          (i) => setState(() => support = i == 3 ? null : Support.values[i]),
-        ),
+        LevelInput(level, (v) => setState(() => level = v)),
         gap,
         label(LocalPt.time),
-        choices(
-          Preferences.limits.map(LocalPt.limit).toList(),
-          Preferences.limits.indexOf(minutes),
-          (i) => setState(() => minutes = Preferences.limits[i]),
-        ),
+        gap,
+        TimeInput(time, () => setState(() {})),
+        if (time.value == null) live(LocalPt.invalidMinutes),
         gap,
         label(LocalPt.routine),
         for (final r in {...available, ...routines})
@@ -119,7 +124,9 @@ class _PrivateFormState extends State<PrivateForm> {
         control(
           LocalPt.reset,
           () => setState(() {
-            minutes = 0;
+            time.selected = 0;
+            time.input.clear();
+            level = null;
             support = null;
             reduced = false;
             routines.clear();
@@ -129,7 +136,7 @@ class _PrivateFormState extends State<PrivateForm> {
         ),
         control(
           LocalPt.saveOptions,
-          () => widget.save(revision, options()),
+          time.value == null ? null : () => widget.save(revision, options()),
           primary: true,
         ),
       ],

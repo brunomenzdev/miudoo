@@ -6,8 +6,9 @@ import 'suggestion.dart';
 
 abstract final class LocalPt {
   static const personal = 'Minhas preferências';
+  static String currentSupport(String style) => 'Apoio atual: $style';
   static const onlyMe =
-      'Só você vê estas escolhas. O apoio em inglês muda a apresentação da ficha.';
+      'Só você vê estas escolhas. A conta guarda o tipo de apoio nas fichas, sem registrar seu nível de inglês.';
   static const resetHint =
       'Redefinir limpa suas escolhas e deixa de usar as avaliações anteriores nas sugestões. O histórico e o jardim continuam.';
   static const signals = 'Rotinas com notas altas em dias diferentes';
@@ -209,12 +210,59 @@ abstract final class LocalPt {
   ) =>
       '${day == null ? "Excluir esta prática?" : "Alterar para ${date(day)}?"}\nO jardim e as conquistas serão recalculados.\nAntes · ${total(before.garden)}\nDepois · ${total(after.garden)}\n${totals(after)}\nConquistas: ${before.awards.length} → ${after.awards.length}';
   static const notice = 'Miudoo English · Teste interno';
-  static const start = 'Abrir o caderno';
+  static const welcome = 'Bem-vindo ao Miudoo!';
+  static const welcomeHint =
+      'Transforme pequenos momentos do dia em grandes descobertas em inglês.';
+  static const begin = 'Começar';
+  static const nickname = 'Como podemos chamar seu pequeno?';
+  static const name = 'Apelido';
+  static const next = 'Continuar';
+  static const born = 'Quando seu pequeno nasceu?';
+  static const month = 'Mês';
+  static const year = 'Ano';
+  static const months = [
+    'Janeiro',
+    'Fevereiro',
+    'Março',
+    'Abril',
+    'Maio',
+    'Junho',
+    'Julho',
+    'Agosto',
+    'Setembro',
+    'Outubro',
+    'Novembro',
+    'Dezembro',
+  ];
+  static const availability =
+      'Quanto tempo você gostaria de dedicar ao inglês por dia?';
+  static const otherTime = 'Ver outras opções';
+  static const custom = 'Personalizar';
+  static const minutes = 'Minutos por dia';
+  static String duration(int n) => '$n minutos';
+  static const invalidMinutes = 'Digite minutos inteiros acima de zero.';
+  static const pick = 'Escolha uma opção para continuar.';
+  static const english = 'Qual é o seu nível de inglês?';
+  static const levels = [
+    'Não sei inglês',
+    'Básico',
+    'Intermediário',
+    'Avançado',
+    'Fluente',
+  ];
+  static const complete = 'Tudo pronto!';
+  static const celebration = 'Uma nova jornada de descobertas começa agora.';
+  static const finish = 'Vamos começar!';
+  static const translation = 'Ver tradução';
+  static String progress(int n) => 'Etapa $n de 6';
+  static const privacy = 'Sobre seus dados';
   static const intro =
-      'Use apenas um nome inventado. Este ensaio é para adultos e contém rascunhos sem revisão. A criança fica longe da tela.';
+      'Use apenas dados inventados. Conteúdo em revisão, exclusivo para adultos.';
   static const loss =
-      'Os registros ficam neste aparelho. Desinstalar o app pode apagá-los.';
-  static const name = 'Nome fictício';
+      'O perfil fica neste aparelho até você decidir compartilhá-lo. Desinstalar o app pode apagar os registros locais.';
+  static const noAge =
+      'Informe mês e ano no perfil para receber sugestões por idade.';
+  static const skipBirth = 'Prefiro não informar';
   static const phase = 'Escolha uma faixa orientativa';
   static String band(String value) =>
       value == 'outside' ? outside : '${value.replaceAll('-', '–')} meses';
@@ -229,18 +277,10 @@ abstract final class LocalPt {
       'Apagar o nome, as preferências e todas as práticas deste perfil neste aparelho? O jardim também será apagado. Esta ação não pode ser desfeita.';
   static const birth = 'Informar mês e ano';
   static const removeBirth = 'Continuar sem a data';
-  static const birthLabel = 'Nascimento fictício · MM/AAAA';
-  static const birthHint =
-      'Opcional. O mês e o ano ajudam a sugerir uma faixa. Escolha manualmente se a transição ainda não fizer sentido.';
-  static const autoPhase = 'Atualizar a faixa pelo mês';
   static const invalidBirth = 'Informe mês e ano válidos, até o mês atual.';
   static const draftError =
       'Não foi possível salvar o cadastro. Verifique o armazenamento e tente de novo.';
-  static const more = 'Ajustar tempo e apoio';
   static const time = 'Tempo habitual';
-  static const english = 'Como prefere o apoio em inglês?';
-  static const englishHint =
-      'Opcional. Sua escolha muda só a apresentação das instruções.';
   static const any = 'Sem preferência';
   static const routine = 'Rotinas preferidas';
   static const reduced = 'Usar menos personalização';
@@ -249,7 +289,7 @@ abstract final class LocalPt {
   static const reset = 'Redefinir preferências';
   static String limit(int n) => n == 0 ? any : 'Até $n min';
   static const save = 'Guardar perfil';
-  static const invalid = 'Informe um nome fictício e escolha uma faixa.';
+  static const invalid = 'Digite um apelido.';
   static const legacy = 'Ensaio separado · Brisa e Trama';
   static const today = 'Hoje';
   static const explore = 'Explorar';
@@ -284,8 +324,11 @@ abstract final class LocalPt {
       '2. “${phrase.en}” (${phrase.translation}) ${item.end}';
   static String instruction(
     Entry item,
-    ({String en, String translation}) phrase,
-  ) => '${item.action} “${phrase.en}” (${phrase.translation}) ${item.end}';
+    ({String en, String translation}) phrase, {
+    bool translate = true,
+  }) => translate
+      ? '${item.action} “${phrase.en}” (${phrase.translation}) ${item.end}'
+      : '${item.action} “${phrase.en}” ${item.end}';
   static String about(Entry item) => '${item.routine} · ${item.goal}';
   static const confirm = 'Confirmo que realizamos hoje';
   static const done = 'Prática salva neste aparelho.';

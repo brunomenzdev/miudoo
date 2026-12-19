@@ -157,7 +157,7 @@ Suggestion suggestNow({
     assessments.putIfAbsent(event.activity, () => rating);
   }
   final garden = Garden(history, 'local');
-  final limit = moment.minutes ?? preferences.minutes;
+  final limit = moment.minutes ?? 0;
   final routines = moment.routine == null
       ? preferences.routines.isEmpty
             ? sharedRoutines
@@ -231,7 +231,11 @@ Suggestion suggestNow({
 
   List<int> order(Entry e) => [
     if (moment.simpler) e.minutes,
+    if (moment.minutes == null && preferences.minutes > 0)
+      e.minutes > preferences.minutes ? e.minutes - preferences.minutes : 0,
     rank(e),
+    if (moment.minutes == null && preferences.minutes > 0)
+      (e.minutes - preferences.minutes).abs(),
     if (history.isEmpty) e.materials == 'Sem materiais' ? 0 : 1,
     if (history.isEmpty) e.minutes,
     if (!preferences.reduced) historyWeight(e),

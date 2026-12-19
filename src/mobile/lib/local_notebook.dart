@@ -10,6 +10,7 @@ import 'distribution.dart';
 import 'field.dart';
 import 'journal.dart';
 import 'local_book.dart';
+import 'onboarding.dart';
 import 'local_pt.dart';
 import 'practice.dart';
 import 'garden_view.dart';
@@ -399,7 +400,7 @@ class _LocalNotebookState extends State<LocalNotebook>
         ),
       ];
     }
-    if (!book.ready || page == _Page.profile) {
+    if (page == _Page.profile) {
       return [
         ProfileForm(
           book: book,
@@ -411,15 +412,7 @@ class _LocalNotebookState extends State<LocalNotebook>
           ),
           clear: () => write(book.clear, then: _Page.today),
         ),
-        if (!book.ready)
-          control(
-            FamilyPt.title,
-            () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => FamilyPage(book, feed)),
-            ),
-          ),
-        if (book.ready) control(LocalPt.back, back) else legacy(),
+        control(LocalPt.back, back),
       ];
     }
 
@@ -520,7 +513,9 @@ class _LocalNotebookState extends State<LocalNotebook>
           entry == null) ...[
         live(
           page == _Page.today && phase == outside
-              ? LocalPt.uncovered
+              ? book.preferences.birth == null
+                    ? LocalPt.noAge
+                    : LocalPt.uncovered
               : page == _Page.today
               ? LocalPt.missing(suggestion.gap)
               : LocalPt.gap,
@@ -567,6 +562,7 @@ class _LocalNotebookState extends State<LocalNotebook>
               ),
               then: _Page.detail,
             ),
+            level: book.preferences.level,
             initial: book.preferences.support ?? Support.direct,
             key: ValueKey((entry.id, entry.version)),
             item: entry,
@@ -680,14 +676,32 @@ class _LocalNotebookState extends State<LocalNotebook>
     },
     child: Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          key: ValueKey((page, book.ready, loading)),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [label(LocalPt.notice), space, ...content()],
-          ),
-        ),
+        child: !loading && !failed && !book.ready
+            ? Onboarding(
+                book: book,
+                now: feed.now,
+                save: (name, phase, options) => write(
+                  () => book.profile(name, phase, options: options),
+                  then: _Page.today,
+                ),
+                account: control(
+                  FamilyPt.title,
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => FamilyPage(book, feed),
+                    ),
+                  ),
+                ),
+              )
+            : SingleChildScrollView(
+                key: ValueKey((page, book.ready, loading)),
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [label(LocalPt.notice), space, ...content()],
+                ),
+              ),
       ),
     ),
   );

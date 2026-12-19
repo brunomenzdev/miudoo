@@ -174,7 +174,7 @@ sealed partial class FamilyService(DemoCatalog catalog, Billing billing)
     private void Validate(Options? options)
     {
         if (options == null || options.Support is not (null or "direct" or "steps" or "expressions") ||
-           options.Minutes is not (0 or 5 or 10 or 15 or 30) || options.Routines == null || options.Suspended == null ||
+           options.Minutes < 0 || options.Routines == null || options.Suspended == null ||
            options.Suspended.Any(id => id is < 100 or > 131) || options.ResetAt > DateTimeOffset.UtcNow.AddMinutes(2)) throw new Denied(400);
         ValidateRoutines(options.Routines);
     }

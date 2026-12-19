@@ -46,18 +46,7 @@ class Caderno extends StatelessWidget {
     locale: const Locale('pt', 'BR'),
     supportedLocales: const [Locale('pt', 'BR')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(
-      scaffoldBackgroundColor: paper,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: green,
-        surface: paper,
-        primary: green,
-        onSurface: ink,
-      ),
-      textTheme: const TextTheme(
-        bodyMedium: TextStyle(fontSize: 16, height: 1.4, color: ink),
-      ),
-    ),
+    theme: notebookTheme(),
     home: internal
         ? LocalNotebook(
             device: device,
@@ -926,3 +915,16 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
     returnPage();
   }
 }
+
+ThemeData notebookTheme() => ThemeData(
+  scaffoldBackgroundColor: paper,
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: green,
+    surface: paper,
+    primary: green,
+    onSurface: ink,
+  ),
+  textTheme: const TextTheme(
+    bodyMedium: TextStyle(fontSize: 16, height: 1.4, color: ink),
+  ),
+);

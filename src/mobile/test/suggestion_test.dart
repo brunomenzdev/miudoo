@@ -46,6 +46,28 @@ void main() {
     homeWithoutMaterials: home,
     sharedRoutines: shared,
   );
+  test('daily duration ranks options and never blocks a longer activity', () {
+    final rows = entries.take(2).toList();
+    expect(
+      choose(rows: rows, options: const Preferences(minutes: 5)).entry!.id,
+      101,
+    );
+    expect(
+      choose(rows: rows, options: const Preferences(minutes: 1)).entry!.id,
+      100,
+    );
+    expect(
+      choose(
+        rows: [rows.last],
+        options: const Preferences(minutes: 1),
+      ).entry!.id,
+      101,
+    );
+    expect(
+      choose(rows: [rows.last], moment: const Moment(minutes: 1)).gap,
+      GapReason.time,
+    );
+  });
   test('shared constraints allow temporary choices without changing another profile', () {
     expect(choose(shared: ['Descanso']).entry!.routine, 'Descanso');
     expect(
