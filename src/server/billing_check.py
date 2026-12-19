@@ -5,7 +5,7 @@ import json
 import secrets
 import unittest
 
-from check import address, event, issue, login, post, transfer
+from check import address, catalog_version, event, issue, login, post, transfer
 
 
 class BillingTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class BillingTests(unittest.TestCase):
         admin = self.invite(True)
         post("buy", self.request(), carer, 403)
         self.assertTrue(self.status()["canBuy"])
-        instruction = dict(self.ref, activity=104, version=1)
+        instruction = dict(self.ref, activity=104, version=catalog_version(104))
         post("instruction", instruction, self.payer, 403)
         start = self.request("lost")
         with self.assertRaises((http.client.RemoteDisconnected, ConnectionResetError)):

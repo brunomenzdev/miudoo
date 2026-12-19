@@ -80,9 +80,17 @@ class IdentityTests(unittest.TestCase):
         post("login", fields, expected=401)
 
 
+def catalog_version(activity):
+    path = ROOT / ".scratch/astra-server/catalog.json"
+    if not path.exists():
+        path = ROOT / "src/mobile/android/app/src/debug/assets/internal.json"
+    entries = json.loads(path.read_text(encoding="utf-8"))["entries"]
+    return next(row["version"] for row in entries if row["id"] == activity)
+
+
 def event(activity=100, offset=0):
     now = datetime.now(timezone.utc) - timedelta(days=offset)
-    return {"intent": secrets.token_hex(16), "activity": activity, "version": 1,
+    return {"intent": secrets.token_hex(16), "activity": activity, "version": catalog_version(activity),
             "day": now.date().isoformat(), "recorded": now.isoformat(), "variation": False,
             "assessment": {"score": 4, "leading": 5, "participation": 2}}
 

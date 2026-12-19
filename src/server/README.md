@@ -4,7 +4,7 @@ Use synthetic data only on a dedicated Windows account and a disposable Android 
 
 ```powershell
 dotnet restore src/server
-./src/server/start.ps1 -Device emulator-5580
+./src/server/start.ps1 -Device emulator-5580 -Demo
 python -B src/server/check.py
 python -B src/server/billing_check.py
 python -B src/server/cohorts.py
@@ -16,6 +16,8 @@ Set-Location ../..
 ```
 
 The loopback server pairs a new certificate after every process restart. Run `./src/server/start.ps1 -Device emulator-5580 -PairOnly` to reconnect an existing service. Never install the certificate globally. The pairing script requires the dedicated AVD named MiudooAstra. The account session and family queue are stored in Android private no-backup storage using Android Keystore AES-GCM. The local-only notebook stays separate. The host service stores protected records under `.scratch/astra-server` using SQLite and Windows user-bound Data Protection. SQLite serializes local write transactions. This rehearsal does not prove distributed locking or production backup recovery.
+
+Use Python 3.11+ for the demo and live checks. Each `-Demo` creates a fresh synthetic administrator, ten practices for Lua, an empty Estrela profile and an invitation limited to Lua. Sign in using either printed test address and the inbox dialog below. The setup session closes automatically. Use `-PairOnly -Demo` with a running service. Omit `-Demo` for an empty new account. Restore any suspended or withdrawn entries before running the suites.
 
 ## Identity and family
 

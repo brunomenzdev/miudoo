@@ -22,7 +22,7 @@ For integration tests use a dedicated emulator. Replace the device ID in `flutte
 Install the debug APK on a dedicated AVD named `MiudooAstra` first. The free draft catalog opens without a service. For online checks use .NET 8 and PowerShell from the repository root. Replace the serial below with the dedicated device serial. The script starts a loopback-only HTTPS service and pairs the app through ADB reverse forwarding.
 
 ```powershell
-./src/server/start.ps1 -Device emulator-5580
+./src/server/start.ps1 -Device emulator-5580 -Demo
 Set-Location src/mobile
 flutter test --no-pub tool/service_test.dart
 Set-Location ../..
@@ -35,6 +35,8 @@ dotnet src/server/bin/Debug/net8.0/Miudoo.dll restore 101
 Open the first 6–11 month activity before suspending it. Allow up to 15 seconds per change or resume the app. Inspect the alternative, then the gap and recovery. Use `edit 100 "New title"` to rehearse a correction. Commands only modify synthetic records under `.scratch/astra-server`. They never approve content. The installed debug build reads the public certificate from private storage. Use `-PairOnly` on the script to reconnect after reinstalling, without starting a second service. Stop only the service PID printed at startup after confirming its identity. A restart generates a new key and requires pairing again.
 
 ### Test inbox
+
+See the [internal service guide](src/server/README.md) for Python demo setup, sign-in codes, family access, simulated subscriptions and live checks.
 
 Use **Sinalizar esta ficha** in an activity or **Ajuda e proteção** in Hoje. Choose a category and check the receipt. Run `dotnet src/server/bin/Debug/net8.0/Miudoo.dll triage` from the root to route pending test tickets. Refresh the inbox in the app. From `src/mobile`, `flutter test --no-pub tool/help_test.dart` exercises the live service and the local triage command. The test inbox does not contact people or provide emergency response.
 
