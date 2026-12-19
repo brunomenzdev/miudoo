@@ -150,7 +150,7 @@ void main() {
     await identify(owner);
     final remote = FamilyClient(Memory(), service);
     final address = await identify(remote);
-    final now = DateTime.now().toUtc();
+    final now = service.now();
     service.drop = '/v1/create';
     await expectLater(
       owner.transfer('Jardim', {
@@ -162,7 +162,7 @@ void main() {
               'intent': operationId(),
               'activity': entry.id,
               'version': entry.version,
-              'recorded': now.toIso8601String(),
+              'recorded': now.toUtc().toIso8601String(),
               'day': calendarDay(now.subtract(Duration(days: i))),
               'variation': false,
             },
@@ -190,7 +190,7 @@ void main() {
     await remote.refresh(owner.currentId!);
     await remote.select(ids.single);
     Json only(FamilyClient c) => c.snapshot!.list('children').single;
-    final today = civilDay(DateTime.now());
+    final today = civilDay(now);
     expect(
       Daily.arrive(
         Daily(civilDay(now).subtract(const Duration(days: 1)), shown: entry.id),

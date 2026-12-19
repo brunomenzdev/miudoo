@@ -31,6 +31,7 @@ class Moment {
     this.minutes,
     this.routine,
     this.noMaterials = false,
+    this.hasMaterials = false,
     this.ready = true,
     this.simpler = false,
     this.variety = false,
@@ -39,7 +40,7 @@ class Moment {
   });
   final int? minutes;
   final String? routine;
-  final bool noMaterials, ready, simpler, variety, deferred;
+  final bool noMaterials, hasMaterials, ready, simpler, variety, deferred;
   final List<int> discarded;
   Moment adjust({
     int? minutes,
@@ -54,6 +55,7 @@ class Moment {
     minutes: minutes ?? this.minutes,
     routine: routine ?? this.routine,
     noMaterials: noMaterials ?? this.noMaterials,
+    hasMaterials: noMaterials == null ? hasMaterials : !noMaterials,
     ready: ready ?? this.ready,
     simpler: simpler ?? this.simpler,
     variety: variety ?? this.variety,
@@ -65,6 +67,7 @@ class Moment {
     'minutes': ?minutes,
     'routine': ?routine,
     'noMaterials': noMaterials,
+    if (hasMaterials) 'hasMaterials': true,
     'ready': ready,
     'simpler': simpler,
     'variety': variety,
@@ -75,6 +78,7 @@ class Moment {
     minutes: data['minutes'],
     routine: data['routine'],
     noMaterials: data['noMaterials'],
+    hasMaterials: data['hasMaterials'] ?? false,
     ready: data['ready'],
     simpler: data['simpler'],
     variety: data['variety'],
@@ -125,6 +129,8 @@ Suggestion suggestNow({
   Moment moment = const Moment(),
   String? primary,
   int? previousDay,
+  bool homeWithoutMaterials = false,
+  List<String> sharedRoutines = const [],
   int? preferred,
 }) {
   if (moment.deferred) return const Suggestion.none(GapReason.deferred);
@@ -153,7 +159,9 @@ Suggestion suggestNow({
   final garden = Garden(history, 'local');
   final limit = moment.minutes ?? preferences.minutes;
   final routines = moment.routine == null
-      ? preferences.routines
+      ? preferences.routines.isEmpty
+            ? sharedRoutines
+            : preferences.routines
       : moment.routine == ''
       ? <String>[]
       : [moment.routine!];
@@ -167,7 +175,9 @@ Suggestion suggestNow({
   if (pool.isEmpty) return const Suggestion.none(GapReason.routine);
   pool.removeWhere((e) => limit > 0 && e.minutes > limit);
   if (pool.isEmpty) return const Suggestion.none(GapReason.time);
-  pool.removeWhere((e) => moment.noMaterials && e.materials != 'Sem materiais');
+  final without =
+      moment.noMaterials || homeWithoutMaterials && !moment.hasMaterials;
+  pool.removeWhere((e) => without && e.materials != 'Sem materiais');
   if (pool.isEmpty) return const Suggestion.none(GapReason.materials);
   pool.removeWhere((e) => moment.discarded.contains(e.id));
   if (pool.isEmpty) return const Suggestion.none(GapReason.dismissed);

@@ -73,6 +73,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       ? rejection!.reason ?? 'invalid'
       : null;
   int? editingRevision;
+  final sharedRoutines = <String>{};
   Json? directory;
   _View view = _View.list;
   Entry? entry;
@@ -412,6 +413,9 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     phase = child?['phase'];
     birth.text = child?['birth'] ?? '';
     editingRevision = child?['revision'];
+    sharedRoutines
+      ..clear()
+      ..addAll(List<String>.from(child?['routines'] ?? []));
   }
 
   Future<void> mutate(String route, Json fields) async {
@@ -433,6 +437,20 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         () => setState(() => phase = band),
         selected: phase == band,
       ),
+    if (editingRevision != null) ...[
+      gap,
+      label(FamilyPt.sharedRoutine),
+      const Text(FamilyPt.routineHint),
+      for (final r in {
+        ...entries.where((e) => e.phaseKey == phase).map((e) => e.routine),
+        ...sharedRoutines,
+      })
+        check(
+          r,
+          sharedRoutines.contains(r),
+          (v) => v ? sharedRoutines.add(r) : sharedRoutines.remove(r),
+        ),
+    ],
     button(FamilyPt.save, () async {
       if (phase == null ||
           nickname.text.trim().isEmpty ||
@@ -457,7 +475,11 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         await client.transfer('', {...fields, 'events': []}, family: f['id']);
         show(_View.profiles);
       } else {
-        await mutate('profile', {...fields, 'revision': editingRevision});
+        await mutate('profile', {
+          ...fields,
+          'routines': sharedRoutines.toList(),
+          'revision': editingRevision,
+        });
       }
     }, primary: true),
     if (view == _View.add && widget.book.ready)
@@ -726,6 +748,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         choice: pick,
         rows: rows,
         access: daily,
+        homeWithoutMaterials: f['noMaterials'] == true,
         change: (next) => run(() => client.remember(child, next)),
         direct: () => run(() => dated(item!, ids, now)),
         pause: () => run(
@@ -885,6 +908,22 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           if (!client.transferring)
             button(FamilyPt.newChild, () async => profile(null)),
           button(FamilyPt.manage, () async => show(_View.members)),
+          if (child != null) ...[
+            gap,
+            control(
+              FamilyPt.materials,
+              busy
+                  ? null
+                  : () => run(
+                      () => mutate('materials', {
+                        'revision': f['materialsRevision'] ?? 0,
+                        'noMaterials': f['noMaterials'] != true,
+                      }),
+                    ),
+              selected: f['noMaterials'] == true,
+            ),
+            const Text(FamilyPt.materialsHint),
+          ],
         ],
         if (child != null) ...[
           gap,

@@ -30,6 +30,8 @@ Suggestion familySuggestion(
     preferences: Preferences.shared(child, allowed: allowed),
     ratings: ratings,
     moment: daily.moment,
+    homeWithoutMaterials: family['noMaterials'] == true,
+    sharedRoutines: List<String>.from(child['routines'] ?? []),
     previousDay: daily.previous,
   );
 }

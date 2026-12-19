@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 
-record VisitMoment(int? Minutes,string? Routine,bool NoMaterials,bool Ready,bool Simpler,bool Variety,bool Deferred,int[] Discarded);
+record VisitMoment(int? Minutes,string? Routine,bool NoMaterials,bool Ready,bool Simpler,bool Variety,bool Deferred,int[] Discarded,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool HasMaterials=false);
 record VisitState(DateTimeOffset Day,int? Shown,int? Previous,string Prompt,string? Answer,VisitMoment Moment,VisitMoment? Undo,int? UndoId);
 record VisitUpdate(string Family,string Child,string Epoch,string Operation,int Revision,VisitState Value);
 record PrivateVisit(string Owner,string Family,string Child,string Epoch,int Revision,VisitState Value,DateTimeOffset At);

@@ -459,6 +459,7 @@ class FamilyClient {
           'profile',
           'change',
           'options',
+          'materials',
           'propose',
           'decide',
         }.contains(route)) {

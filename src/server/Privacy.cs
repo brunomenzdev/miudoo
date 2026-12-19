@@ -115,9 +115,9 @@ static class Privacy
             preferences=s.All<PersonalOptions>().Where(p=>p.Owner==user.Id&&s.Get<Family>(p.Family)?.Members.GetValueOrDefault(user.Id)?.Allows(p.Child)==true)
                 .Select(p=>new { p.Child,p.Value }).ToArray(),
             family = family == null ? null : new {
-                family.Name,
+                family.Name, family.NoMaterials,
                 children=family.Children.Values.Select(c=>new {
-                    c.Name,c.Birth,c.Phase,c.Goals,
+                    c.Name,c.Birth,c.Phase,c.Goals,c.Routines,
                     events=c.Events.Values.Select(e=>new {
                         e.Title,e.Journey,e.Chapter,e.Group,e.Data.Day,e.Data.Recorded,e.Data.Activity,e.Data.Version,e.Data.Variation,
                         author=family.Members.ContainsKey(e.Author)?s.Get<Adult>(e.Author)?.Name:null,

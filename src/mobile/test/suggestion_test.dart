@@ -32,6 +32,8 @@ void main() {
     Assessment? answer,
     List<Entry>? rows,
     int? last,
+    bool home = false,
+    List<String> shared = const [],
   }) => suggestNow(
     entries: rows ?? entries,
     phase: '6-11',
@@ -41,7 +43,34 @@ void main() {
     ratings: {first.intent: ?answer},
     moment: moment,
     previousDay: last,
+    homeWithoutMaterials: home,
+    sharedRoutines: shared,
   );
+  test('shared constraints allow temporary choices without changing another profile', () {
+    expect(choose(shared: ['Descanso']).entry!.routine, 'Descanso');
+    expect(
+      choose(
+        shared: ['Descanso'],
+        moment: const Moment(routine: 'Ao acordar'),
+      ).entry!.id,
+      100,
+    );
+    expect(choose().entry!.id, 100);
+    final data = jsonDecode(raw);
+    data['entries'][0]['materials'] = 'Livro';
+    final rows = Catalog.parse(jsonEncode(data)).entries.take(1).toList();
+    expect(choose(rows: rows, home: true).gap, GapReason.materials);
+    final moment = const Moment().adjust(noMaterials: false);
+    expect(
+      choose(
+        rows: rows,
+        home: true,
+        moment: Moment.decode(moment.toJson()),
+      ).entry!.id,
+      100,
+    );
+    expect(choose(rows: rows, home: true).gap, GapReason.materials);
+  });
   test(
     'priority filters before history; no discard loop and stable tie break',
     () {

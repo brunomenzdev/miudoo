@@ -1,4 +1,10 @@
 abstract final class FamilyPt {
+  static const sharedRoutine = 'Rotinas habituais deste perfil';
+  static const routineHint =
+      'Visíveis para quem cuida deste perfil. Cada adulto pode ajustar a rotina para agora ou escolher outras em Minhas preferências.';
+  static const materials = 'Sugerir só atividades sem materiais para a família';
+  static const materialsHint =
+      'Vale para todos os perfis. Cada adulto pode mudar essa escolha em Ajustar para agora.';
   static String sentBy(String name) => 'Convite de $name';
   static String expires(String date) => 'Válido até $date';
   static String scope(bool admin, Iterable<String> profiles) => admin

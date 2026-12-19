@@ -244,10 +244,20 @@ class SharingTests(unittest.TestCase):
         self.assertEqual(post("family", ref, owner)["children"][0]["options"]["support"], "direct")
         profile = dict(ref, epoch=before["epoch"], child=first, revision=1, name="Lua", phase="12-23",
                        operation=secrets.token_hex(16))
+        home = dict(ref, epoch=before["epoch"], revision=0, child=first, noMaterials=True, operation=secrets.token_hex(16))
+        post("materials", dict(home, epoch=visible["epoch"]), carer, 403)
+        post("materials", home, owner)
+        post("materials", home, owner)
+        post("materials", dict(home, operation=secrets.token_hex(16)), owner, 409)
+        self.assertTrue(post("family", ref, carer)["noMaterials"])
+        post("profile", dict(profile, routines=["bad"]), owner, 400)
+        profile["routines"] = ["Ao acordar"]
         post("profile", dict(profile, epoch=visible["epoch"]), carer, 403)
         post("profile", profile, owner)
         post("profile", profile, owner)
         post("profile", dict(profile, name="Sol"), owner, 409)
+        self.assertEqual(post("family", ref, carer)["children"][0]["routines"], ["Ao acordar"])
+        self.assertIsNone(post("family", ref, owner)["children"][1]["routines"])
         today = datetime.now(timezone.utc).date()
         target = dict(ref, epoch=before["epoch"], child=first, revision=2, days=5,
                       week=(today - timedelta(days=today.weekday())).isoformat(), operation=secrets.token_hex(16))

@@ -13,6 +13,7 @@ class TodayControls extends StatefulWidget {
     required this.choice,
     required this.rows,
     required this.access,
+    this.homeWithoutMaterials = false,
     required this.change,
     required this.pause,
     required this.direct,
@@ -20,6 +21,7 @@ class TodayControls extends StatefulWidget {
   final Suggestion choice;
   final List<Entry> rows;
   final Daily access;
+  final bool homeWithoutMaterials;
   final void Function(Daily) change;
   final VoidCallback pause, direct;
   @override
@@ -34,6 +36,9 @@ class _TodayControlsState extends State<TodayControls> {
     final item = choice.entry;
     final access = widget.access;
     final moment = access.moment;
+    final without =
+        moment.noMaterials ||
+        widget.homeWithoutMaterials && !moment.hasMaterials;
     void adjust(Moment m) => widget.change(access.adjust(m));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,8 +98,8 @@ class _TodayControlsState extends State<TodayControls> {
           gap,
           control(
             LocalPt.noMaterial,
-            () => adjust(moment.adjust(noMaterials: !moment.noMaterials)),
-            selected: moment.noMaterials,
+            () => adjust(moment.adjust(noMaterials: !without)),
+            selected: without,
           ),
           control(
             LocalPt.notReady,

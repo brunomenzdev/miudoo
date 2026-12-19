@@ -19,10 +19,10 @@ record Goal(DateOnly Week, int Days, int ProtectedDays);
 record EventInput(string Intent, int Activity, int Version, DateOnly Day, DateTimeOffset Recorded, bool Variation, Rating? Assessment);
 record EntryRecord(EventInput Data, string Author, string Journey, int Chapter, string Group, string Title, int Revision);
 record Learner(string Id, string Name, string Phase, string? Birth, Dictionary<string,EntryRecord> Events,
-    List<Goal> Goals, int Revision);
+    List<Goal> Goals, int Revision, string[]? Routines=null);
 record Invite(string Id, string Email, string Sender, bool Admin, string[] Children, DateTimeOffset Expires);
 record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictionary<string,Learner> Children,
-    Dictionary<string,Invite> Invites, int Revision, DateTimeOffset Active, bool Held=false)
+    Dictionary<string,Invite> Invites, int Revision, DateTimeOffset Active, bool Held=false, bool NoMaterials=false, int MaterialsRevision=0)
 {
     public bool CanReply(Invite invite, Adult user, DateTimeOffset now) =>
         invite.Email == user.Email && invite.Expires > now &&
@@ -65,7 +65,7 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
         var vote=store.Get<Approval>(Id);
         return new
         {
-            Id, Name, Revision, grant.Admin, grant.Epoch, Held,
+            Id, Name, Revision, grant.Admin, grant.Epoch, Held, NoMaterials, MaterialsRevision,
             decision = grant.Admin && vote?.Revision==Revision ?
                 new { vote.Action,vote.Child,vote.Member,approved=vote.Votes.Contains(actor) } : null,
             review = Held ? store.Get<Ticket>(store.Get<Review>(Id)!.Ticket)?.State : null,
@@ -76,7 +76,7 @@ record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictiona
             validated = now.ToUnixTimeMilliseconds(),
             children = Children.Values.Where(c => grant.Allows(c.Id)).Select(c => new
             {
-                c.Id, c.Name, c.Phase, c.Revision, birth = grant.Admin ? c.Birth : null, c.Goals,
+                c.Id, c.Name, c.Phase, c.Revision, birth = grant.Admin ? c.Birth : null, c.Goals, c.Routines,
                 visit = FamilyService.FindVisit(store,actor,c.Id,grant.Epoch)?.Value,
                 visitRevision = FamilyService.FindVisit(store,actor,c.Id,grant.Epoch)?.Revision??0,
                 options = store.Get<PersonalOptions>(actor+c.Id)?.Value,
@@ -116,7 +116,9 @@ record ChangePractice(string Family, string Epoch, string Child, string Intent, 
 record DeletedEvent(string Intent);
 record MutationReceipt(string Hash);
 record SetTarget(string Family, string Epoch, string Child, int Revision, DateOnly Week, int Days, string Operation);
-record UpdateProfile(string Family, string Epoch, string Child, int Revision, string Name, string Phase, string? Birth, string Operation);
+record UpdateProfile(string Family, string Epoch, string Child, int Revision, string Name, string Phase, string? Birth, string Operation,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[]? Routines=null);
+record HomeMaterials(string Family,string Epoch,string Child,int Revision,bool NoMaterials,string Operation);
 
 sealed partial class FamilyService(DemoCatalog catalog,Billing billing)
 {
@@ -148,8 +150,13 @@ sealed partial class FamilyService(DemoCatalog catalog,Billing billing)
         if(options==null || options.Support is not (null or "direct" or "steps" or "expressions") ||
            options.Minutes is not (0 or 5 or 10 or 15 or 30) || options.Routines==null || options.Suspended==null ||
            options.Suspended.Any(id=>id is <100 or >131) || options.ResetAt>DateTimeOffset.UtcNow.AddMinutes(2)) throw new Denied(400);
+        ValidateRoutines(options.Routines);
+    }
+
+    private void ValidateRoutines(string[] routines)
+    {
         var names=JsonNode.Parse(catalog.Read())!["entries"]!.AsArray().Select(e=>e!["routine"]!.ToString()).ToHashSet();
-        if(options.Routines.Any(name=>!names.Contains(name)))throw new Denied(400);
+        if(routines.Distinct().Count()!=routines.Length||routines.Any(name=>!names.Contains(name)))throw new Denied(400);
     }
 
     private Learner Import(LearnerInput input, string owner)
@@ -299,6 +306,16 @@ sealed partial class FamilyService(DemoCatalog catalog,Billing billing)
             f.Save(s);
             return new { applied = true };
         });
+        Post<HomeMaterials>("materials", (s,a,r) => {
+            var f=Family.Load(s,r.Family,a);
+            f.RequireAdmin(a);
+            f.Child(a,r.Child);
+            if(f.Access(a).Epoch!=r.Epoch)throw new Denied();
+            if(Repeated(s,a,r.Operation,r))return new {applied=true};
+            if(r.Revision!=f.MaterialsRevision)throw new Denied(409,"conflict");
+            (f with {NoMaterials=r.NoMaterials,MaterialsRevision=r.Revision+1}).Save(s);
+            return new {applied=true};
+        });
         Post<UpdateProfile>("profile", (s,a,r) => {
             var f = Family.Load(s,r.Family,a);
             f.RequireAdmin(a);
@@ -307,7 +324,9 @@ sealed partial class FamilyService(DemoCatalog catalog,Billing billing)
             if (Repeated(s,a,r.Operation,r)) return new { applied = true };
             if (c.Revision != r.Revision) throw new Denied(409,"conflict");
             var clean = Import(new LearnerInput(r.Name,r.Phase,r.Birth,[],[]),a);
-            f.Children[c.Id] = c with { Name = clean.Name, Phase = clean.Phase, Birth = clean.Birth, Revision = c.Revision+1 };
+            if(r.Routines!=null)ValidateRoutines(r.Routines);
+            f.Children[c.Id] = c with { Name = clean.Name, Phase = clean.Phase, Birth = clean.Birth,
+                Routines=r.Routines??c.Routines, Revision = c.Revision+1 };
             f.Save(s);
             return new { applied = true };
         });
