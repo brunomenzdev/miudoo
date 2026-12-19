@@ -75,21 +75,24 @@ static class Identity
             var email = Address(input.Email);
             if (!input.Adult || !input.Authority) throw new Denied(400, "declarations");
             var now = DateTimeOffset.UtcNow;
-            if (!Consume(store,email,input.Code)) return Results.Unauthorized();
+            if (!Consume(store, email, input.Code)) return Results.Unauthorized();
             var user = store.All<Adult>().SingleOrDefault(a => a.Email == email);
             user ??= new Adult(Id(), email, string.IsNullOrWhiteSpace(input.Name) ? "Adulto" : Label(input.Name), now);
             store.Put(user.Id, user);
             var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
             var session = new Session(Id(), user.Id, now, now.AddDays(30));
             store.Put(token, session);
-            Notices.Send(store,user.Id,"login");
+            Notices.Send(store, user.Id, "login");
             return Results.Ok(new { token, user.Id, user.Name, session = session.Id, session.Expires });
         }));
         app.MapPost("/v1/sessions", (HttpRequest http, Empty _) => database.Run(store =>
         {
             var session = Authenticate(store, http);
-            return Results.Ok(new { sessions = store.All<Session>().Where(s => s.Owner == session.Owner && s.Expires > DateTimeOffset.UtcNow)
-                .Select(s => new { s.Id, s.Issued, current = s.Id == session.Id }) });
+            return Results.Ok(new
+            {
+                sessions = store.All<Session>().Where(s => s.Owner == session.Owner && s.Expires > DateTimeOffset.UtcNow)
+                .Select(s => new { s.Id, s.Issued, current = s.Id == session.Id })
+            });
         }));
         app.MapPost("/v1/logout", (HttpRequest http, EndSession input) => database.Run(store =>
         {

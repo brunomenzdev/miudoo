@@ -9,7 +9,7 @@ Directory.CreateDirectory(directory);
 var catalog = new DemoCatalog(seed, directory);
 if (args is ["commercial-check"])
 {
-    CommercialChecks.Run(directory,seed);
+    CommercialChecks.Run(directory, seed);
     return;
 }
 if (args is ["retention-check"])
@@ -18,11 +18,11 @@ if (args is ["retention-check"])
     return;
 }
 var database = new Database(directory);
-var price = int.TryParse(Environment.GetEnvironmentVariable("MIUDOO_TEST_CENTS"),out var value) && value>0 ? value : 1990;
-var billing=new Billing(new MonthlySimulator(),catalog,price);
+var price = int.TryParse(Environment.GetEnvironmentVariable("MIUDOO_TEST_CENTS"), out var value) && value > 0 ? value : 1990;
+var billing = new Billing(new MonthlySimulator(), catalog, price);
 if (args is ["maintenance"])
 {
-    database.Run(store => { Retention.Sweep(store,DateTimeOffset.UtcNow,f=>billing.Active(store,f.Id,DateTimeOffset.UtcNow)); return true; });
+    database.Run(store => { Retention.Sweep(store, DateTimeOffset.UtcNow, f => billing.Active(store, f.Id, DateTimeOffset.UtcNow)); return true; });
     return;
 }
 if (args is ["mailbox"] && Console.IsInputRedirected && Console.IsOutputRedirected)
@@ -74,13 +74,13 @@ app.Use(async (context, next) =>
     }
 });
 Identity.Map(app, database);
-Notices.Map(app,database);
+Notices.Map(app, database);
 Privacy.Map(app, database);
-billing.Map(app,database);
-Governance.Map(app, database,billing);
-Retention.Map(app,database);
-Reminders.Map(app,database);
-new FamilyService(catalog,billing).Map(app, database);
+billing.Map(app, database);
+Governance.Map(app, database, billing);
+Retention.Map(app, database);
+Reminders.Map(app, database);
+new FamilyService(catalog, billing).Map(app, database);
 app.MapPost("/v1/help", (HelpRequest request) => Support.Receive(database, request));
 app.MapGet("/health", () => Results.Ok(new { mode = "synthetic" }));
 app.MapGet("/v1/catalog", (string challenge, HttpResponse response) =>
@@ -93,22 +93,23 @@ app.MapGet("/v1/catalog", (string challenge, HttpResponse response) =>
 await app.StartAsync();
 File.WriteAllText(Path.Combine(directory, "public.pem"), certificate.ExportCertificatePem());
 Console.WriteLine("Miudoo internal service ready on https://127.0.0.1:17843");
-using var ticker=new PeriodicTimer(TimeSpan.FromMinutes(1));
-var stopping=app.Lifetime.ApplicationStopping;
+using var ticker = new PeriodicTimer(TimeSpan.FromMinutes(1));
+var stopping = app.Lifetime.ApplicationStopping;
 try
 {
     var nextSweep = DateTimeOffset.MinValue;
     do
     {
-        var now=DateTimeOffset.UtcNow;
-        database.Run(store=>{
-            billing.Tick(store,now);
-            if(now>=nextSweep) Retention.Sweep(store,now,f=>billing.Active(store,f.Id,now));
-            Reminders.Tick(store,now);
+        var now = DateTimeOffset.UtcNow;
+        database.Run(store =>
+        {
+            billing.Tick(store, now);
+            if (now >= nextSweep) Retention.Sweep(store, now, f => billing.Active(store, f.Id, now));
+            Reminders.Tick(store, now);
             return true;
         });
-        if(now>=nextSweep) nextSweep=now.AddHours(1);
-    } while(await ticker.WaitForNextTickAsync(stopping));
+        if (now >= nextSweep) nextSweep = now.AddHours(1);
+    } while (await ticker.WaitForNextTickAsync(stopping));
 }
-catch(OperationCanceledException) when(stopping.IsCancellationRequested) { }
+catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }
 await app.WaitForShutdownAsync();

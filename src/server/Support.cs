@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 record HelpRequest(string Receipt, string Category, int? Activity, int? Version);
-record Ticket(HelpRequest Request, DateTimeOffset Created, string State, DateTimeOffset? Closed=null);
+record Ticket(HelpRequest Request, DateTimeOffset Created, string State, DateTimeOffset? Closed = null);
 
 static class Support
 {

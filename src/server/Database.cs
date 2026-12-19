@@ -55,7 +55,7 @@ sealed class Database
         tx.Commit();
     }
 
-    public T Run<T>(Func<Store,T> operation)
+    public T Run<T>(Func<Store, T> operation)
     {
         using var db = new SqliteConnection(connectionString);
         db.Open();
@@ -80,7 +80,7 @@ sealed class Store(SqliteConnection db, SqliteTransaction tx, IDataProtectionPro
         return cmd;
     }
 
-    public T? Get<T>(string id) where T:class
+    public T? Get<T>(string id) where T : class
     {
         var digest = Digest(id);
         using var cmd = Command<T>("SELECT body FROM records WHERE kind=$kind AND id=$id", digest);
