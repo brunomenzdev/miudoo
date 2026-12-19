@@ -46,7 +46,8 @@ abstract final class LocalPt {
   static String reportVersion(int id, int version) =>
       'Ficha $id · versão $version';
   static const reminders = 'Lembretes de prática';
-  static const reminderOffer='Quer escolher um horário para lembrar das práticas? É opcional. Você também pode configurar depois em Hoje.';
+  static const reminderOffer =
+      'Quer escolher um horário para lembrar das práticas? É opcional. Você também pode configurar depois em Hoje.';
   static const reminderHint =
       'Opcional. Um lembrete de teste por dia, só nesta caixa, se ainda não houver prática. Horário local, com silêncio das 21h às 7h. Ao ativar, autorize as notificações no Android.';
   static const reminderOn = 'Lembrete ativo';
