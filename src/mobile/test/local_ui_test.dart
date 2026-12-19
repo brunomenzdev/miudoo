@@ -237,6 +237,7 @@ void main() {
         expect(find.textContaining('Floresceu'), findsOneWidget);
         await capture('garden');
         await launch();
+        await tap(LocalPt.journey);
         await tap(LocalPt.garden);
         expect(find.text('Sementes: 26 · Práticas: 2'), findsOneWidget);
         await t.pumpWidget(const SizedBox());

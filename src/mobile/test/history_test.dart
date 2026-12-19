@@ -80,9 +80,11 @@ void main() {
       await tap(LocalPt.editGoal);
       await tap(LocalPt.pauseGoal);
       await launch();
+      await tap(LocalPt.journey);
       await tap(LocalPt.garden);
       expect(find.textContaining(LocalPt.paused), findsOneWidget);
       await tap(LocalPt.back);
+      await tap(LocalPt.journey);
       await tap(LocalPt.history);
       await tap(LocalPt.remove);
       expect(find.textContaining('Depois · Sementes: 11'), findsOneWidget);
@@ -106,6 +108,7 @@ void main() {
       expect(book.summary.garden.distinct, 1);
       expect(book.summary.garden.seeds, 11);
       await tap(LocalPt.back);
+      await tap(LocalPt.journey);
       await tap(LocalPt.history);
       expect(find.textContaining('Variação'), findsOneWidget);
       await t.pumpWidget(const SizedBox());

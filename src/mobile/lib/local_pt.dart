@@ -66,17 +66,62 @@ abstract final class LocalPt {
   static const noticeToday =
       'Se for um bom momento, há uma sugestão para hoje.';
   static String reminderTime(String time) => 'Horário · $time';
+  static const brand = 'Miudoo';
+  static const profile = 'Perfil';
+  static const featured = 'Atividade do dia';
+  static const actions = 'Opções da atividade';
+  static const recent = 'Últimos 7 dias';
+  static const savedToday = 'Vocês já brincaram hoje';
+  static const firstSeed = 'Conheça o jardim';
+  static const optionsTitle = 'O que combina com agora?';
+  static const resumeNow = 'Ver sugestão';
+  static const dayRecorded = 'Atividade realizada';
+  static String dayLabel(DateTime day, bool done) =>
+      '${week[day.weekday - 1]}, ${date(day)}${done ? ", $dayRecorded" : ""}';
+  static String greeting(String name, bool done, int hour) => done
+      ? 'Mais um momento com $name?'
+      : hour < 12
+      ? 'Olá! Vamos brincar com $name?'
+      : hour < 18
+      ? 'Boa tarde! Vamos brincar com $name?'
+      : 'Boa noite! Uma pausa com $name?';
+  static String durationShort(int minutes) => '$minutes min';
+  static String description(Entry item) => switch (item.goal) {
+    'Ligar a saudação à presença do adulto.' =>
+      'Um sorriso e um cumprimento em inglês para começar o dia.',
+    'Anunciar a pausa.' => 'Uma frase tranquila para a hora de descansar.',
+    'Nomear sons de fora.' => 'Descubram juntos os sons que vêm lá de fora.',
+    'Associar som e gesto.' => 'Um gesto e um som viram brincadeira em inglês.',
+    'Acolher quem chega.' =>
+      'Uma forma carinhosa de dar boas-vindas em inglês.',
+    'Marcar a despedida.' => 'Um jeito de dizer até logo em inglês.',
+    'Localizar partes do corpo.' =>
+      'Na hora de vestir, descubram palavras para as partes do corpo.',
+    'Localizar objetos familiares.' =>
+      'Uma nova palavra para algo que está bem perto.',
+    'Oferecer uma escolha de ritmo.' =>
+      'Brinquem com o ritmo e com as escolhas em inglês.',
+    'Oferecer uma escolha tranquila.' =>
+      'Duas possibilidades para um momento de descanso.',
+    'Explorar direções.' =>
+      'Um movimento simples para descobrir direções em inglês.',
+    'Descrever trajetórias.' =>
+      'As palavras acompanham o movimento da brincadeira.',
+    'Narrar uma sequência.' =>
+      'Uma frase em inglês para cada passo ao se vestir.',
+    'Anunciar planos.' => 'A saída de casa começa com uma frase em inglês.',
+    'Imaginar personagens.' => 'Que tal brincar de faz de conta em inglês?',
+    'Imaginar um cenário.' => 'Um pouco de imaginação para encerrar o dia.',
+    _ => item.goal,
+  };
   static const whyNow = 'Por que agora?';
   static String match(Entry item, Moment moment) => [
-    '${item.journey} · Capítulo ${item.chapter + 1} · ${band(item.phaseKey)}',
+    'Uma ideia para a rotina de vocês: ${item.routine.toLowerCase()}.',
     if (moment.minutes != null && moment.minutes! > 0)
       'Cabe nos ${moment.minutes} min que você informou.',
-    if (moment.noMaterials) 'Você pediu uma opção sem materiais.',
-    if (moment.discarded.isNotEmpty)
-      'As opções que você acabou de trocar ficaram de fora.',
-    'Você pode mudar o tempo ou a rotina em “Ajustar para agora”.',
-  ].join('\n');
-  static const swap = 'Outra sugestão';
+    if (moment.noMaterials) 'Não precisa de materiais.',
+  ].join(' ');
+  static const swap = 'Outra atividade';
   static const adjust = 'Ajustar para agora';
   static const justMinute = 'Só tenho 1 minuto';
   static const noMaterial = 'Estou sem materiais';
@@ -92,7 +137,7 @@ abstract final class LocalPt {
   static const deferred = 'Deixar para depois';
   static const planning = 'Como quer retomar?';
   static const proceed = 'Continuar de onde paramos';
-  static const review = 'Rever a ficha';
+  static const review = 'Rever a atividade';
   static const replan = 'Refazer o planejamento';
   static const didIt = 'Sim, realizamos';
   static const didNot = 'Não realizamos';
@@ -268,7 +313,7 @@ abstract final class LocalPt {
       value == 'outside' ? outside : '${value.replaceAll('-', '–')} meses';
   static const outside = 'Fora das faixas do catálogo';
   static const uncovered =
-      'Ainda não há uma jornada para essa idade. Você pode explorar as fichas sem assumir que sejam adequadas.';
+      'Ainda não temos sugestões para essa idade. Ao explorar, confira a idade e os cuidados de cada atividade.';
   static const visit =
       'Exploração livre · Confira a faixa e as condições antes de escolher. A jornada principal não muda.';
   static const settings = 'Perfil e preferências';
@@ -298,10 +343,9 @@ abstract final class LocalPt {
   static const retry = 'Tentar novamente';
   static const error =
       'Não foi possível confirmar os dados. Tente novamente antes de continuar.';
-  static const gap =
-      'Esta opção está indisponível. Verifique a conexão com o serviço de teste ou escolha outra atividade.';
+  static const gap = 'Esta atividade não está disponível agora.';
   static String equivalent(Entry item) => 'Abrir alternativa · ${item.name}';
-  static const read = 'Abrir ficha';
+  static const read = 'Começar atividade';
   static const resume = 'Retomar a vivência';
   static const change = 'Trocar atividade';
   static const participation =
@@ -331,7 +375,7 @@ abstract final class LocalPt {
       : '${item.action} “${phrase.en}” ${item.end}';
   static String about(Entry item) => '${item.routine} · ${item.goal}';
   static const confirm = 'Confirmo que realizamos hoje';
-  static const done = 'Prática salva neste aparelho.';
+  static const done = 'Que bom que vocês brincaram juntos!';
   static const reason = 'Uma opção curta da faixa escolhida, sem materiais.';
   static const putAway =
       'Guarde o celular. Registre só depois de uma experiência com participação.';

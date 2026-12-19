@@ -21,6 +21,8 @@ import 'profile_form.dart';
 import 'daily.dart';
 import 'suggestion.dart';
 import 'today_controls.dart';
+import 'today_view.dart';
+import 'routine_art.dart';
 import 'journey_view.dart';
 import 'reminders.dart';
 import 'help_inbox.dart';
@@ -60,6 +62,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   int? get selected => book.open;
   _Page? destination;
   bool resumed = false;
+  bool updatingToday = false;
   bool offer = false;
   Set<Milestone> priorAwards = {};
   Daily get access => Daily.arrive(book.visit, feed.now(), book.events);
@@ -90,7 +93,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   }
 
   void changeToday(Daily next) =>
-      write(() => book.recordVisit(visibleVisit(next)));
+      write(() => book.recordVisit(visibleVisit(next)), keepToday: true);
 
   @override
   void initState() {
@@ -221,6 +224,7 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
     if (mounted) {
       setState(() {
+        updatingToday = false;
         loading = false;
       });
       resumeIfNeeded();
@@ -230,9 +234,11 @@ class _LocalNotebookState extends State<LocalNotebook>
   Future<void> write(
     Future<Outcome> Function() operation, {
     _Page? then,
+    bool keepToday = false,
   }) async {
     if (loading) return;
     if (!book.uncertain) destination = then;
+    updatingToday = keepToday && page == _Page.today && book.ready;
     setState(() {
       loading = true;
     });
@@ -254,6 +260,7 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
     if (mounted) {
       setState(() {
+        updatingToday = false;
         loading = false;
       });
       resumeIfNeeded();
@@ -389,8 +396,150 @@ class _LocalNotebookState extends State<LocalNotebook>
     ];
   }
 
+  static const tabs = [
+    _Page.today,
+    _Page.explore,
+    _Page.journey,
+    _Page.profile,
+  ];
+
+  Future<void> options(
+    Daily daily,
+    Suggestion choice,
+    List<Entry> rows,
+    String phase,
+  ) async {
+    final item = choice.entry;
+    final revision = book.visit;
+    final action = await showModalBottomSheet<VoidCallback>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (ctx) {
+        void finish(VoidCallback action) => Navigator.pop(ctx, action);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                heading(LocalPt.optionsTitle, 26),
+                gap,
+                TodayControls(
+                  choice: choice,
+                  rows: rows,
+                  access: daily,
+                  includeSwap: false,
+                  change: (next) => finish(() => changeToday(next)),
+                  direct: () => finish(() => direct(item!)),
+                  pause: () => finish(
+                    () => write(
+                      () => book.profile(
+                        book.name,
+                        phase,
+                        options: book.preferences.pause(item!.id, true),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted ||
+        action == null ||
+        loading ||
+        failed ||
+        page != _Page.today) {
+      return;
+    }
+    if (book.visit != revision ||
+        daily.day != civilDay(feed.now()) ||
+        item != null && !available(item)) {
+      refresh();
+      return;
+    }
+    action();
+  }
+
+  List<Widget> today(Daily daily, List<Entry> rows, String phase) {
+    final suggestion = choose(daily);
+    final entry = suggestion.entry;
+    final done = book.events.any((e) => e.day == daily.day);
+    void menu() => options(daily, suggestion, rows, phase);
+    return [
+      TodayHeader(
+        name: book.name,
+        now: feed.now(),
+        done: done,
+        profile: () => go(_Page.profile),
+      ),
+      if (daily.prompt != ReturnPrompt.none) ...[
+        ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: const RoutineArt(RoutineScene.garden),
+        ),
+        space,
+        ...returnChoices(daily),
+      ] else if (entry != null)
+        ActivityCard(
+          entry: entry,
+          start: () => open(entry),
+          options: menu,
+          swap: () => changeToday(daily.adjust(daily.moment.dismiss(entry.id))),
+        )
+      else ...[
+        ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: const RoutineArt(RoutineScene.garden),
+        ),
+        space,
+        live(
+          phase == outside
+              ? book.preferences.birth == null
+                    ? LocalPt.noAge
+                    : LocalPt.uncovered
+              : LocalPt.missing(suggestion.gap),
+        ),
+        gap,
+        if (phase == outside || suggestion.gap == GapReason.paused)
+          control(LocalPt.settings, () => go(_Page.profile), primary: true)
+        else if (suggestion.gap == GapReason.noContent)
+          control(LocalPt.retry, refresh, primary: true)
+        else if (daily.undo != null)
+          control(
+            LocalPt.previous,
+            () => changeToday(daily.restore()),
+            primary: true,
+          )
+        else
+          control(
+            LocalPt.resumeNow,
+            () => changeToday(daily.adjust(const Moment())),
+            primary: true,
+          ),
+        if (phase != outside)
+          TextButton(onPressed: menu, child: const Text(LocalPt.adjust)),
+      ],
+      const SizedBox(height: 8),
+      ProgressPreview(
+        events: book.events,
+        today: daily.day,
+        open: () => go(_Page.garden),
+      ),
+    ];
+  }
+
   List<Widget> content() {
-    if (loading) return [const Center(child: CircularProgressIndicator())];
+    if (loading && !updatingToday) {
+      return [const Center(child: CircularProgressIndicator())];
+    }
     if (failed) {
       return [
         live(LocalPt.error),
@@ -402,6 +551,43 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
     if (page == _Page.profile) {
       return [
+        if (book.events.isNotEmpty) control(LocalPt.reminders, reminders),
+
+        if (book.offerAccount) ...[
+          gap,
+          line(),
+          gap,
+          heading(FamilyPt.accountOffer, 22),
+          gap,
+          const Text(FamilyPt.accountBenefit),
+        ],
+        control(FamilyPt.title, () async {
+          if (book.offerAccount) {
+            await write(book.dismissAccountOffer);
+            if (!mounted || failed) return;
+          }
+          if (!context.mounted) return;
+          await Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => FamilyPage(book, feed)),
+          );
+        }),
+        if (book.offerAccount) ...[
+          control(FamilyPt.localOnly, () => write(book.dismissAccountOffer)),
+          gap,
+          line(),
+          gap,
+        ],
+        control(
+          PrivacyPt.title,
+          () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => PrivacyPage(book)),
+          ),
+        ),
+        control(LocalPt.help, () => help()),
+        legacy(),
+        space,
         ProfileForm(
           book: book,
           now: feed.now,
@@ -425,13 +611,12 @@ class _LocalNotebookState extends State<LocalNotebook>
         : phase;
     final rows = feed.entries.where((e) => e.phaseKey == group).toList();
     final daily = access;
-    final asking = page == _Page.today && daily.prompt != ReturnPrompt.none;
-    final suggestion = choose(daily);
+    if (page == _Page.today) return today(daily, rows, phase);
     final entry = page == _Page.detail
         ? rows.where((e) => e.id == selected).firstOrNull
         : page == _Page.explore
         ? rows.firstOrNull
-        : suggestion.entry;
+        : null;
     return [
       label('${book.name} · ${LocalPt.band(phase)}'),
       if (group != phase) ...[
@@ -463,7 +648,23 @@ class _LocalNotebookState extends State<LocalNotebook>
         const Text(LocalPt.reminderOffer),
         control(LocalPt.reminders, reminders),
       ],
-      if (page == _Page.journey)
+      if (page == _Page.journey) ...[
+        Wrap(
+          spacing: 12,
+          children: [
+            TextButton.icon(
+              onPressed: () => go(_Page.garden),
+              icon: const Icon(Icons.spa_outlined),
+              label: const Text(LocalPt.garden),
+            ),
+            TextButton.icon(
+              onPressed: () => go(_Page.history),
+              icon: const Icon(Icons.history),
+              label: const Text(LocalPt.history),
+            ),
+          ],
+        ),
+        gap,
         JourneyView(
           rows: feed.entries
               .where(
@@ -475,6 +676,7 @@ class _LocalNotebookState extends State<LocalNotebook>
           events: book.events,
           open: open,
         ),
+      ],
       if (page == _Page.history)
         HistoryView(
           assess: (event, assessment) =>
@@ -504,147 +706,54 @@ class _LocalNotebookState extends State<LocalNotebook>
           gap,
         ],
       ],
-      if (page == _Page.today) ...[heading(LocalPt.today, 44), gap],
-      if (asking) ...returnChoices(daily),
-      if (!asking &&
-          page != _Page.garden &&
-          page != _Page.journey &&
-          page != _Page.history &&
-          entry == null) ...[
-        live(
-          page == _Page.today && phase == outside
-              ? book.preferences.birth == null
-                    ? LocalPt.noAge
-                    : LocalPt.uncovered
-              : page == _Page.today
-              ? LocalPt.missing(suggestion.gap)
-              : LocalPt.gap,
-        ),
+      if ((page == _Page.detail || page == _Page.explore) && entry == null) ...[
+        live(LocalPt.gap),
         if (page == _Page.detail &&
             rows.any((e) => e.equivalents.contains(selected)))
           for (final item in rows.where(
             (e) => e.equivalents.contains(selected),
           ))
             control(LocalPt.equivalent(item), () => open(item), primary: true),
-        if (page != _Page.today ||
-            phase != outside && suggestion.gap == GapReason.noContent)
-          control(LocalPt.retry, refresh),
+        control(LocalPt.retry, refresh),
       ],
-      if (!asking &&
-          entry != null &&
-          (page == _Page.today || page == _Page.detail)) ...[
-        if (page == _Page.today) ...[
-          Text(LocalPt.reasonNow(suggestion.reason!)),
-          space,
-        ],
+      if (entry != null && page == _Page.detail) ...[
         heading(entry.name, 28),
         gap,
         label(LocalPt.facts(entry)),
         gap,
-        if (page == _Page.today) ...[
-          careNote(entry.care),
-          space,
-          control(LocalPt.read, () => open(entry), primary: true),
-          gap,
-          Text(
-            LocalPt.times(
-              book.events.where((e) => e.activity == entry.id).length,
+        if (resumed) ...[label(LocalPt.resume), gap],
+        ActivityGuide(
+          variation: variant(entry),
+          toggle: () => write(
+            () => book.bookmark(
+              entry.id,
+              variationVersion: variant(entry) ? null : entry.version,
             ),
+            then: _Page.detail,
           ),
-        ] else ...[
-          if (resumed) ...[label(LocalPt.resume), gap],
-          ActivityGuide(
-            variation: variant(entry),
-            toggle: () => write(
-              () => book.bookmark(
-                entry.id,
-                variationVersion: variant(entry) ? null : entry.version,
-              ),
-              then: _Page.detail,
-            ),
-            level: book.preferences.level,
-            initial: book.preferences.support ?? Support.direct,
-            key: ValueKey((entry.id, entry.version)),
-            item: entry,
-            device: device,
-            available: () => available(entry),
-            hasEquivalent: rows.any((e) => entry.equivalents.contains(e.id)),
-          ),
-          space,
-          control(LocalPt.confirm, () => confirm(entry), primary: true),
-          control(LocalPt.yesterday, () => confirm(entry, yesterday: true)),
-          control(LocalPt.previousDate, () => earlier(entry)),
-          control(LocalPt.report, () => help(entry)),
-          for (final alternative in rows.where(
-            (e) => entry.equivalents.contains(e.id),
-          ))
-            control(LocalPt.equivalent(alternative), () => open(alternative)),
-          control(
-            LocalPt.change,
-            () => write(() => book.bookmark(null), then: _Page.explore),
-          ),
-        ],
-      ],
-      if (page == _Page.today) ...[
-        gap,
-        line(),
-        if (!asking && phase != outside)
-          TodayControls(
-            choice: suggestion,
-            rows: rows,
-            access: daily,
-            change: changeToday,
-            pause: () => write(
-              () => book.profile(
-                book.name,
-                phase,
-                options: book.preferences.pause(entry!.id, true),
-              ),
-            ),
-            direct: () => direct(entry!),
-          ),
-        control(LocalPt.explore, () => go(_Page.explore)),
-        control(LocalPt.journey, () => go(_Page.journey)),
-        control(LocalPt.garden, () => go(_Page.garden)),
-        control(LocalPt.history, () => go(_Page.history)),
-        if (book.events.isNotEmpty) control(LocalPt.reminders, reminders),
-        control(LocalPt.settings, () => go(_Page.profile)),
-        if (!asking && book.offerAccount) ...[
-          gap,
-          line(),
-          gap,
-          heading(FamilyPt.accountOffer, 22),
-          gap,
-          const Text(FamilyPt.accountBenefit),
-        ],
-        control(FamilyPt.title, () async {
-          if (book.offerAccount) {
-            await write(book.dismissAccountOffer);
-            if (!mounted || failed) return;
-          }
-          if (!context.mounted) return;
-          await Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => FamilyPage(book, feed)),
-          );
-        }),
-        if (!asking && book.offerAccount) ...[
-          control(FamilyPt.localOnly, () => write(book.dismissAccountOffer)),
-          gap,
-          line(),
-          gap,
-        ],
-        control(
-          PrivacyPt.title,
-          () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => PrivacyPage(book)),
-          ),
+          level: book.preferences.level,
+          initial: book.preferences.support ?? Support.direct,
+          key: ValueKey((entry.id, entry.version)),
+          item: entry,
+          device: device,
+          available: () => available(entry),
+          hasEquivalent: rows.any((e) => entry.equivalents.contains(e.id)),
         ),
-        control(LocalPt.help, () => help()),
-        legacy(),
-      ] else
-        control(LocalPt.back, back),
+        space,
+        control(LocalPt.confirm, () => confirm(entry), primary: true),
+        control(LocalPt.yesterday, () => confirm(entry, yesterday: true)),
+        control(LocalPt.previousDate, () => earlier(entry)),
+        control(LocalPt.report, () => help(entry)),
+        for (final alternative in rows.where(
+          (e) => entry.equivalents.contains(e.id),
+        ))
+          control(LocalPt.equivalent(alternative), () => open(alternative)),
+        control(
+          LocalPt.change,
+          () => write(() => book.bookmark(null), then: _Page.explore),
+        ),
+      ],
+      control(LocalPt.back, back),
     ];
   }
 
@@ -675,6 +784,19 @@ class _LocalNotebookState extends State<LocalNotebook>
       if (!popped && !loading && !failed) back();
     },
     child: Scaffold(
+      bottomNavigationBar:
+          book.ready &&
+              (!loading || updatingToday) &&
+              !failed &&
+              tabs.contains(page) &&
+              MediaQuery.viewInsetsOf(context).bottom == 0
+          ? NotebookNavigation(
+              current: tabs.indexOf(page),
+              select: (index) {
+                if (!loading && tabs[index] != page) go(tabs[index]);
+              },
+            )
+          : null,
       body: SafeArea(
         child: !loading && !failed && !book.ready
             ? Onboarding(
@@ -694,12 +816,22 @@ class _LocalNotebookState extends State<LocalNotebook>
                   ),
                 ),
               )
-            : SingleChildScrollView(
-                key: ValueKey((page, book.ready, loading)),
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [label(LocalPt.notice), space, ...content()],
+            : AbsorbPointer(
+                absorbing: loading,
+                child: SingleChildScrollView(
+                  key: ValueKey((page, book.ready, loading && !updatingToday)),
+                  padding: page == _Page.today
+                      ? const EdgeInsets.fromLTRB(20, 10, 20, 20)
+                      : const EdgeInsets.all(24),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: content(),
+                      ),
+                    ),
+                  ),
                 ),
               ),
       ),

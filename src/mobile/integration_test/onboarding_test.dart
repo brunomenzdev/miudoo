@@ -23,18 +23,16 @@ void main() {
       MaterialApp(
         theme: notebookTheme(),
         debugShowCheckedModeBanner: false,
-        home: RepaintBoundary(
-          key: key,
-          child: LocalNotebook(
-            book: book,
-            legacy: const SizedBox(),
-            feed: Distribution(
-              internal: true,
-              cache: FakeDevice(),
-              clock: () => DateTime(2026, 12, 17),
-              source: () async => null,
-              seed: () => Device.channel.invokeMethod<String>('internalSeed'),
-            ),
+        builder: (_, child) => RepaintBoundary(key: key, child: child),
+        home: LocalNotebook(
+          book: book,
+          legacy: const SizedBox(),
+          feed: Distribution(
+            internal: true,
+            cache: FakeDevice(),
+            clock: () => DateTime(2026, 12, 17),
+            source: () async => null,
+            seed: () => Device.channel.invokeMethod<String>('internalSeed'),
           ),
         ),
       ),
@@ -80,6 +78,18 @@ void main() {
     await tap(LocalPt.next);
     await capture(6);
     await tap(LocalPt.finish);
+    await capture(7);
+    await tap(LocalPt.swap);
+    await capture(8);
+    await t.tap(find.byTooltip(LocalPt.actions));
+    await t.pumpAndSettle();
+    await capture(9);
+    await tap(LocalPt.previous);
+    await tap(LocalPt.read);
+    await tap(LocalPt.confirm);
+    await tap(LocalPt.back);
+    await capture(10);
+    expect(book.events, hasLength(1));
     expect(book.preferences.minutes, 45);
     expect(find.text(LocalPt.read), findsOneWidget);
   });
