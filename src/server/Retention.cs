@@ -35,6 +35,7 @@ static class Retention
     public static void Sweep(Store store, DateTimeOffset now, Func<Family,bool> subscribed)
     {
         store.RemoveWhere<ExportPermit>(p=>now>=p.Created.AddHours(24));
+        store.RemoveWhere<Notice>(n=>now>=n.Created.AddDays(30));
         store.RemoveWhere<FamilyCopy>(p=>now>=p.Created.AddDays(90));
         store.RemoveWhere<PrivateVisit>(p=>now>=p.At.AddDays(90));
         store.RemoveWhere<AccessAudit>(p=>now>=p.At.AddMonths(12));

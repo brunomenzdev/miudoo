@@ -1,4 +1,16 @@
 abstract final class FamilyPt {
+  static const notices = 'Avisos de serviço';
+  static const noNotices = 'Nenhum aviso nos últimos 30 dias.';
+  static const noticeKinds = {
+    'login': 'Segurança · Novo acesso à conta',
+    'contact': 'Segurança · Contato alterado',
+    'export': 'Privacidade · Exportação autorizada',
+    'billing': 'Cobrança de teste · Atualização na assinatura',
+    'joined': 'Família · Convite aceito',
+    'access': 'Família · Acesso atualizado',
+  };
+  static String serviceNotice(String kind, bool read, String when) =>
+      '${read ? "Lido" : "Novo"} · $when\n${noticeKinds[kind] ?? notices}';
   static const sharedRoutine = 'Rotinas habituais deste perfil';
   static const routineHint =
       'Visíveis para quem cuida deste perfil. Cada adulto pode ajustar a rotina para agora ou escolher outras em Minhas preferências.';

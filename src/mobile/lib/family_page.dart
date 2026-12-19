@@ -26,6 +26,7 @@ import 'privacy_pt.dart';
 import 'reminders.dart';
 import 'field.dart';
 import 'history_view.dart';
+import 'help_inbox.dart';
 import 'journey_view.dart';
 import 'local_book.dart';
 import 'local_pt.dart';
@@ -33,6 +34,7 @@ import 'test_service.dart';
 
 enum _View {
   list,
+  notices,
   profiles,
   members,
   choose,
@@ -75,6 +77,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   int? editingRevision;
   final sharedRoutines = <String>{};
   Json? directory;
+  List<Json> notices = [];
   _View view = _View.list;
   Entry? entry;
   String? browsing, confirmedIntent;
@@ -137,7 +140,9 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   Future<void> sync() async {
     if (!client.loaded) await client.load();
     if (!client.signedIn) return;
-    if (view == _View.list) {
+    if (view == _View.notices) {
+      notices = (await client.call('notices', {})).list('items');
+    } else if (view == _View.list) {
       directory = await client.call('list', {});
     }
     if (client.currentId != null) {
@@ -249,6 +254,48 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     if (accept) await open(invite['family']);
   }
 
+  Future<void> privacy() async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => PrivacyPage(widget.book, client: client),
+      ),
+    );
+    if (!mounted) return;
+    if (!client.signedIn || client.currentId == null) {
+      directory = null;
+      show(_View.list);
+    }
+    await sync();
+  }
+
+  Future<void> openNotice(Json row) async {
+    final checked = await client.call('notice', {'id': row['id']});
+    if (!mounted) return;
+    if (checked['family'] != null) {
+      await open(checked['family']);
+    } else if (checked['kind'] == 'billing') {
+      await planPage(payments: true);
+    } else {
+      await privacy();
+    }
+  }
+
+  List<Widget> inbox() => [
+    heading(FamilyPt.notices, 24),
+    if (notices.isEmpty) const Text(FamilyPt.noNotices),
+    for (final row in notices)
+      button(
+        FamilyPt.serviceNotice(
+          row['kind'],
+          row['read'],
+          localTime(row['created']),
+        ),
+        () => openNotice(row),
+      ),
+  ];
+
   List<Widget> list() {
     final book = widget.book;
     return [
@@ -266,6 +313,10 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         button(FamilyPt.accept, () => reply(row, true)),
         button(FamilyPt.decline, () => reply(row, false)),
       ],
+      button(FamilyPt.notices, () async {
+        notices = (await client.call('notices', {})).list('items');
+        show(_View.notices);
+      }),
       if (client.transferring)
         button(FamilyPt.resume, () async {
           await client.resumeTransfer();
@@ -315,10 +366,12 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   }
 
   String invitationExpiry(Json row) {
-    final date = DateTime.parse(row['expires']).toLocal();
-    return FamilyPt.expires(
-      '${LocalPt.date(date)} · ${TimeOfDay.fromDateTime(date).format(context)}',
-    );
+    return FamilyPt.expires(localTime(row['expires']));
+  }
+
+  String localTime(String value) {
+    final date = DateTime.parse(value).toLocal();
+    return '${LocalPt.date(date)} · ${TimeOfDay.fromDateTime(date).format(context)}';
   }
 
   String scope(Json family, Json grant) => FamilyPt.scope(
@@ -1022,6 +1075,19 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
               );
             }
           }),
+          button(LocalPt.report, () async {
+            final item = entry!;
+            await Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => HelpPage(
+                  inbox: HelpInbox(HelpStorage(), localService),
+                  item: item,
+                ),
+              ),
+            );
+            if (mounted) await sync();
+          }),
           for (final alternative in alternatives)
             button(
               LocalPt.equivalent(alternative),
@@ -1084,22 +1150,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                       );
                       if (mounted) await sync();
                     }),
-                  if (view == _View.list)
-                    button(PrivacyPt.title, () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              PrivacyPage(widget.book, client: client),
-                        ),
-                      );
-                      if (!mounted) return;
-                      if (!client.signedIn || client.currentId == null) {
-                        directory = null;
-                        show(_View.list);
-                      }
-                      await sync();
-                    }),
+                  if (view == _View.list) button(PrivacyPt.title, privacy),
                   if (view == _View.list)
                     ...list()
                   else ...[
@@ -1108,7 +1159,12 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                       directory = null;
                       await sync();
                     }),
-                    if (f == null) live(FamilyPt.locked) else ...shared(f),
+                    if (view == _View.notices)
+                      ...inbox()
+                    else if (f == null)
+                      live(FamilyPt.locked)
+                    else
+                      ...shared(f),
                   ],
                 ],
                 gap,

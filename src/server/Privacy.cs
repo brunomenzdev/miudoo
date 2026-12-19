@@ -50,6 +50,7 @@ static class Privacy
                 foreach (var invite in expired) f.Invites.Remove(invite.Id);
                 if (expired.Count>0) Retention.Persist(s,f with { Revision=f.Revision+1 });
             }
+            Notices.Send(s,user.Id,"contact");
             return Results.Ok(new { changed = true });
         });
         Post<PrepareExport>("export", (s,session,user,r) =>
@@ -61,6 +62,7 @@ static class Privacy
             s.RemoveWhere<ExportPermit>(p=>p.Created.AddHours(24)<=now);
             var id = Identity.Id();
             s.Put(id,new ExportPermit(user.Id,session.Id,r.Family,family?.Access(user.Id).Epoch,now));
+            Notices.Send(s,user.Id,"export",family);
             return Results.Ok(new { id, expires = now.AddHours(24) });
         });
         Post<Download>("download", (s,session,user,r) =>

@@ -257,7 +257,12 @@ sealed partial class FamilyService(DemoCatalog catalog,Billing billing)
             if (!f.Invites.TryGetValue(r.Invite, out var i) || !f.CanReply(i,s.Get<Adult>(a)!,DateTimeOffset.UtcNow))
                 throw new Denied();
             f.Invites.Remove(i.Id);
-            if (r.Accept) f.Members.Add(a, new Grant(i.Admin, i.Children, Identity.Id()));
+            if (r.Accept)
+            {
+                f.Members.Add(a, new Grant(i.Admin, i.Children, Identity.Id()));
+                Notices.Send(s,a,"access",f);
+                Notices.Send(s,i.Sender,"joined",f);
+            }
             f.Save(s);
             return new { accepted = r.Accept };
         });

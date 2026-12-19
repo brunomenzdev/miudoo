@@ -48,6 +48,11 @@ class BillingTests(unittest.TestCase):
             post("buy", start, self.payer)
         recovered = post("restore", self.ref, self.second)
         self.assertTrue(recovered["active"])
+        def billing_notices(actor):
+            return [n for n in post("notices", {}, actor)["items"] if n["kind"]=="billing"]
+        self.assertEqual(len(billing_notices(self.second)),1)
+        self.assertEqual(billing_notices(carer),[])
+        self.assertEqual(billing_notices(admin),[])
         post("buy", self.request(), admin, 409)
         self.assertEqual(len(post("payments", {}, self.second)["payments"]), 1)
         post("instruction", instruction, carer)

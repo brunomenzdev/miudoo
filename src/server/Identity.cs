@@ -82,6 +82,7 @@ static class Identity
             var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
             var session = new Session(Id(), user.Id, now, now.AddDays(30));
             store.Put(token, session);
+            Notices.Send(store,user.Id,"login");
             return Results.Ok(new { token, user.Id, user.Name, session = session.Id, session.Expires });
         }));
         app.MapPost("/v1/sessions", (HttpRequest http, Empty _) => database.Run(store =>

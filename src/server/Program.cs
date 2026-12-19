@@ -74,6 +74,7 @@ app.Use(async (context, next) =>
     }
 });
 Identity.Map(app, database);
+Notices.Map(app,database);
 Privacy.Map(app, database);
 billing.Map(app,database);
 Governance.Map(app, database,billing);

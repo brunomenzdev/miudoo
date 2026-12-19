@@ -45,6 +45,7 @@ static class Governance
             s.RemoveWhere<Evidence>(x => x.Owner == actor);
             s.RemoveWhere<ExportPermit>(x => x.Owner == actor);
             s.Remove<Schedule>(actor);
+            s.RemoveWhere<Notice>(n=>n.Owner==actor);
             s.RemoveWhere<PersonalOptions>(p=>p.Owner==actor);
             s.RemoveWhere<PrivateVisit>(p=>p.Owner==actor);
             s.Remove<Adult>(actor);
@@ -83,6 +84,7 @@ static class Governance
             s.RemoveWhere<PersonalOptions>(p=>p.Family==f.Id&&p.Owner==member&&!r.Children.Contains(p.Child));
             s.RemoveWhere<PrivateVisit>(p=>p.Family==f.Id&&p.Owner==member&&!r.Children.Contains(p.Child));
             f.Members[member] = new Grant(false, r.Children.Distinct().ToArray(), Identity.Id());
+            Notices.Send(s,member,"access",f);
             f.Save(s);
             Audit(s, f.Id, r.Action);
             return Results.Ok(new { state = "updated" });
@@ -93,6 +95,7 @@ static class Governance
             if (f.Access(member).Admin) throw new Denied();
             s.RemoveWhere<HistoryRequest>(p=>p.Family==f.Id&&p.Author==member);
             f.Members[member] = new Grant(true, [], Identity.Id());
+            Notices.Send(s,member,"access",f);
             f.Save(s);
             Audit(s, f.Id, r.Action);
             return Results.Ok(new { state = "updated" });
@@ -147,6 +150,7 @@ static class Governance
     {
         billing?.Depart(s,f.Id,actor);
         f.Members.Remove(actor);
+        s.RemoveWhere<Notice>(n=>n.Owner==actor&&n.Family==f.Id);
         s.RemoveWhere<HistoryRequest>(p=>p.Family==f.Id&&p.Author==actor);
         s.RemoveWhere<PersonalOptions>(p=>p.Family==f.Id&&p.Owner==actor);
         s.RemoveWhere<PrivateVisit>(p=>p.Family==f.Id&&p.Owner==actor);
@@ -170,6 +174,7 @@ static class Governance
         s.RemoveWhere<ExportPermit>(r => r.Family == f.Id);
         s.Remove<Approval>(f.Id);
         s.Remove<Family>(f.Id);
+        s.RemoveWhere<Notice>(n=>n.Family==f.Id);
         s.RemoveWhere<HistoryRequest>(p=>p.Family==f.Id);
         s.RemoveWhere<PersonalOptions>(p=>p.Family==f.Id);
         s.RemoveWhere<PrivateVisit>(p=>p.Family==f.Id);

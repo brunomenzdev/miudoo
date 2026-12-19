@@ -281,6 +281,13 @@ class SharingTests(unittest.TestCase):
         post("reply", good, carer, 403)
         visible = post("family", ref, carer)
         self.assertEqual([c["id"] for c in visible["children"]], [first])
+        access = next(n for n in post("notices", {}, carer)["items"] if n["kind"] == "access")
+        self.assertEqual(set(access), {"kind","id","read","created"})
+        self.assertFalse(access["read"])
+        opened = {"id": access["id"]}
+        post("notice", opened, owner, 403)
+        self.assertEqual(post("notice", opened, carer)["family"], ref["family"])
+        self.assertTrue(next(n for n in post("notices", {}, carer)["items"] if n["id"] == access["id"])["read"])
         self.assertIsNone(visible["children"][0]["birth"])
         self.assertIsNone(visible["children"][0]["options"])
         pref = dict(ref, child=first, epoch=visible["epoch"], revision=0,
@@ -358,7 +365,10 @@ class SharingTests(unittest.TestCase):
         post("revoke", {**ref, "member":member}, owner)
         post("family", ref, carer, 403)
         post("practice", {**pending, "event":event()}, carer, 403)
+        post("notice", opened, carer, 403)
+        self.assertFalse(any(n["kind"]=="access" for n in post("notices", {}, carer)["items"]))
         post("reply",send(),carer)
+        post("notice", opened, carer, 403)
         post("practice", {**pending, "event":event()},carer,403)
         self.assertEqual(len(post("list", {}, owner)["families"]),1)
 

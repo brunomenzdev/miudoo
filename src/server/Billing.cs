@@ -16,7 +16,10 @@ sealed class Billing(ITestProvider provider, DemoCatalog catalog, int cents)
         var current = provider.Read(s, purchase.Order, now);
         var prior = s.Get<ProviderProjection>(purchase.Order);
         if (prior == null || prior.Verified.Sequence < current.Sequence)
+        {
             s.Put(purchase.Order, new ProviderProjection(current));
+            Notices.Send(s,purchase.Payer,"billing");
+        }
         return current;
     }
 
