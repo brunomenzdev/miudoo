@@ -97,7 +97,12 @@ class _HelpPageState extends State<HelpPage> {
     });
     try {
       await widget.inbox.load();
-      if (category != null) await widget.inbox.create(category, widget.item);
+      if (category != null) {
+        await widget.inbox.create(
+          category,
+          category == 'content' ? widget.item : null,
+        );
+      }
       if (sync || category != null) {
         try {
           await widget.inbox.sync();

@@ -14,7 +14,7 @@ if (!$PairOnly) {
     } until (Select-String -Path (Join-Path $root '.scratch/astra-service.log') -SimpleMatch 'service ready' -Quiet)
     Write-Output "Miudoo service PID $($service.Id)"
 }
-if ($Device -notmatch '^emulator-\d+$' -or (& $adb -s $Device emu avd name | Select-Object -First 1) -notmatch '^MiudooAstra\s*$') { throw 'Expected dedicated MiudooAstra emulator' }
+if ($Device -notmatch '^emulator-\d+$' -or (& $adb -s $Device emu avd name | Select-Object -First 1) -notmatch '^Miudoo(Astra|Acceptance)\s*$') { throw 'Expected dedicated MiudooAstra or MiudooAcceptance emulator' }
 & $adb -s $Device reverse tcp:17843 tcp:17843
 if ($LASTEXITCODE) { throw 'Port forwarding failed' }
 & $adb -s $Device shell run-as br.com.miudoo.caderno mkdir -p no_backup

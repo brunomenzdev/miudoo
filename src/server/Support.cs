@@ -9,7 +9,7 @@ static class Support
     public static IResult Receive(Database database, HelpRequest request)
     {
         if (request.Receipt is not { Length: 64 } || !request.Receipt.All(Uri.IsHexDigit)
-            || request.Category is not ("content" or "access" or "protection" or "account" or "privacy")
+            || request.Category is not ("content" or "access" or "protection" or "account" or "privacy" or "billing" or "recovery")
             || request.Activity.HasValue != request.Version.HasValue
             || request.Category == "content" && request.Activity is null
             || request.Activity is < 100 or > 131 || request.Version is <= 0)
@@ -31,7 +31,8 @@ static class Support
         {
             var queue = ticket.Request.Category switch
             {
-                "access" or "protection" => "safety",
+                "access" or "protection" or "recovery" => "safety",
+                "billing" => "payments",
                 "content" => "editorial",
                 _ => "support"
             };

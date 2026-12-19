@@ -31,6 +31,8 @@ abstract final class LocalPt {
     'access': 'Acesso ou compartilhamento indevido',
     'protection': 'Preocupação com a proteção infantil',
     'account': 'Ajuda com a conta',
+    'recovery': 'Recuperar a administração da família',
+    'billing': 'Ajuda com a assinatura ou cobrança de teste',
     'privacy': 'Pedido de privacidade',
   };
   static const helpStatus = {
@@ -39,6 +41,7 @@ abstract final class LocalPt {
     'safety': 'Na fila de proteção',
     'editorial': 'Na fila de revisão editorial',
     'support': 'Na fila de suporte',
+    'payments': 'Na fila de suporte da assinatura',
   };
   static String reportVersion(int id, int version) =>
       'Ficha $id · versão $version';

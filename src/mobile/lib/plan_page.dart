@@ -7,6 +7,7 @@ import 'catalog.dart';
 import 'family.dart';
 import 'field.dart';
 import 'history_view.dart';
+import 'help_inbox.dart';
 import 'local_pt.dart';
 import 'test_service.dart';
 
@@ -213,6 +214,20 @@ class _PlanPageState extends State<PlanPage> with WidgetsBindingObserver {
                   ],
                 ] else if (offer != null && current != null)
                   ...family(offer!, current),
+                button(LocalPt.help, () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => HelpPage(
+                        inbox: HelpInbox(
+                          AccountHelpStorage(client),
+                          client.service,
+                        ),
+                      ),
+                    ),
+                  );
+                  if (mounted) await load();
+                }),
                 control(LocalPt.back, () => Navigator.pop(context)),
               ],
             ],

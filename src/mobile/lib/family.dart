@@ -101,6 +101,32 @@ class SharedHistory {
   }
 }
 
+/// Ticket receipts are private to the signed-in adult on this installation.
+class AccountHelpStorage implements Storage {
+  AccountHelpStorage(this.client)
+    : session = client._state['account']?['session'];
+  final FamilyClient client;
+  final String? session;
+
+  @override
+  Future<String?> read() async {
+    if (session == null ||
+        session != client._state['account']?['session'] ||
+        !client.service.now().toUtc().isBefore(
+          DateTime.parse(client._state['account']['expires']),
+        )) {
+      throw StateError('Expired account inbox');
+    }
+    return client._state['help'];
+  }
+
+  @override
+  Future<void> replace(String? expected, String value) async {
+    if (await read() != expected) throw StateError('Concurrent inbox update');
+    await client._save({...client._state, 'help': value});
+  }
+}
+
 class PendingFailure extends ServiceFailure {
   PendingFailure(ServiceFailure error, this.row)
     : super(error.status, error.reason);

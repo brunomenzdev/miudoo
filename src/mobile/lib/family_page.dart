@@ -307,6 +307,17 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         button(FamilyPt.accept, () => reply(row, true)),
         button(FamilyPt.decline, () => reply(row, false)),
       ],
+      button(LocalPt.help, () async {
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => HelpPage(
+              inbox: HelpInbox(AccountHelpStorage(client), client.service),
+            ),
+          ),
+        );
+        if (mounted) await sync();
+      }),
       button(FamilyPt.notices, () async {
         notices = (await client.call('notices', {})).list('items');
         show(_View.notices);
@@ -1075,7 +1086,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
               context,
               MaterialPageRoute<void>(
                 builder: (_) => HelpPage(
-                  inbox: HelpInbox(HelpStorage(), localService),
+                  inbox: HelpInbox(AccountHelpStorage(client), client.service),
                   item: item,
                 ),
               ),
