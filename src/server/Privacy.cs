@@ -95,12 +95,36 @@ static class Privacy
             var title = p.Purpose switch { "terms"=>"Termos", "notice"=>"Ciência da política", _=>"Personalização" };
             report.AppendLine($"{title} v{p.Version} • {(p.Enabled?"sim":"não")} • {p.At:dd/MM/yyyy}");
         }
+        var own = s.All<Family>().Where(f=>f.Members.ContainsKey(user.Id))
+            .SelectMany(f=>f.Children.Values.Where(c=>f.Access(user.Id).Allows(c.Id))
+                .Select(c=>new { Family=f, Child=c })).ToArray();
+        var preferences=own.Select(row=>s.Get<PersonalOptions>(user.Id+row.Child.Id))
+            .OfType<PersonalOptions>().Select(p=>new {p.Child,p.Value}).ToArray();
+        var ratings=own.SelectMany(row=>row.Child.Events.Values
+            .Where(e=>e.Author==user.Id&&e.Data.Assessment!=null)
+            .Select(e=>new {Child=row.Child.Id,e.Data.Day,e.Data.Activity,e.Data.Assessment})).ToArray();
+        var schedule=s.Get<Schedule>(user.Id);
+        var reminders=schedule==null?null:new {
+            schedule.Enabled,schedule.Minute,schedule.Mask,schedule.Offset,
+            profiles=schedule.Targets.Where(t=>own.Any(r=>r.Child.Id==t.Child&&r.Family.Id==t.Family&&
+                r.Family.Access(user.Id).Epoch==t.Epoch)).Select(t=>t.Child).ToArray()
+        };
+        if(reminders!=null) report.AppendLine($"Lembretes • {(reminders.Enabled&&reminders.profiles.Length>0?"ativos":"desativados")} • {reminders.Minute/60:00}:{reminders.Minute%60:00}");
+        foreach(var p in preferences)
+        {
+            var support=p.Value.Support switch {"direct"=>"Direto","steps"=>"Passo a passo","expressions"=>"Expressões",_=>"Sem preferência"};
+            report.AppendLine($"Perfil {p.Child} • apoio {support} • tempo {(p.Value.Minutes==0?"livre":p.Value.Minutes+" min")}");
+        }
+        foreach(var r in ratings)
+            report.AppendLine($"Avaliação própria • {r.Day:dd/MM/yyyy} • atividade {r.Activity} • nota {r.Assessment!.Score} • participação {r.Assessment.Participation} • condução {r.Assessment.Leading}");
         if (family != null)
         {
             report.AppendLine(family.Name);
+            if(family.NoMaterials) report.AppendLine("Sugestões sem materiais");
             foreach (var c in family.Children.Values)
             {
-                report.AppendLine($"{c.Name} • {c.Phase} • {c.Events.Count} práticas");
+                report.AppendLine($"{c.Name} • {c.Phase} • {c.Events.Count} {(c.Events.Count==1?"prática":"práticas")}");
+                if(c.Routines is {Length:>0}) report.AppendLine($"Rotinas • {string.Join(", ",c.Routines)}");
                 foreach (var e in c.Events.Values.OrderBy(e=>e.Data.Day))
                 {
                     var rating = e.Data.Assessment?.Visible(e.Author==user.Id);
@@ -112,8 +136,7 @@ static class Privacy
         }
         var data = new {
             schema=1, user.Email,user.Name,user.Declared,evidence,
-            preferences=s.All<PersonalOptions>().Where(p=>p.Owner==user.Id&&s.Get<Family>(p.Family)?.Members.GetValueOrDefault(user.Id)?.Allows(p.Child)==true)
-                .Select(p=>new { p.Child,p.Value }).ToArray(),
+            preferences,ratings,reminders,
             family = family == null ? null : new {
                 family.Name, family.NoMaterials,
                 children=family.Children.Values.Select(c=>new {

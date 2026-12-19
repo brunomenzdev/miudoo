@@ -96,8 +96,18 @@ using var ticker=new PeriodicTimer(TimeSpan.FromMinutes(1));
 var stopping=app.Lifetime.ApplicationStopping;
 try
 {
-    while(await ticker.WaitForNextTickAsync(stopping))
-        database.Run(store=>{billing.Tick(store,DateTimeOffset.UtcNow);Reminders.Tick(store,DateTimeOffset.UtcNow);return true;});
+    var nextSweep = DateTimeOffset.MinValue;
+    do
+    {
+        var now=DateTimeOffset.UtcNow;
+        database.Run(store=>{
+            billing.Tick(store,now);
+            if(now>=nextSweep) Retention.Sweep(store,now,f=>billing.Active(store,f.Id,now));
+            Reminders.Tick(store,now);
+            return true;
+        });
+        if(now>=nextSweep) nextSweep=now.AddHours(1);
+    } while(await ticker.WaitForNextTickAsync(stopping));
 }
 catch(OperationCanceledException) when(stopping.IsCancellationRequested) { }
 await app.WaitForShutdownAsync();

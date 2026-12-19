@@ -46,6 +46,7 @@ static class Governance
             s.RemoveWhere<ExportPermit>(x => x.Owner == actor);
             s.Remove<Schedule>(actor);
             s.RemoveWhere<PersonalOptions>(p=>p.Owner==actor);
+            s.RemoveWhere<PrivateVisit>(p=>p.Owner==actor);
             s.Remove<Adult>(actor);
             return Results.Ok(new { state = "account" });
         }
@@ -80,6 +81,7 @@ static class Governance
                 r.Children.Any(id => string.IsNullOrEmpty(id) || !f.Children.ContainsKey(id))) throw new Denied();
             s.RemoveWhere<HistoryRequest>(p=>p.Family==f.Id&&p.Author==member);
             s.RemoveWhere<PersonalOptions>(p=>p.Family==f.Id&&p.Owner==member&&!r.Children.Contains(p.Child));
+            s.RemoveWhere<PrivateVisit>(p=>p.Family==f.Id&&p.Owner==member&&!r.Children.Contains(p.Child));
             f.Members[member] = new Grant(false, r.Children.Distinct().ToArray(), Identity.Id());
             f.Save(s);
             Audit(s, f.Id, r.Action);

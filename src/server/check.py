@@ -99,6 +99,52 @@ def issue(email):
 
 
 class PrivacyTests(unittest.TestCase):
+    def test_ap10_ap11_ap22_export_redaction_and_service_output(self):
+        a, b = address(), address()
+        owner, partner = login(a)["token"], login(b)["token"]
+        source = transfer()
+        marker = "Campo" + secrets.token_hex(5)
+        source["child"]["name"] = marker
+        receipt = post("create", source, owner)
+        ref = dict(family=receipt["family"])
+        child = receipt["child"]
+        invite = post("invite", dict(ref, email=b, admin=False, children=[child]), owner)
+        post("reply", dict(ref, invite=invite["id"], accept=True), partner)
+        epoch = post("family", ref, partner)["epoch"]
+        options = dict(support="expressions", minutes=30, reduced=True, routines=[], suspended=[100])
+        post("options", dict(ref, child=child, epoch=epoch, revision=0, operation=secrets.token_hex(16),
+                             value=options), partner)
+        practice = event()
+        post("practice", dict(ref, children=[child], epoch=epoch, event=practice, separate=False), partner)
+        personal_code = issue(b)
+        post("export", dict(ref, code=personal_code), partner, 403)
+        permit = post("export", dict(ref, code=issue(a)), owner)
+        post("download", dict(id=permit["id"]), partner, 403)
+        data = post("download", dict(id=permit["id"]), owner)
+        fields = json.loads(data["structured"])
+        self.assertEqual(fields["preferences"], [])
+        row = fields["family"]["children"][0]["events"][0]
+        self.assertEqual(row["assessment"]["score"], 4)
+        self.assertEqual(row["assessment"]["participation"], 2)
+        self.assertIsNone(row["assessment"].get("leading"))
+        self.assertTrue(marker in data["report"] and "condução 5" not in data["report"])
+        self.assertTrue(all(b not in output and "expressions" not in output for output in data.values()))
+        own = post("export", dict(code=personal_code), partner)
+        personal = json.loads(post("download", dict(id=own["id"]), partner)["structured"])
+        self.assertIsNone(personal["family"])
+        self.assertEqual(personal["ratings"][0]["assessment"]["leading"], 5)
+        self.assertEqual(fields["ratings"], [])
+        pid = next(m["id"] for m in post("family", ref, owner)["members"] if not m["mine"])
+        post("revoke", dict(ref, member=pid), owner)
+        removed = json.loads(post("download", dict(id=own["id"]), partner)["structured"])
+        self.assertEqual(removed["ratings"], [])
+        self.assertEqual(removed["preferences"], [])
+        self.assertEqual(personal["preferences"][0]["value"]["support"], "expressions")
+        for filename in ("astra-service.log", "astra-error.log"):
+            log = (ROOT / ".scratch" / filename).read_bytes().replace(b"\\x00", b"")
+            self.assertFalse(any(value.encode() in log for value in [a,b,marker,practice["intent"],source["child"]["birth"],'"leading"']))
+
+
     def test_export_scope_and_contact_change(self):
         old, new = address(), address()
         first, other = login(old)["token"], login(old)["token"]
@@ -147,11 +193,15 @@ class GovernanceTests(unittest.TestCase):
         pid = next(m["id"] for m in post("family", ref, owner)["members"] if not m["mine"])
         govern("family", partner, 403)
         govern("promote", member=pid)
+        permit = post("export", dict(ref, code=issue(a)), owner)
         self.assertEqual(govern("child", child=receipt["child"])["state"], "waiting")
         self.assertEqual(govern("child", child=receipt["child"])["state"], "waiting")
         self.assertEqual(len(post("family", ref, partner)["children"]), 1)
         govern("child", partner, child=receipt["child"])
         self.assertEqual(post("family", ref, owner)["children"], [])
+        after = post("download", dict(id=permit["id"]), owner)
+        self.assertEqual(json.loads(after["structured"])["family"]["children"], [])
+        self.assertNotIn("Lua", after["report"])
         post("create", original, owner, 403)
         self.assertEqual(govern("family", partner)["state"], "waiting")
         govern("family")

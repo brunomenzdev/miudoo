@@ -23,7 +23,7 @@ In **Família e conta**, enter an invented address under `@example.test`. Reques
 
 **Privacidade e sessões** provides local export from Hoje and account actions from the family space. Downloads require a fresh code and the same session. Select a private destination, as completed exports are outside the app. Access changes take effect at the service. Disconnected family views expire after 24 hours. **Lembretes da conta** is an opt-in internal inbox. The server checks the last supplied time zone offset every minute. No external notification is dispatched.
 
-The `retention-check` command uses a new database per run in the ignored checks directory and synthetic times. The separate `maintenance` command applies actual elapsed time to the dedicated rehearsal database. Only run it on disposable fixtures. A recovery copy can restore a missing current row if its active marker still agrees. There is no external backup, legal retention certification or human dispute resolution.
+The `retention-check` command uses a new database per run in the ignored checks directory and synthetic times. The service applies retention at startup and hourly using actual elapsed time. The `maintenance` command runs the same sweep on demand. Only use disposable fixtures. A recovery copy can restore a missing current row if its active marker still agrees. There is no external backup, legal retention certification or human dispute resolution.
 
 ## Simulated subscription
 
