@@ -13,6 +13,14 @@ static class RetentionChecks
         void Assert(bool ok){if(!ok)throw new InvalidOperationException("Retention check failed");}
         void Sweep(DateTimeOffset at,bool active=false)=>db.Run(store=>{Retention.Sweep(store,at,_=>active);return true;});
         T? Read<T>() where T:class =>db.Run(store=>store.Get<T>(id));
+        var recipient=new Adult(Identity.Id(),"invite@example.test","Sol",now);
+        var deadline=now.AddDays(7);
+        var invitation=new Invite(Identity.Id(),recipient.Email,actor,true,[],deadline);
+        Assert(family.CanReply(invitation,recipient,deadline.AddTicks(-1)));
+        Assert(!family.CanReply(invitation,recipient,deadline));
+        Assert(!family.CanReply(invitation,recipient,deadline.AddTicks(1)));
+        Assert(!family.CanReply(invitation,recipient with { Email="other@example.test" },now));
+        Assert(!family.CanReply(invitation with { Children=["missing"] },recipient,now));
         db.Run(s=>{
             Retention.Persist(s,family);
             var stale=s.Get<FamilyCopy>(id)!;

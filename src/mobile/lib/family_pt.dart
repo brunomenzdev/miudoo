@@ -1,4 +1,14 @@
 abstract final class FamilyPt {
+  static String sentBy(String name) => 'Convite de $name';
+  static String expires(String date) => 'Válido até $date';
+  static String scope(bool admin, Iterable<String> profiles) => admin
+      ? 'Administração · Todos os perfis atuais e futuros'
+      : 'Cuidados · ${profiles.join(", ")}';
+  static const resend = 'Reenviar convite';
+  static const replaceInvite =
+      'O convite anterior perderá a validade. O novo convite valerá por sete dias.';
+  static const permissions =
+      'Para alterar permissões, abra Minhas famílias e depois Privacidade e sessões.';
   static String confirmed(String name, String date, int seeds) =>
       'Prática confirmada na família · $name · $date. ${seeds == 0 ? "A planta cresceu. As sementes desta atividade já foram somadas nesse dia." : "A planta cresceu e o jardim ganhou $seeds sementes."}';
   static const accessChanged =

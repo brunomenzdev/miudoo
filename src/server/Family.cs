@@ -24,6 +24,11 @@ record Invite(string Id, string Email, string Sender, bool Admin, string[] Child
 record Family(string Id, string Name, Dictionary<string,Grant> Members, Dictionary<string,Learner> Children,
     Dictionary<string,Invite> Invites, int Revision, DateTimeOffset Active, bool Held=false)
 {
+    public bool CanReply(Invite invite, Adult user, DateTimeOffset now) =>
+        invite.Email == user.Email && invite.Expires > now &&
+        Members.TryGetValue(invite.Sender, out var sender) && sender.Admin &&
+        invite.Children.All(Children.ContainsKey) && !Members.ContainsKey(user.Id);
+
     public Grant Access(string actor)
     {
         if (!Members.TryGetValue(actor, out var grant)) throw new Denied();
@@ -212,8 +217,8 @@ sealed partial class FamilyService(DemoCatalog catalog,Billing billing)
             {
                 families = all.Where(f => f.Members.ContainsKey(a)).Select(f => new { f.Id, f.Name, admin = f.Access(a).Admin,
                     inactivity=f.Access(a).Admin?s.Get<ReminderStage>(f.Id)?.Stage:null }).ToArray(),
-                invitations = all.SelectMany(f => f.Invites.Values.Where(i => i.Email == user.Email && i.Expires > DateTimeOffset.UtcNow)
-                    .Select(i => new { family = f.Id, f.Name, i.Id, i.Admin, count = i.Children.Length, sender = s.Get<Adult>(i.Sender)?.Name })).ToArray()
+                invitations = all.SelectMany(f => f.Invites.Values.Where(i => f.CanReply(i,user,DateTimeOffset.UtcNow))
+                    .Select(i => new { family = f.Id, f.Name, i.Id, i.Admin, i.Expires, count = i.Children.Length, sender = s.Get<Adult>(i.Sender)?.Name })).ToArray()
             };
         });
         Post<InviteInput>("invite", (s,a,r) =>
@@ -242,9 +247,8 @@ sealed partial class FamilyService(DemoCatalog catalog,Billing billing)
         {
             var f = s.Get<Family>(r.Family) ?? throw new Denied();
             if (f.Held) throw new Denied(409,"protected");
-            if (!f.Invites.TryGetValue(r.Invite, out var i) || i.Email != s.Get<Adult>(a)!.Email ||
-                i.Expires <= DateTimeOffset.UtcNow || !f.Members.TryGetValue(i.Sender, out var sender) || !sender.Admin ||
-                i.Children.Any(id => !f.Children.ContainsKey(id)) || f.Members.ContainsKey(a)) throw new Denied();
+            if (!f.Invites.TryGetValue(r.Invite, out var i) || !f.CanReply(i,s.Get<Adult>(a)!,DateTimeOffset.UtcNow))
+                throw new Denied();
             f.Invites.Remove(i.Id);
             if (r.Accept) f.Members.Add(a, new Grant(i.Admin, i.Children, Identity.Id()));
             f.Save(s);

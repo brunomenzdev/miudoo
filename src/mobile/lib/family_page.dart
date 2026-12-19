@@ -259,7 +259,9 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       if (client.snapshot != null && directory == null)
         button(client.snapshot!['name'], () async => show(_View.profiles)),
       for (final row in directory?.list('invitations') ?? []) ...[
-        label(FamilyPt.invitation(row['name'], row['admin'], row['count'])),
+        label(FamilyPt.sentBy(row['sender'] ?? FamilyPt.former)),
+        Text(FamilyPt.invitation(row['name'], row['admin'], row['count'])),
+        if (row['expires'] != null) Text(invitationExpiry(row)),
         button(FamilyPt.accept, () => reply(row, true)),
         button(FamilyPt.decline, () => reply(row, false)),
       ],
@@ -311,10 +313,26 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     ];
   }
 
+  String invitationExpiry(Json row) {
+    final date = DateTime.parse(row['expires']).toLocal();
+    return FamilyPt.expires(
+      '${LocalPt.date(date)} · ${TimeOfDay.fromDateTime(date).format(context)}',
+    );
+  }
+
+  String scope(Json family, Json grant) => FamilyPt.scope(
+    grant['admin'],
+    family
+        .list('children')
+        .where((c) => grant['children'].contains(c['id']))
+        .map((c) => c['name'] as String),
+  );
   List<Widget> members(Json family) => [
     heading(FamilyPt.manage, 24),
     for (final m in family.list('members')) ...[
       label(m['mine'] ? FamilyPt.me : m['name']),
+      Text(scope(family, m)),
+      gap,
       if (!m['mine'] && !m['admin'])
         button(FamilyPt.revoke, () async {
           if (!await confirmAction(
@@ -331,8 +349,28 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           await sync();
         }),
     ],
+    const Text(FamilyPt.permissions),
+    gap,
     for (final i in family.list('invites')) ...[
-      Text(i['email']),
+      label(i['email']),
+      Text(scope(family, i)),
+      Text(invitationExpiry(i)),
+      button(FamilyPt.resend, () async {
+        if (!await confirmAction(
+          context,
+          FamilyPt.replaceInvite,
+          FamilyPt.resend,
+        )) {
+          return;
+        }
+        await client.call('invite', {
+          'family': family['id'],
+          'email': i['email'],
+          'children': i['children'],
+          'admin': i['admin'],
+        });
+        await sync();
+      }),
       button(FamilyPt.cancel, () async {
         await client.call('cancel', {
           'family': family['id'],
