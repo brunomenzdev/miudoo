@@ -537,11 +537,14 @@ class _LocalNotebookState extends State<LocalNotebook>
   }
 
   List<Widget> content() {
+    final garden = page == _Page.garden || destination == _Page.garden;
     if (loading && !updatingToday) {
+      if (garden) return [const GardenSkeleton()];
       return [const Center(child: CircularProgressIndicator())];
     }
     if (failed) {
       return [
+        if (garden) const GardenSkeleton(),
         live(LocalPt.error),
         control(
           LocalPt.retry,
@@ -603,6 +606,35 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
 
     final phase = book.phaseAt(feed.now());
+    if (page == _Page.garden) {
+      return [
+        GardenView(
+          profile: '${book.name} · ${LocalPt.band(phase)}',
+          back: back,
+          events: book.events,
+          plan: book.plan,
+          now: feed.now(),
+          saved: saved,
+          offer: offer,
+          earned: book.summary.awards.difference(priorAwards),
+          changeGoal: (n) => write(() => book.setGoal(feed.now(), n)),
+          dismiss: () => setState(() => saved = false),
+        ),
+        if (saved && !offer && book.events.length == 2)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                line(),
+                gap,
+                const Text(LocalPt.reminderOffer),
+                control(LocalPt.reminders, reminders),
+              ],
+            ),
+          ),
+      ];
+    }
     final group = page == _Page.explore
         ? visit ?? (phase == outside ? ageBands.first : phase)
         : page == _Page.detail
@@ -625,29 +657,6 @@ class _LocalNotebookState extends State<LocalNotebook>
         const Text(LocalPt.visit),
       ],
       gap,
-      if (page == _Page.garden)
-        GardenView(
-          events: book.events,
-          plan: book.plan,
-          now: feed.now(),
-          saved: saved,
-          offer: offer,
-          earned: book.summary.awards.difference(priorAwards),
-          changeGoal: (n) => write(() => book.setGoal(feed.now(), n)),
-          dismiss: () => setState(() {
-            saved = false;
-          }),
-        ),
-      if (page == _Page.garden &&
-          saved &&
-          !offer &&
-          book.events.length == 2) ...[
-        gap,
-        line(),
-        gap,
-        const Text(LocalPt.reminderOffer),
-        control(LocalPt.reminders, reminders),
-      ],
       if (page == _Page.journey) ...[
         Wrap(
           spacing: 12,
@@ -788,10 +797,12 @@ class _LocalNotebookState extends State<LocalNotebook>
           book.ready &&
               (!loading || updatingToday) &&
               !failed &&
-              tabs.contains(page) &&
+              (tabs.contains(page) || page == _Page.garden) &&
               MediaQuery.viewInsetsOf(context).bottom == 0
           ? NotebookNavigation(
-              current: tabs.indexOf(page),
+              current: tabs.indexOf(
+                page == _Page.garden ? _Page.journey : page,
+              ),
               select: (index) {
                 if (!loading && tabs[index] != page) go(tabs[index]);
               },
@@ -822,6 +833,8 @@ class _LocalNotebookState extends State<LocalNotebook>
                   key: ValueKey((page, book.ready, loading && !updatingToday)),
                   padding: page == _Page.today
                       ? const EdgeInsets.fromLTRB(20, 10, 20, 20)
+                      : page == _Page.garden && !loading && !failed
+                      ? const EdgeInsets.only(bottom: 24)
                       : const EdgeInsets.all(24),
                   child: Center(
                     child: ConstrainedBox(

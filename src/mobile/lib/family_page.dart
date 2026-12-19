@@ -838,6 +838,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
               receipt.seeds,
             ),
       growing: receipt?.event.journey,
+      confirmedIntent: receipt?.event.intent,
       dismiss: () => setState(() => confirmedIntent = null),
       changeGoal: !f['admin']
           ? null

@@ -1,11 +1,33 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import 'field.dart';
+import 'garden_scene.dart';
 import 'practice.dart';
 import 'local_pt.dart';
 import 'weekly.dart';
+
+class GardenSkeleton extends StatelessWidget {
+  const GardenSkeleton({super.key});
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final height in [40.0, 170.0, 64.0]) ...[
+        Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: gardenTrack,
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        gap,
+      ],
+    ],
+  );
+}
 
 class GardenView extends StatefulWidget {
   const GardenView({
@@ -20,12 +42,16 @@ class GardenView extends StatefulWidget {
     required this.earned,
     this.confirmation,
     this.growing,
+    this.confirmedIntent,
+    this.profile,
+    this.back,
   });
   final List<Practice> events;
   final WeeklyPlan plan;
   final DateTime now;
   final bool saved, offer;
-  final String? confirmation, growing;
+  final String? confirmation, growing, profile, confirmedIntent;
+  final VoidCallback? back;
   final ValueChanged<int>? changeGoal;
   final VoidCallback dismiss;
   final Set<Milestone> earned;
@@ -35,107 +61,467 @@ class GardenView extends StatefulWidget {
 
 class _GardenViewState extends State<GardenView> {
   bool editing = false;
+  bool celebrating = false;
+  Timer? notice;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.saved) celebrate();
+  }
+
+  void celebrate() {
+    celebrating = true;
+    notice?.cancel();
+    notice = Timer(
+      const Duration(seconds: 4),
+      () => setState(() => celebrating = false),
+    );
+  }
+
+  @override
+  void didUpdateWidget(GardenView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.saved && !oldWidget.saved) celebrate();
+    if (widget.plan != oldWidget.plan || widget.changeGoal == null) {
+      editing = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    notice?.cancel();
+    super.dispose();
+  }
+
+  void details(ProgressSummary summary, List<String> journeys) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: paper,
+      useSafeArea: true,
+      isScrollControlled: true,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading(LocalPt.garden),
+              gap,
+              Text(LocalPt.totals(summary)),
+              for (final journey in journeys) ...[
+                gap,
+                line(),
+                gap,
+                Text(LocalPt.growth(journey, summary.garden)),
+              ],
+              if (summary.awards.isNotEmpty) ...[
+                space,
+                heading(LocalPt.awards, 24),
+                gap,
+                for (final award in summary.awards) Text(LocalPt.award(award)),
+              ],
+              gap,
+              control(
+                MaterialLocalizations.of(context).closeButtonLabel,
+                () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final summary = ProgressSummary(widget.events, widget.plan);
     final garden = summary.garden;
-    final earlier = widget.saved
-        ? summary.awards.difference(widget.earned)
-        : summary.awards;
-    final journeys = widget.events.map((e) => e.journey).toSet();
+    final journeys = widget.events
+        .where((e) => e.child == 'local')
+        .map((e) => e.journey)
+        .toSet()
+        .toList();
+    final still = MediaQuery.disableAnimationsOf(context);
+    final growing = widget.saved && journeys.isNotEmpty
+        ? widget.growing ?? widget.events.last.journey
+        : null;
+    final intent = widget.confirmedIntent ?? widget.events.lastOrNull?.intent;
+    final before = growing == null
+        ? null
+        : Garden(widget.events.where((e) => e.intent != intent), 'local');
+    final changed = growing != null && before != null && (celebrating || still);
+    final inset = EdgeInsets.symmetric(
+      horizontal: widget.profile == null ? 0 : 24,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading(LocalPt.garden),
-        gap,
-        if (widget.saved) ...[
-          live(widget.confirmation ?? LocalPt.done),
-          if (widget.earned.isNotEmpty)
-            label(
-              '${LocalPt.newAwards} · ${widget.earned.map(LocalPt.award).join(" · ")}',
-            ),
-          control(LocalPt.dismiss, widget.dismiss),
-          gap,
-        ],
-        Text(LocalPt.total(garden)),
-        gap,
-        if (journeys.isEmpty) const Text(LocalPt.emptyHistory),
-        for (final journey in journeys) ...[
-          TweenAnimationBuilder<double>(
-            duration: widget.saved && !MediaQuery.disableAnimationsOf(context)
-                ? const Duration(milliseconds: 360)
-                : Duration.zero,
-            tween: Tween(
-              begin:
-                  widget.saved &&
-                      (widget.growing ?? widget.events.last.journey) == journey
-                  ? 0.0
-                  : 1.0,
-              end: 1.0,
-            ),
-            curve: Curves.easeOut,
-            builder: (_, value, _) => CustomPaint(
-              size: const Size(double.infinity, 130),
-              painter: GardenPlant(
-                garden.growth(journey),
-                garden.flowered(journey),
-                value,
+        if (widget.profile != null) ...[
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 54),
+            child: Padding(
+              padding: inset,
+              child: Row(
+                children: [
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      padding: EdgeInsets.zero,
+                      foregroundColor: green,
+                    ),
+                    onPressed: widget.back,
+                    icon: const Icon(Icons.arrow_back, size: 22),
+                    label: const Text(LocalPt.back),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.profile!,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        color: rust,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          Text(LocalPt.growth(journey, garden)),
-          gap,
           line(),
-          gap,
+          const SizedBox(height: 10),
         ],
-        Text(LocalPt.weekly(summary, widget.now)),
-        if (widget.offer || editing) ...[
-          gap,
-          heading(LocalPt.goalTitle, 24),
-          gap,
-          const Text(LocalPt.goalHint),
-          gap,
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var n = 1; n <= 7; n++)
-                control(
-                  LocalPt.days(n),
-                  () => widget.changeGoal!(n),
-                  selected: widget.plan.goal(widget.now) == n,
-                ),
-            ],
-          ),
-          if (widget.offer)
-            control(LocalPt.skipGoal, () => widget.changeGoal!(2)),
-          if (widget.plan.goal(widget.now) != 0)
-            control(LocalPt.pauseGoal, () => widget.changeGoal!(0)),
-          if (!widget.offer)
-            control(
-              LocalPt.cancel,
-              () => setState(() {
-                editing = false;
-              }),
+        Padding(
+          padding: inset,
+          child: Semantics(
+            header: true,
+            child: Text(
+              LocalPt.garden,
+              style: serif(38).copyWith(height: 44 / 38),
             ),
-        ] else if (widget.changeGoal != null)
-          control(
-            LocalPt.editGoal,
-            () => setState(() {
-              editing = true;
-            }),
           ),
-        gap,
-        Text(LocalPt.totals(summary)),
-        if (earlier.isNotEmpty) ...[
-          space,
-          heading(LocalPt.awards, 24),
-          gap,
-          for (final award in earlier) Text(LocalPt.award(award)),
-        ],
+        ),
+        GardenScene(
+          garden: garden,
+          journeys: journeys,
+          growing: growing,
+          still: still,
+        ),
+        Padding(
+          padding: inset,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: still ? 1.0 : 0.0, end: 1.0),
+            duration: still ? Duration.zero : const Duration(milliseconds: 700),
+            curve: Curves.easeOut,
+            builder: (_, value, child) => Opacity(
+              opacity: value,
+              child: Transform.translate(
+                offset: Offset(0, 14 * (1 - value)),
+                child: child,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 8),
+                if (garden.practices == 0) ...[
+                  const Text(LocalPt.waitingSeed),
+                  gap,
+                ],
+                if (changed) ...[
+                  live(
+                    garden.flowered(growing) && !before.flowered(growing)
+                        ? LocalPt.newFlower
+                        : garden.growth(growing) > 6
+                        ? LocalPt.gardenGrew
+                        : LocalPt.newLeaf,
+                  ),
+                  gap,
+                ],
+                _Counts(garden, still ? null : before),
+                gap,
+                line(),
+                gap,
+                _Week(summary, widget.now, still),
+                gap,
+                line(),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  children: [
+                    if (widget.changeGoal != null && !widget.offer && !editing)
+                      control(
+                        LocalPt.editGoal,
+                        () => setState(() => editing = true),
+                      ),
+                    control(
+                      LocalPt.gardenDetails,
+                      () => details(summary, journeys),
+                    ),
+                  ],
+                ),
+                if (widget.changeGoal != null && (widget.offer || editing)) ...[
+                  gap,
+                  heading(LocalPt.goalTitle, 24),
+                  gap,
+                  const Text(LocalPt.goalHint),
+                  gap,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (var n = 1; n <= 7; n++)
+                        control(
+                          LocalPt.days(n),
+                          () => widget.changeGoal!(n),
+                          selected: widget.plan.goal(widget.now) == n,
+                        ),
+                    ],
+                  ),
+                  if (widget.offer)
+                    control(LocalPt.skipGoal, () => widget.changeGoal!(2)),
+                  if (widget.plan.goal(widget.now) != 0)
+                    control(LocalPt.pauseGoal, () => widget.changeGoal!(0)),
+                  if (!widget.offer)
+                    control(
+                      LocalPt.cancel,
+                      () => setState(() {
+                        editing = false;
+                      }),
+                    ),
+                ],
+                if (garden.practices > 0) ...[gap, Text(LocalPt.total(garden))],
+                if (widget.saved) ...[
+                  gap,
+                  live(widget.confirmation ?? LocalPt.done),
+                  if (garden.repetitions > 0)
+                    Text(LocalPt.repetitions(garden.repetitions)),
+                  if (widget.earned.isNotEmpty)
+                    label(
+                      '${LocalPt.newAwards} · ${widget.earned.map(LocalPt.award).join(" · ")}',
+                    ),
+                  control(LocalPt.dismiss, widget.dismiss),
+                ],
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
+}
+
+class _Counts extends StatelessWidget {
+  const _Counts(this.garden, this.before);
+  final Garden garden;
+  final Garden? before;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final (icon, count, name, animate) in [
+        (
+          Icons.water_drop_outlined,
+          garden.seeds,
+          LocalPt.seedsLabel,
+          garden.seeds > (before?.seeds ?? garden.seeds),
+        ),
+        (
+          Icons.local_florist_outlined,
+          garden.practices,
+          LocalPt.experiencesLabel,
+          before != null,
+        ),
+        (
+          Icons.spa_outlined,
+          garden.chapters,
+          LocalPt.chaptersLabel,
+          garden.chapters > (before?.chapters ?? garden.chapters),
+        ),
+      ])
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [
+                Icon(
+                  icon,
+                  size: 22,
+                  color: icon == Icons.water_drop_outlined ? rust : green,
+                ),
+                TweenAnimationBuilder<double>(
+                  duration: animate
+                      ? const Duration(milliseconds: 700)
+                      : Duration.zero,
+                  tween: Tween(begin: animate ? 0.0 : 1.0, end: 1.0),
+                  builder: (_, v, _) => Transform.translate(
+                    offset: Offset(0, 10 * (1 - v)),
+                    child: Text(
+                      '$count',
+                      style: serif(34).copyWith(
+                        height: 38 / 34,
+                        color: Color.lerp(gardenSun, green, v),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              name,
+              style: const TextStyle(fontSize: 15, height: 20 / 15, color: ink),
+            ),
+          ],
+        ),
+    ],
+  );
+}
+
+class _Week extends StatelessWidget {
+  const _Week(this.summary, this.now, this.still);
+  final ProgressSummary summary;
+  final DateTime now;
+  final bool still;
+  @override
+  Widget build(BuildContext context) {
+    final goal = summary.plan.goal(now);
+    final days = summary.days(now);
+    final start = monday(now);
+    final dates = summary.weeks[start] ?? {};
+    final done = goal > 0 && days >= goal;
+    return TweenAnimationBuilder<double>(
+      duration: still ? Duration.zero : const Duration(milliseconds: 2100),
+      tween: Tween(begin: still ? 2.1 : 0.0, end: 2.1),
+      builder: (_, t, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              const Text(
+                LocalPt.thisWeek,
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                children: [
+                  Text(
+                    LocalPt.weekCount(days, goal),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: green,
+                    ),
+                  ),
+                  if (done)
+                    const Icon(
+                      Icons.check,
+                      size: 20,
+                      color: green,
+                      semanticLabel: LocalPt.achieved,
+                    ),
+                ],
+              ),
+            ],
+          ),
+          if (goal > 0) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: ColoredBox(
+                color: gardenTrack,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor:
+                        min(1.0, days / goal) *
+                        Curves.easeOut.transform(((t - .4) / 1.2).clamp(0, 1)),
+                    child: Container(
+                      height: 8,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                        color: green,
+                        gradient: still || t >= 2.1
+                            ? null
+                            : LinearGradient(
+                                colors: [green, leafLight, green],
+                                stops: [
+                                  for (final d in [-.18, 0, .18])
+                                    (t - 1 + d).clamp(0.0, 1.0),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (int i = 0; i < 7; i++)
+                Expanded(
+                  child: day(
+                    i,
+                    dates.contains(start.add(Duration(days: i))),
+                    t,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget day(int index, bool active, double t) => Semantics(
+    label: LocalPt.practiceDay(index, active),
+    excludeSemantics: true,
+    child: Column(
+      children: [
+        SizedBox(
+          height: 36,
+          child: Center(
+            child: active
+                ? Transform.scale(
+                    scale: Curves.easeOutBack.transform(
+                      ((t - .5 - index * .15) / .6).clamp(0, 1),
+                    ),
+                    child: const Icon(
+                      Icons.spa_outlined,
+                      size: 30,
+                      color: green,
+                    ),
+                  )
+                : Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: leafDark, width: 1.5),
+                    ),
+                  ),
+          ),
+        ),
+        Text(
+          LocalPt.weekNames[index][0],
+          style: const TextStyle(fontSize: 13, color: ink),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Successive leaves and seed heads follow the practice count, including

@@ -339,6 +339,33 @@ abstract final class LocalPt {
   static const today = 'Hoje';
   static const explore = 'Explorar';
   static const garden = 'Jardim';
+  static const waitingSeed =
+      'Quando vocês viverem a primeira atividade, ela vira uma semente aqui.';
+  static const newFlower = 'Mais uma flor no jardim.';
+  static const newLeaf = 'O jardim ganhou uma folha.';
+  static const gardenGrew = 'O jardim cresceu mais um pouco.';
+  static const gardenDetails = 'Ver detalhes';
+  static const thisWeek = 'Nesta semana';
+  static const weekNames = [
+    'Segunda-feira',
+    'Terça-feira',
+    'Quarta-feira',
+    'Quinta-feira',
+    'Sexta-feira',
+    'Sábado',
+    'Domingo',
+  ];
+  static String practiceDay(int index, bool active) =>
+      '${weekNames[index]}, ${active ? "com prática" : "sem registro"}';
+  static String weekCount(int count, int goal) =>
+      goal == 0 ? '${days(count)} · $paused' : '$count de ${days(goal)}';
+  static const achieved = 'Meta alcançada';
+  static const seedsLabel = 'sementes',
+      experiencesLabel = 'vivências',
+      chaptersLabel = 'capítulos';
+  static String gardenDescription(Garden g) =>
+      '${g.seeds} ${g.seeds == 1 ? "semente" : seedsLabel}, ${g.practices} ${g.practices == 1 ? "vivência" : experiencesLabel}, ${g.chapters} ${g.chapters == 1 ? "capítulo" : chaptersLabel}';
+  static String repetitions(int count) => 'Repetições: $count';
   static const back = 'Voltar';
   static const retry = 'Tentar novamente';
   static const error =
