@@ -1,4 +1,9 @@
 abstract final class FamilyPt {
+  static const accountOffer =
+      'Quer guardar uma cópia ou compartilhar as práticas?';
+  static const accountBenefit =
+      'Com uma conta gratuita você pode recuperar o percurso em outro aparelho e convidar quem cuida com você. Se preferir continuar só aqui, poderá abrir Família e conta depois.';
+  static const localOnly = 'Continuar só neste aparelho';
   static const notices = 'Avisos de serviço';
   static const noNotices = 'Nenhum aviso nos últimos 30 dias.';
   static const noticeKinds = {

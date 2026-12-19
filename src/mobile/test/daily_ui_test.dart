@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:caderno/daily.dart';
+import 'package:caderno/family_pt.dart';
 import 'package:caderno/distribution.dart';
 import 'package:caderno/local_book.dart';
 import 'package:caderno/local_notebook.dart';
@@ -53,6 +54,7 @@ void main() {
 
       await launch();
       expect(book.visit!.shown, 100);
+      expect(find.text(FamilyPt.accountOffer), findsNothing);
       await tap(LocalPt.swap);
       expect(book.visit!.shown, 101);
       await tap(LocalPt.adjust);
@@ -68,9 +70,16 @@ void main() {
       expect(find.text(LocalPt.didIt), findsOneWidget);
       await tap(LocalPt.didIt);
       expect(book.events.single.activity, 101);
+      expect(find.text(FamilyPt.accountOffer), findsNothing);
       expect(book.events.single.day, DateTime.utc(2026, 12, 1));
       await launch();
       expect(find.text(LocalPt.didIt), findsNothing);
+      expect(find.text(FamilyPt.accountOffer), findsOneWidget);
+      await tap(FamilyPt.localOnly);
+      await launch();
+      expect(find.text(FamilyPt.accountOffer), findsNothing);
+      expect(find.text(FamilyPt.title), findsOneWidget);
+      final seeds = book.summary.garden.seeds;
       await tap(LocalPt.history);
       await tap(LocalPt.evaluate);
       expect(find.text(LocalPt.visibility), findsOneWidget);
@@ -87,6 +96,7 @@ void main() {
       await tap(LocalPt.removeAssessment);
       await launch();
       expect(book.ratings, isEmpty);
+      expect(book.summary.garden.seeds, seeds);
       expect(book.events, hasLength(1));
       now = now.add(const Duration(days: 1));
       await launch();

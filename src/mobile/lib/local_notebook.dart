@@ -460,6 +460,16 @@ class _LocalNotebookState extends State<LocalNotebook>
             saved = false;
           }),
         ),
+      if (page == _Page.garden &&
+          saved &&
+          !offer &&
+          book.events.length == 2) ...[
+        gap,
+        line(),
+        gap,
+        const Text(LocalPt.reminderOffer),
+        control(LocalPt.reminders, reminders),
+      ],
       if (page == _Page.journey)
         JourneyView(
           rows: feed.entries
@@ -601,24 +611,33 @@ class _LocalNotebookState extends State<LocalNotebook>
         control(LocalPt.journey, () => go(_Page.journey)),
         control(LocalPt.garden, () => go(_Page.garden)),
         control(LocalPt.history, () => go(_Page.history)),
-        if (book.events.isNotEmpty)
-          control(
-            LocalPt.reminders,
-            () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => ReminderPage(device: device),
-              ),
-            ),
-          ),
+        if (book.events.isNotEmpty) control(LocalPt.reminders, reminders),
         control(LocalPt.settings, () => go(_Page.profile)),
-        control(
-          FamilyPt.title,
-          () => Navigator.push(
+        if (!asking && book.offerAccount) ...[
+          gap,
+          line(),
+          gap,
+          heading(FamilyPt.accountOffer, 22),
+          gap,
+          const Text(FamilyPt.accountBenefit),
+        ],
+        control(FamilyPt.title, () async {
+          if (book.offerAccount) {
+            await write(book.dismissAccountOffer);
+            if (!mounted || failed) return;
+          }
+          if (!context.mounted) return;
+          await Navigator.push(
             context,
             MaterialPageRoute<void>(builder: (_) => FamilyPage(book, feed)),
-          ),
-        ),
+          );
+        }),
+        if (!asking && book.offerAccount) ...[
+          control(FamilyPt.localOnly, () => write(book.dismissAccountOffer)),
+          gap,
+          line(),
+          gap,
+        ],
         control(
           PrivacyPt.title,
           () => Navigator.push(
@@ -632,6 +651,11 @@ class _LocalNotebookState extends State<LocalNotebook>
         control(LocalPt.back, back),
     ];
   }
+
+  void reminders() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(builder: (_) => ReminderPage(device: device)),
+  );
 
   void help([Entry? item]) => Navigator.push(
     context,

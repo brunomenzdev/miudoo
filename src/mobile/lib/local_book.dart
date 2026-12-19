@@ -29,6 +29,8 @@ class LocalBook {
   WeeklyPlan _plan = WeeklyPlan.initial;
   WeeklyPlan get plan => _plan;
   ProgressSummary get summary => ProgressSummary(events, plan);
+  bool _accountDismissed = false;
+  bool get offerAccount => ready && events.isNotEmpty && !_accountDismissed;
   bool _offered = false;
   bool get offered => _offered;
   Map<String, Assessment> _ratings = const {};
@@ -51,6 +53,7 @@ class LocalBook {
     int? open,
     WeeklyPlan? weekly,
     bool? offered,
+    bool? accountDismissed,
     Preferences? options,
     bool draft = false,
     Map<String, Assessment>? ratings,
@@ -67,6 +70,7 @@ class LocalBook {
     'variationVersion': ?variationVersion,
     if ((weekly ?? plan).changes.isNotEmpty) 'goals': (weekly ?? plan).toJson(),
     if (offered ?? _offered) 'offered': true,
+    if (accountDismissed ?? _accountDismissed) 'accountDismissed': true,
     if ((options ?? preferences) != const Preferences())
       'preferences': (options ?? preferences).toJson(),
     if (draft) 'draft': true,
@@ -83,6 +87,7 @@ class LocalBook {
     final int? variationVersion = data?['variationVersion'];
     final weekly = WeeklyPlan.decode(data?['goals'] ?? []);
     final bool offered = data?['offered'] ?? false;
+    final bool accountDismissed = data?['accountDismissed'] ?? false;
     final bool draft = data?['draft'] ?? false;
     final visit = data?['visit'] == null ? null : Daily.decode(data!['visit']);
     final ratings =
@@ -107,6 +112,7 @@ class LocalBook {
                 (events.isNotEmpty ||
                     open != null ||
                     offered ||
+                    accountDismissed ||
                     weekly.changes.isNotEmpty) ||
             !(phases.contains(phase) ||
                 phase == outside ||
@@ -124,6 +130,7 @@ class LocalBook {
                   variationVersion: variationVersion,
                   weekly: weekly,
                   offered: offered,
+                  accountDismissed: accountDismissed,
                   options: options,
                   draft: draft,
                   ratings: ratings,
@@ -142,6 +149,7 @@ class LocalBook {
     _variationVersion = variationVersion;
     _plan = weekly;
     _offered = offered;
+    _accountDismissed = accountDismissed;
     _events = List.unmodifiable(events);
     _revision = revision;
     _raw = raw;
@@ -195,6 +203,7 @@ class LocalBook {
       options: const Preferences(),
       weekly: WeeklyPlan.initial,
       offered: false,
+      accountDismissed: false,
       ratings: const {},
       draft: true,
     ),
@@ -266,6 +275,21 @@ class LocalBook {
         [...events, event],
         offered: true,
         visit: access,
+      ),
+    );
+  }
+
+  Future<Outcome> dismissAccountOffer() {
+    if (!offerAccount) throw StateError('Account offer unavailable');
+    return _write(
+      _encode(
+        _revision + 1,
+        name,
+        phase,
+        events,
+        accountDismissed: true,
+        open: open,
+        variationVersion: variationVersion,
       ),
     );
   }
