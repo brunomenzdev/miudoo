@@ -30,6 +30,33 @@ Widget live(String text) => Semantics(liveRegion: true, child: label(text));
 Widget line([bool strong = false]) =>
     Divider(height: 1, thickness: 1, color: strong ? green : rule);
 
+Widget notebookInput(
+  String name, {
+  required TextEditingController controller,
+  bool enabled = true,
+  bool secret = false,
+  int? maxLength,
+  ValueChanged<String>? onChanged,
+}) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    ExcludeSemantics(child: label(name)),
+    Semantics(
+      label: name,
+      child: TextField(
+        controller: controller,
+        enabled: enabled,
+        obscureText: secret,
+        onChanged: onChanged,
+        maxLength: maxLength,
+        autocorrect: false,
+        enableSuggestions: false,
+        scrollPadding: const EdgeInsets.only(bottom: 64, top: 110),
+      ),
+    ),
+  ],
+);
+
 Widget control(
   String title,
   VoidCallback? act, {
@@ -37,6 +64,7 @@ Widget control(
   bool? selected,
   String? semantics,
   Widget? content,
+  FocusNode? focusNode,
 }) {
   final height = primary
       ? 54.0
@@ -50,6 +78,7 @@ Widget control(
         selected: selected,
         child: TextButton(
           onPressed: act,
+          focusNode: focusNode,
           style: ButtonStyle(
             enableFeedback: !still,
             animationDuration: still

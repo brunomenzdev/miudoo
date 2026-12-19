@@ -160,11 +160,11 @@ class _ProfileFormState extends State<ProfileForm> {
           const Text(LocalPt.loss),
           space,
         ],
-        TextField(
+        notebookInput(
+          LocalPt.name,
           controller: name,
           maxLength: 48,
           onChanged: (_) => change(() {}),
-          decoration: const InputDecoration(labelText: LocalPt.name),
         ),
         gap,
         label(LocalPt.phase),
@@ -199,13 +199,13 @@ class _ProfileFormState extends State<ProfileForm> {
         ),
         if (useBirth) ...[
           const Text(LocalPt.birthHint),
-          TextField(
+          notebookInput(
+            LocalPt.birthLabel,
             controller: birth,
             onChanged: (_) => change(() {
               routines.clear();
             }),
             maxLength: 7,
-            decoration: const InputDecoration(labelText: LocalPt.birthLabel),
           ),
           control(
             LocalPt.autoPhase,

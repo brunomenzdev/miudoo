@@ -33,9 +33,12 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
   FamilyClient get client => widget.client!;
   Json? account, permit;
   List<Json> sessions = [];
-  bool busy = false, visible = true, include = false;
+  bool busy = false, visible = true, include = false, exportRequested = false;
   String? status;
   final scroll = ScrollController();
+  final personalizationFocus = FocusNode(),
+      reportFocus = FocusNode(),
+      requestFocus = FocusNode();
   Timer? expiry;
   @override
   void initState() {
@@ -59,6 +62,9 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
     next.dispose();
     nextCode.dispose();
     exportCode.dispose();
+    personalizationFocus.dispose();
+    reportFocus.dispose();
+    requestFocus.dispose();
     scroll.dispose();
     super.dispose();
   }
@@ -74,7 +80,7 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
     sessions = (await client.call('sessions', {})).list('sessions');
   }
 
-  Future<void> run(Future<void> Function() action) async {
+  Future<void> run(Future<void> Function() action, {FocusNode? restore}) async {
     if (busy) return;
     setState(() {
       busy = true;
@@ -99,7 +105,18 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
     } finally {
       if (mounted) {
         setState(() => busy = false);
-        if (status != null && scroll.hasClients) scroll.jumpTo(0);
+        if (restore != null &&
+            (status == PrivacyPt.saved ||
+                status == PrivacyPt.authorized ||
+                status == FamilyPt.sent)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || !visible || restore.context == null) return;
+            restore.requestFocus();
+            Scrollable.ensureVisible(restore.context!, alignment: 0.45);
+          });
+        } else if (status != null && scroll.hasClients) {
+          scroll.jumpTo(0);
+        }
       }
     }
   }
@@ -110,14 +127,7 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
     String text,
     TextEditingController input, {
     bool secret = true,
-  }) => TextField(
-    controller: input,
-    enabled: !busy,
-    obscureText: secret,
-    autocorrect: false,
-    enableSuggestions: false,
-    decoration: InputDecoration(labelText: text),
-  );
+  }) => notebookInput(text, controller: input, enabled: !busy, secret: secret);
   Future<void> permission(String purpose, bool enabled) async {
     final result = await client.call('permission', {
       'purpose': purpose,
@@ -133,6 +143,7 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
       await client.call('code', {'email': next.text.trim()});
     }
     await client.call('code', {'email': account!['email']});
+    exportRequested = !both;
     status = FamilyPt.sent;
   }
 
@@ -164,7 +175,7 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
       'code': take(exportCode),
       if (include) 'family': family!['id'],
     });
-    status = PrivacyPt.saved;
+    status = PrivacyPt.authorized;
   }
 
   String localFile(bool structured) {
@@ -245,9 +256,15 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
           label(PrivacyPt.evidence(entry.value, date(row['at'])))
         else
           button(entry.value, () => permission(entry.key, true)),
-      button(
+      control(
         enabled ? PrivacyPt.withdraw : PrivacyPt.optional,
-        () => permission('personalization', !enabled),
+        busy
+            ? null
+            : () => run(
+                () => permission('personalization', !enabled),
+                restore: personalizationFocus,
+              ),
+        focusNode: personalizationFocus,
       ),
       gap,
       heading(PrivacyPt.devices, 24),
@@ -284,9 +301,17 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
                   permit = null;
                 }),
         ),
-      button(PrivacyPt.request, request),
+      control(
+        PrivacyPt.request,
+        busy ? null : () => run(request, restore: requestFocus),
+        focusNode: requestFocus,
+      ),
+      if (status == FamilyPt.sent && exportRequested) live(FamilyPt.sent),
       field(FamilyPt.pin, exportCode),
-      button(PrivacyPt.prepare, prepare),
+      control(
+        PrivacyPt.prepare,
+        busy ? null : () => run(prepare, restore: reportFocus),
+      ),
     ];
   }
 
@@ -302,7 +327,12 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
             heading(PrivacyPt.title),
             gap,
             if (visible) ...[
-              if (status != null) live(status!),
+              if (status != null &&
+                  status != PrivacyPt.authorized &&
+                  !(exportRequested && status == FamilyPt.sent))
+                live(status!)
+              else
+                const SizedBox.shrink(),
               const LockSettings(),
               const Text(PrivacyPt.purpose),
               gap,
@@ -323,7 +353,12 @@ class _PrivacyPageState extends State<PrivacyPage> with WidgetsBindingObserver {
                 Text(
                   widget.client == null ? PrivacyPt.localHint : PrivacyPt.hint,
                 ),
-                button(PrivacyPt.report, () => save(false)),
+                if (status == PrivacyPt.authorized) live(PrivacyPt.authorized),
+                control(
+                  PrivacyPt.report,
+                  busy ? null : () => run(() => save(false)),
+                  focusNode: reportFocus,
+                ),
                 button(PrivacyPt.json, () => save(true)),
               ],
               if (widget.client != null && account != null) ...[

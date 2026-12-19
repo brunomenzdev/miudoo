@@ -195,13 +195,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     bool primary = false,
   }) => control(title, busy ? null : () => run(action), primary: primary);
   Widget input(TextEditingController c, String text, {bool secret = false}) =>
-      TextField(
-        controller: c,
-        obscureText: secret,
-        autocorrect: false,
-        enableSuggestions: false,
-        decoration: InputDecoration(labelText: text),
-      );
+      notebookInput(text, controller: c, secret: secret);
   Widget check(String text, bool value, ValueChanged<bool> change) =>
       CheckboxListTile(
         contentPadding: EdgeInsets.zero,

@@ -76,6 +76,8 @@ abstract final class PrivacyPt {
   static const family = 'Incluir a família selecionada';
   static const request = 'Pedir código de confirmação';
   static const prepare = 'Autorizar download por até 24 horas';
+  static const authorized =
+      'Download autorizado. Escolha o formato e salve em um local privado.';
   static const localHint =
       'Escolha um destino privado no aparelho. Os arquivos salvos por você ficam fora da proteção do app.';
   static const hint =

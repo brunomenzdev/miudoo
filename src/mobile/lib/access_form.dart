@@ -190,13 +190,11 @@ class _AccessFormState extends State<AccessForm> {
                     note = FamilyPt.sent;
                   }),
           ),
-          TextField(
+          notebookInput(
+            FamilyPt.pin,
             controller: pin,
             enabled: !busy,
-            obscureText: true,
-            enableSuggestions: false,
-            autocorrect: false,
-            decoration: const InputDecoration(labelText: FamilyPt.pin),
+            secret: true,
           ),
           control(
             PrivacyPt.confirm,
