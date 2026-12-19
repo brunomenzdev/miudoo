@@ -1,6 +1,6 @@
 # Miudoo project context
 
-PM-02 merged on 2026-12-15 in [PR #2](https://github.com/brunomenzdev/miudoo/pull/2). The only application is [src/mobile](../src/mobile). It implements the internal Android slice of LM-01, CA-07 and CA-08 with one fictional learner, guided choice and eight draft activities. They do not count toward CE-06 or CE-07. Outreach, personal data and distribution remain unauthorized.
+PM-02 merged on 2026-12-15 in [PR #2](https://github.com/brunomenzdev/miudoo/pull/2). The local `feat/miudoo-end-to-end` experiment builds on f2b477b. Its [Android debug app](../src/mobile) keeps the eight legacy fixtures separate from 32 internal drafts. It supports an offline notebook and an optional [Windows test service](../src/server/README.md) for shared profiles, sync, privacy operations and simulated subscriptions. Drafts do not count toward CE-06 or CE-07. The service, identity inbox and billing channel are for synthetic checks only. Outreach, personal data and distribution remain unauthorized.
 
 ## Delivery and review
 

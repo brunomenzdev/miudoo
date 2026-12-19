@@ -15,7 +15,14 @@ flutter run
 flutter build apk --debug
 ```
 
-For integration tests use a dedicated emulator. Replace the device ID in `flutter test integration_test/journey_test.dart -d emulator-5554` as needed. This may remove the installed app.
+Use a separate disposable emulator for integration tests. The runner can uninstall the app. From `src/mobile` use the dedicated device serial and rebuild the standalone APK after both tests.
+
+```sh
+dart format --output=none --set-exit-if-changed lib test integration_test tool
+flutter test integration_test/journey_test.dart -d emulator-5582 --no-pub -r expanded
+flutter test integration_test/internal_test.dart -d emulator-5582 --no-pub -r expanded
+flutter build apk --debug --no-pub
+```
 
 ### Internal catalog on Windows
 
