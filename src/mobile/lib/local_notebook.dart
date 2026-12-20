@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
 import 'activity_guide.dart';
+import 'activity_receipt.dart';
+import 'pt.dart' show Pt, retry;
 import 'device.dart';
 import 'distribution.dart';
 import 'field.dart';
@@ -54,11 +56,14 @@ class _LocalNotebookState extends State<LocalNotebook>
   LocalBook get book => widget.book;
   Distribution get feed => widget.feed;
   late final Device device = widget.device ?? Device();
+  final journeyIcon = GlobalKey();
+  final guideSession = GuideSession();
   String? visit;
   bool loading = true, failed = false, saved = false;
   _Page page = _Page.today, origin = _Page.today;
   Timer? expiry, poll, midnight;
   bool active = true, resumePending = false;
+  bool get availableSelection => feed.entries.any((e) => e.id == selected);
   int? get selected => book.open;
   _Page? destination;
   bool resumed = false;
@@ -170,6 +175,8 @@ class _LocalNotebookState extends State<LocalNotebook>
   }
 
   Future<void> revalidate() async {
+    final rejected = feed.rejected;
+    if (feed.checking) return;
     final version = feed.version;
     final expired = feed.expired;
     try {
@@ -184,7 +191,9 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
     if (!mounted) return;
     scheduleExpiry();
-    if (version != feed.version || expired != feed.expired) {
+    if (version != feed.version ||
+        expired != feed.expired ||
+        rejected != feed.rejected) {
       setState(() {});
       if (page == _Page.today && book.ready && !loading && !failed) {
         changeToday(access);
@@ -201,6 +210,8 @@ class _LocalNotebookState extends State<LocalNotebook>
     setState(() {
       loading = true;
       failed = false;
+      saved = false;
+      destination = null;
     });
     expiry?.cancel();
     try {
@@ -285,6 +296,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   }
 
   void open(Entry entry) {
+    guideSession.reset();
     if (!available(entry)) return;
     if (page != _Page.detail) origin = page;
     write(() => book.bookmark(entry.id), then: _Page.detail);
@@ -539,6 +551,9 @@ class _LocalNotebookState extends State<LocalNotebook>
   List<Widget> content() {
     final garden = page == _Page.garden || destination == _Page.garden;
     if (loading && !updatingToday) {
+      if (destination == _Page.garden) {
+        return [live(Pt.registering), const GardenSkeleton()];
+      }
       if (garden) return [const GardenSkeleton()];
       return [const Center(child: CircularProgressIndicator())];
     }
@@ -547,7 +562,7 @@ class _LocalNotebookState extends State<LocalNotebook>
         if (garden) const GardenSkeleton(),
         live(LocalPt.error),
         control(
-          LocalPt.retry,
+          garden ? retry : LocalPt.retry,
           () => book.uncertain ? write(book.retry) : refresh(),
         ),
       ];
@@ -615,6 +630,15 @@ class _LocalNotebookState extends State<LocalNotebook>
           plan: book.plan,
           now: feed.now(),
           saved: saved,
+          receipt: saved && book.events.isNotEmpty
+              ? ActivityReceipt(
+                  key: ValueKey(book.events.last.intent),
+                  event: book.events.last,
+                  events: book.events,
+                  entries: feed.entries,
+                  destination: journeyIcon,
+                )
+              : null,
           offer: offer,
           earned: book.summary.awards.difference(priorAwards),
           changeGoal: (n) => write(() => book.setGoal(feed.now(), n)),
@@ -650,13 +674,15 @@ class _LocalNotebookState extends State<LocalNotebook>
         ? rows.firstOrNull
         : null;
     return [
-      label('${book.name} · ${LocalPt.band(phase)}'),
-      if (group != phase) ...[
+      if (page != _Page.detail || entry == null) ...[
+        label('${book.name} · ${LocalPt.band(phase)}'),
+        if (group != phase) ...[
+          gap,
+          label(LocalPt.band(group)),
+          const Text(LocalPt.visit),
+        ],
         gap,
-        label(LocalPt.band(group)),
-        const Text(LocalPt.visit),
       ],
-      gap,
       if (page == _Page.journey) ...[
         Wrap(
           spacing: 12,
@@ -726,12 +752,15 @@ class _LocalNotebookState extends State<LocalNotebook>
         control(LocalPt.retry, refresh),
       ],
       if (entry != null && page == _Page.detail) ...[
-        heading(entry.name, 28),
-        gap,
-        label(LocalPt.facts(entry)),
-        gap,
-        if (resumed) ...[label(LocalPt.resume), gap],
         ActivityGuide(
+          session: guideSession,
+          profile: '${book.name} · ${LocalPt.band(phase)}',
+          visit: group != phase
+              ? '${LocalPt.visit} · ${LocalPt.band(group)}'
+              : null,
+          back: back,
+          resumed: resumed,
+          retryCatalog: feed.rejected ? revalidate : null,
           variation: variant(entry),
           toggle: () => write(
             () => book.bookmark(
@@ -747,22 +776,30 @@ class _LocalNotebookState extends State<LocalNotebook>
           device: device,
           available: () => available(entry),
           hasEquivalent: rows.any((e) => entry.equivalents.contains(e.id)),
-        ),
-        space,
-        control(LocalPt.confirm, () => confirm(entry), primary: true),
-        control(LocalPt.yesterday, () => confirm(entry, yesterday: true)),
-        control(LocalPt.previousDate, () => earlier(entry)),
-        control(LocalPt.report, () => help(entry)),
-        for (final alternative in rows.where(
-          (e) => entry.equivalents.contains(e.id),
-        ))
-          control(LocalPt.equivalent(alternative), () => open(alternative)),
-        control(
-          LocalPt.change,
-          () => write(() => book.bookmark(null), then: _Page.explore),
+          registration: [
+            control(
+              LocalPt.confirm,
+              () => confirm(entry),
+              semantics:
+                  '${LocalPt.experienced(entry.name)} ${LocalPt.confirm}',
+            ),
+            control(LocalPt.yesterday, () => confirm(entry, yesterday: true)),
+            control(LocalPt.previousDate, () => earlier(entry)),
+          ],
+          actions: [
+            control(LocalPt.report, () => help(entry)),
+            for (final alternative in rows.where(
+              (e) => entry.equivalents.contains(e.id),
+            ))
+              control(LocalPt.equivalent(alternative), () => open(alternative)),
+            control(
+              LocalPt.change,
+              () => write(() => book.bookmark(null), then: _Page.explore),
+            ),
+          ],
         ),
       ],
-      control(LocalPt.back, back),
+      if (page != _Page.detail || entry == null) control(LocalPt.back, back),
     ];
   }
 
@@ -800,6 +837,7 @@ class _LocalNotebookState extends State<LocalNotebook>
               (tabs.contains(page) || page == _Page.garden) &&
               MediaQuery.viewInsetsOf(context).bottom == 0
           ? NotebookNavigation(
+              journeyIcon: journeyIcon,
               current: tabs.indexOf(
                 page == _Page.garden ? _Page.journey : page,
               ),
@@ -833,7 +871,10 @@ class _LocalNotebookState extends State<LocalNotebook>
                   key: ValueKey((page, book.ready, loading && !updatingToday)),
                   padding: page == _Page.today
                       ? const EdgeInsets.fromLTRB(20, 10, 20, 20)
-                      : page == _Page.garden && !loading && !failed
+                      : (page == _Page.garden ||
+                                page == _Page.detail && availableSelection) &&
+                            !loading &&
+                            !failed
                       ? const EdgeInsets.only(bottom: 24)
                       : const EdgeInsets.all(24),
                   child: Center(

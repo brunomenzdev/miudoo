@@ -40,12 +40,14 @@ class GardenView extends StatefulWidget {
     required this.changeGoal,
     required this.dismiss,
     required this.earned,
+    this.receipt,
     this.confirmation,
     this.growing,
     this.confirmedIntent,
     this.profile,
     this.back,
   });
+  final Widget? receipt;
   final List<Practice> events;
   final WeeklyPlan plan;
   final DateTime now;
@@ -145,7 +147,8 @@ class _GardenViewState extends State<GardenView> {
         .map((e) => e.journey)
         .toSet()
         .toList();
-    final still = MediaQuery.disableAnimationsOf(context);
+    final still =
+        MediaQuery.disableAnimationsOf(context) || widget.receipt != null;
     final growing = widget.saved && journeys.isNotEmpty
         ? widget.growing ?? widget.events.last.journey
         : null;
@@ -196,22 +199,26 @@ class _GardenViewState extends State<GardenView> {
           line(),
           const SizedBox(height: 10),
         ],
-        Padding(
-          padding: inset,
-          child: Semantics(
-            header: true,
-            child: Text(
-              LocalPt.garden,
-              style: serif(38).copyWith(height: 44 / 38),
+        if (widget.receipt != null)
+          widget.receipt!
+        else ...[
+          Padding(
+            padding: inset,
+            child: Semantics(
+              header: true,
+              child: Text(
+                LocalPt.garden,
+                style: serif(38).copyWith(height: 44 / 38),
+              ),
             ),
           ),
-        ),
-        GardenScene(
-          garden: garden,
-          journeys: journeys,
-          growing: growing,
-          still: still,
-        ),
+          GardenScene(
+            garden: garden,
+            journeys: journeys,
+            growing: growing,
+            still: still,
+          ),
+        ],
         Padding(
           padding: inset,
           child: TweenAnimationBuilder<double>(
@@ -233,7 +240,7 @@ class _GardenViewState extends State<GardenView> {
                   const Text(LocalPt.waitingSeed),
                   gap,
                 ],
-                if (changed) ...[
+                if (changed && widget.receipt == null) ...[
                   live(
                     garden.flowered(growing) && !before.flowered(growing)
                         ? LocalPt.newFlower
@@ -298,7 +305,10 @@ class _GardenViewState extends State<GardenView> {
                 if (garden.practices > 0) ...[gap, Text(LocalPt.total(garden))],
                 if (widget.saved) ...[
                   gap,
-                  live(widget.confirmation ?? LocalPt.done),
+                  if (widget.receipt == null)
+                    live(widget.confirmation ?? LocalPt.done)
+                  else if (widget.confirmation != null)
+                    Text(widget.confirmation!),
                   if (garden.repetitions > 0)
                     Text(LocalPt.repetitions(garden.repetitions)),
                   if (widget.earned.isNotEmpty)

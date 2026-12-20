@@ -87,6 +87,8 @@ Xadrez: exploração de tabuleiro e peças, padrões, movimentos e jogos simplif
 
 Cada prática confirmada com a criança, inclusive uma repetição, faz o jardim mudar visivelmente. Os marcos de semente, broto, crescimento e florescimento convivem com avanços menores, inclusive depois de concluir uma jornada. A evolução mostra o percurso da criança pelas atividades. Não permite deduzir competências, inteligência ou proficiência.
 
+Além do jardim nos resumos de progresso, a celebração de uma vivência confirmada e registrada pode usar elementos do universo infantil, como a mão do bebê, uma palavra ou uma estrela.
+
 Usar sementes, conquistas e metas semanais flexíveis conforme as [regras de progressão](mvp-scope.md#progressão-e-gamificação). Preservar conquistas durante ausências. Evitar rankings, vidas, punições, comparações entre crianças e notificações culpabilizantes. Não incentivar tempo de tela ou registros artificiais.
 
 ## 10. Personalização e IA

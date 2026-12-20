@@ -150,8 +150,9 @@ abstract final class Pt {
   static const viewActivity = 'Ver atividade';
   static const alternatives = 'Outras atividades';
   static const previousChoice = 'Voltar à escolha anterior';
+  static const numberedPause = '3. $pause';
   static const pause =
-      '3. Faça uma pausa. A criança pode participar sem falar ou imitar.';
+      'Faça uma pausa. A criança pode participar sem falar ou imitar.';
   static const playingAudio = 'Reproduzindo…';
   static const listen = 'Ouvir';
   static const why = 'Por que esta atividade?';

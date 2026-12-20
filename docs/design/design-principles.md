@@ -16,6 +16,14 @@ Paleta conceitual, não definitiva: creme quente #F3EEE3, verde profundo #354C35
 
 Tipografia: explorar combinação de títulos editoriais expressivos e texto funcional legível, com suporte a português e internacionalização. Escolher fontes com licença adequada. Logotipo, mascote, ilustrações, fontes e paleta definitiva dependem de exploração e validação da marca. Os dois Os de Miudoo podem inspirar um elemento visual, sem obrigação de fazê-lo.
 
+### Linguagem visual da infância e do aprendizado
+
+O jardim é a metáfora do progresso e aparece apenas na tela Jardim e nos resumos de progresso. Na tela Atividade e nas rotinas, as gravuras retratam a primeira infância e o aprendizado.
+
+Usar mãos de adultos e de bebês, balões de fala, palavras flutuando, móbile de berço, blocos de montar, livro ilustrado, chocalho, pegadas pequenas e estrelinhas de descoberta. O sol e a lua situam momentos da rotina, como acordar, tomar banho, comer e dormir.
+
+Manter o traço e o grão da gravura autoral e a paleta do Caderno de campo. Usar o laranja do sol (`#E8A15C`) pela manhã, azul-água suave no banho (contraste a validar) e verde profundo à noite. Representar a diversidade de tons de pele, corpos e composições familiares. Sem mascote, ilustração plástica ou emoji como identidade.
+
 ## 3. Composição e componentes
 
 Priorizar superfícies abertas, separadores discretos, espaçamento e tipografia antes de criar contêineres. Cards são úteis quando agrupam conteúdo independente, não como padrão universal. Cantos arredondados moderados e consistentes; sombras apenas quando comunicam elevação real. Uma ação principal por contexto; ações secundárias discretas e previsíveis. Usar componentes nativos ou acessíveis quando adequados. Definir tokens semânticos para cores, espaçamento, tipografia, raio, movimento e estados; evitar valores arbitrários espalhados no código.
@@ -32,9 +40,15 @@ O fluxo ideal é abrir, consultar as instruções necessárias, guardar o celula
 
 ## 5. Gamificação e linguagem
 
-Jardim simbólico, capítulos, metas flexíveis e celebrações pequenas. Sem ranking, punição, vidas, contagem regressiva artificial ou comparação entre crianças. Animações breves e significativas, com respeito a redução de movimento. O jardim não deve morrer por ausência. Cada prática confirmada, inclusive repetida, gera uma mudança visível e descrita em texto, mesmo após o florescimento. Consultar instruções não altera o jardim. Não apresentar a evolução da planta como medida de habilidade.
+Manter capítulos e metas flexíveis. Sem ranking, punição, vidas, sequência de dias (streak), contagem regressiva ou comparação entre crianças. Dias sem prática não geram cobrança nem fazem o jardim morrer. Cada prática confirmada, inclusive repetida, gera uma mudança visível e descrita em texto, mesmo após o florescimento. Não apresentar a evolução da planta como medida de habilidade.
+
+Celebrar somente após a gravação bem-sucedida de uma vivência confirmada com a criança. Abrir, consultar ou ler a ficha nunca gera recompensa nem altera o progresso. A celebração deve ser proporcional, discreta no dia a dia e com destaque nos marcos e conclusões. Limitar a 1,6 s, sem som automático, excesso de confete, bloqueio da tela ou avanço automático. Manter sempre o resultado equivalente em texto. Com redução de movimento, omitir a animação ou mostrar a versão estática.
 
 Tom próximo, claro, respeitoso, inclusivo e não culpabilizante. Preferir “Vamos experimentar?”, “No ritmo de vocês”, “Experiência vivida”. Evitar “Seu filho está atrasado”, “Não perca sua sequência”, “Garanta fluência” e promessas de inteligência. Explicar termos técnicos quando necessários. Usar traduções naturais, não literais.
+
+### Tokens de movimento
+
+O movimento comunica estado ou significado e nunca atrasa a tarefa. Usar durações de 140, 240, 360, 600 e 1200 ms e curvas `easeOut` e `easeOutBack`.
 
 ## 6. Antipadrões de design gerado por IA
 
@@ -92,9 +106,9 @@ Usar controles Flutter com semântica nativa e estados de foco e toque. Uma aç�
 | Selecionado | Fase, tempo, dia e apoio usam escolhas nomeadas com marca de seleção, peso forte e estado selecionado anunciado. Rotinas simultâneas usam caixas de seleção. Permitir quebra entre opções. |
 | Indisponível | Expor motivo junto à ação desativada, em tinta legível e com estado desativado na semântica. Manter a leitura da opção incompatível. Se faltarem cuidados ou instruções, substituir a orientação incompleta por explicação, troca e adiamento. |
 | Espera e falha | Anunciar a espera uma vez em região dinâmica, sem deslocar a página. Preservar a escolha e oferecer “Tentar de novo” na falha. Sem rede, manter acesso às fichas locais válidas. Nenhuma permissão opcional condiciona a leitura. |
-| Conclusão | Substituir o envio pelo resultado persistido, com foco no título do resumo e uma única leitura do resultado. Evitar avisos temporários, efeitos de recompensa e avanço automático. |
+| Conclusão | Substituir o envio pelo resultado persistido, com foco no título do resumo e uma única leitura do resultado. Somente após gravar uma vivência confirmada, permitir a [celebração breve](#5-gamificação-e-linguagem). Manter o texto visível, sem avanço automático. |
 
-Mudanças de estado e de página são imediatas, sem movimento espacial, inclusive com redução de movimento. Ao abrir uma página, focar o título. Ao fechar, recuperar o acionador e a posição. Ao trocar apoio, manter foco no controle e preservar os cuidados. Excluir a gravura da árvore semântica. Usar um único nome por linha e incluir o título no nome de “Ver atividade”.
+Mudanças de estado e de página têm resposta imediata. Com redução de movimento, mostrar diretamente o estado final estático. Ao abrir uma página, focar o título. Ao fechar, recuperar o acionador e a posição. Ao trocar apoio, manter foco no controle e preservar os cuidados. Excluir a gravura da árvore semântica. Usar um único nome por linha e incluir o título no nome de “Ver atividade”.
 
 ### Continuidade da leitura
 

@@ -298,7 +298,7 @@ abstract final class LocalPt {
   static const complete = 'Tudo pronto!';
   static const celebration = 'Uma nova jornada de descobertas começa agora.';
   static const finish = 'Vamos começar!';
-  static const translation = 'Ver tradução';
+  static const translation = 'Tradução';
   static String progress(int n) => 'Etapa $n de 6';
   static const privacy = 'Sobre seus dados';
   static const intro =
@@ -378,7 +378,11 @@ abstract final class LocalPt {
   static const participation =
       'Se vocês adaptaram a proposta ou pararam mais cedo, vale registrar quando houve participação.';
   static const yesterday = 'Confirmo que realizamos ontem';
-  static const directions = 'Antes de guardar o celular';
+  static const arrival = 'chegada';
+  static const farewell = 'despedida';
+  static const bedtime = {'dormir', 'ao dormir', 'noite'};
+  static const meals = {'na refeição', 'ao comer'};
+  static const baths = {'no banho', 'ao tomar banho'};
   static const example = 'Outra expressão para o mesmo momento';
   static const vary = 'Usar outra expressão';
   static const original = 'Voltar à expressão original';
@@ -390,18 +394,24 @@ abstract final class LocalPt {
       'Capítulo ${index + 1} · ${done ? "Concluído" : "Pendente"}';
   static String advance(int completed) =>
       '$completed de 2 capítulos concluídos';
-  static String stepOne(Entry item) => '1. ${item.action}…';
-  static String stepTwo(Entry item, ({String en, String translation}) phrase) =>
-      '2. “${phrase.en}” (${phrase.translation}) ${item.end}';
-  static String instruction(
-    Entry item,
-    ({String en, String translation}) phrase, {
-    bool translate = true,
-  }) => translate
-      ? '${item.action} “${phrase.en}” (${phrase.translation}) ${item.end}'
-      : '${item.action} “${phrase.en}” ${item.end}';
-  static String about(Entry item) => '${item.routine} · ${item.goal}';
-  static const confirm = 'Confirmo que realizamos hoje';
+  static String actionStep(Entry item) => '${item.action} a expressão.';
+  static String nextStep(Entry item) {
+    final rest = item.end.replaceFirst(RegExp(r'^e '), '');
+    return '${rest[0].toUpperCase()}${rest.substring(1)}';
+  }
+
+  static String experienceTotal(int count) =>
+      'Mais uma vivência. Vocês já viveram $count.';
+  static String experienced(String activity) =>
+      'Vocês viveram “$activity” com a criança hoje?';
+  static const confirm = 'Vivemos isso';
+  static const enjoy = 'Aproveitem';
+  static const returnToRecord = 'Já vivemos isso';
+  static const beginMoment = 'Guardar o celular e viver este momento';
+  static const localCopy =
+      'Não foi possível atualizar. Você pode usar a ficha salva neste aparelho.';
+  static const careTitle = 'Cuidados';
+  static const revisit = 'Rever atividade';
   static const done = 'Que bom que vocês brincaram juntos!';
   static const reason = 'Uma opção curta da faixa escolhida, sem materiais.';
   static const putAway =

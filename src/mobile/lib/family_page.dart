@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'activity_guide.dart';
+import 'activity_receipt.dart';
 import 'assessment.dart';
 import 'assessment_form.dart';
 import 'garden_view.dart';
@@ -30,6 +31,7 @@ import 'help_inbox.dart';
 import 'journey_view.dart';
 import 'local_book.dart';
 import 'local_pt.dart';
+import 'pt.dart' show Pt;
 import 'test_service.dart';
 
 enum _View {
@@ -81,6 +83,8 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   _View view = _View.list;
   Entry? entry;
   String? browsing, confirmedIntent;
+  bool registering = false;
+  final guideSession = GuideSession();
   final grants = <String>{}, participants = <String>{};
   late Timer timer;
   final device = Device();
@@ -128,6 +132,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
 
   void show(_View target) {
     view = target;
+    guideSession.reset();
     browsing = null;
     confirmedIntent = null;
     entry = null;
@@ -726,16 +731,27 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     DateTime? day,
     required bool variant,
   }) async {
-    final intent = await client.record(item, ids, day: day, variation: variant);
-    show(_View.profiles);
-    await sync();
-    final child = client.snapshot
-        ?.list('children')
-        .where((c) => c['id'] == client.selected)
-        .firstOrNull;
-    if (child != null && SharedHistory(child).receipt(intent) != null) {
-      show(_View.garden);
-      confirmedIntent = intent;
+    if (registering) return;
+    setState(() => registering = true);
+    try {
+      final intent = await client.record(
+        item,
+        ids,
+        day: day,
+        variation: variant,
+      );
+      show(_View.profiles);
+      await sync();
+      final child = client.snapshot
+          ?.list('children')
+          .where((c) => c['id'] == client.selected)
+          .firstOrNull;
+      if (child != null && SharedHistory(child).receipt(intent) != null) {
+        show(_View.garden);
+        confirmedIntent = intent;
+      }
+    } finally {
+      if (mounted) setState(() => registering = false);
     }
   }
 
@@ -828,6 +844,14 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       plan: history.plan,
       now: now,
       saved: receipt != null,
+      receipt: receipt == null
+          ? null
+          : ActivityReceipt(
+              key: ValueKey(receipt.event.intent),
+              event: receipt.event,
+              events: history.events,
+              entries: entries,
+            ),
       offer: false,
       earned: receipt?.earned ?? const {},
       confirmation: receipt == null
@@ -871,7 +895,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     );
     final events = child == null ? null : SharedHistory(child).events;
     return [
-      heading(f['name']),
+      if (view != _View.guide) heading(f['name']),
       if (client.queue.isNotEmpty) ...[
         live(FamilyPt.pending(client.queue.length)),
         if (reason != null) ...[
@@ -996,7 +1020,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           ),
         ],
       ] else if (child != null) ...[
-        label(child['name']),
+        if (view != _View.guide) label(child['name']),
         if (view == _View.journey) ...[
           JourneyView(
             rows: entries
@@ -1013,7 +1037,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           ),
           if (!client.entitled) button(BillingPt.paid, planPage),
         ],
-        if (view != _View.journey && group != phase) ...[
+        if (view != _View.journey && view != _View.guide && group != phase) ...[
           label(LocalPt.band(group)),
           const Text(LocalPt.visit),
         ],
@@ -1036,10 +1060,11 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           ],
           if (!client.entitled) button(BillingPt.paid, planPage),
         ] else if (view == _View.guide && available()) ...[
-          heading(title(entry!), 28),
-          label(LocalPt.facts(entry!)),
-          gap,
           ActivityGuide(
+            session: guideSession,
+            profile: "${child['name']} · ${LocalPt.band(child['phase'])}",
+            visit: group != phase ? LocalPt.band(group) : null,
+            back: () => setState(() => show(_View.profiles)),
             key: ValueKey(entry!.id),
             item: entry!,
             device: device,
@@ -1048,57 +1073,64 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             variation: variation,
             toggle: () => setState(() => variation = !variation),
             hasEquivalent: alternatives.isNotEmpty,
-          ),
-          gap,
-          label(FamilyPt.people),
-          for (final c in children)
-            if (c == child)
-              label(c['name'])
-            else if (c['phase'] == child['phase'])
-              check(
-                c['name'],
-                participants.contains(c['id']),
-                (v) => v
-                    ? participants.add(c['id'])
-                    : participants.remove(c['id']),
-              ),
-          button(FamilyPt.done, () async {
-            if (!available()) return;
-            await confirmShared(
-              entry!,
-              participants.toList(),
-              variant: variation,
-            );
-          }, primary: true),
-          button(LocalPt.previousDate, () async {
-            final date = await pickPracticeDate(context, widget.feed.now());
-            if (date != null && available()) {
-              await dated(
-                entry!,
-                participants.toList(),
-                date,
-                variant: variation,
-              );
-            }
-          }),
-          button(LocalPt.report, () async {
-            final item = entry!;
-            await Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => HelpPage(
-                  inbox: HelpInbox(AccountHelpStorage(client), client.service),
-                  item: item,
+            registration: [
+              gap,
+              label(FamilyPt.people),
+              for (final c in children)
+                if (c == child)
+                  label(c['name'])
+                else if (c['phase'] == child['phase'])
+                  check(
+                    c['name'],
+                    participants.contains(c['id']),
+                    (v) => v
+                        ? participants.add(c['id'])
+                        : participants.remove(c['id']),
+                  ),
+              button(LocalPt.confirm, () async {
+                if (!available()) return;
+                await confirmShared(
+                  entry!,
+                  participants.toList(),
+                  variant: variation,
+                );
+              }),
+              button(LocalPt.previousDate, () async {
+                final date = await pickPracticeDate(context, widget.feed.now());
+                if (date != null && available()) {
+                  await dated(
+                    entry!,
+                    participants.toList(),
+                    date,
+                    variant: variation,
+                  );
+                }
+              }),
+            ],
+            actions: [
+              button(LocalPt.report, () async {
+                final item = entry!;
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => HelpPage(
+                      inbox: HelpInbox(
+                        AccountHelpStorage(client),
+                        client.service,
+                      ),
+                      item: item,
+                    ),
+                  ),
+                );
+                if (mounted) await sync();
+              }),
+              for (final alternative in alternatives)
+                button(
+                  LocalPt.equivalent(alternative),
+                  () => guide(alternative, child),
                 ),
-              ),
-            );
-            if (mounted) await sync();
-          }),
-          for (final alternative in alternatives)
-            button(
-              LocalPt.equivalent(alternative),
-              () => guide(alternative, child),
-            ),
+            ],
+          ),
         ] else if (view == _View.guide) ...[
           label(
             entry?.access == Access.subscription && !client.entitled
@@ -1108,7 +1140,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           ...fallback(child),
         ],
       ],
-      if (view != _View.profiles)
+      if (view != _View.profiles && (view != _View.guide || !available()))
         button(FamilyPt.returnToProfile, () async => show(_View.profiles)),
     ];
   }
@@ -1120,15 +1152,21 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       body: SafeArea(
         child: SingleChildScrollView(
           key: ValueKey((view, client.signedIn, entry?.id)),
-          padding: const EdgeInsets.all(24),
+          padding: view == _View.guide && available()
+              ? EdgeInsets.zero
+              : const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              label(LocalPt.notice),
-              gap,
-              heading(FamilyPt.title),
-              gap,
-              if (active) ...[
+              if (view != _View.guide || !available()) ...[
+                label(LocalPt.notice),
+                gap,
+                heading(FamilyPt.title),
+                gap,
+              ],
+              if (registering)
+                live(Pt.registering)
+              else if (active) ...[
                 if (message != null) live(message!),
                 if (!client.loaded)
                   button(LocalPt.retry, sync)
@@ -1160,11 +1198,12 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                   if (view == _View.list)
                     ...list()
                   else ...[
-                    button(FamilyPt.switchFamily, () async {
-                      show(_View.list);
-                      directory = null;
-                      await sync();
-                    }),
+                    if (view != _View.guide || !available())
+                      button(FamilyPt.switchFamily, () async {
+                        show(_View.list);
+                        directory = null;
+                        await sync();
+                      }),
                     if (view == _View.notices)
                       ...inbox()
                     else if (f == null)
@@ -1174,7 +1213,8 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                   ],
                 ],
                 gap,
-                control(FamilyPt.back, () => Navigator.pop(context)),
+                if (view != _View.guide || !available())
+                  control(FamilyPt.back, () => Navigator.pop(context)),
               ],
             ],
           ),

@@ -18,7 +18,9 @@ class NotebookNavigation extends StatelessWidget {
     super.key,
     required this.current,
     required this.select,
+    this.journeyIcon,
   });
+  final GlobalKey? journeyIcon;
   final int current;
   final ValueChanged<int> select;
   static const destinations = [
@@ -74,7 +76,11 @@ class NotebookNavigation extends StatelessWidget {
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: Icon(d.$1, size: 22),
+                              child: Icon(
+                                d.$1,
+                                key: i == 2 ? journeyIcon : null,
+                                size: 22,
+                              ),
                             ),
                             Flexible(
                               child: Text(

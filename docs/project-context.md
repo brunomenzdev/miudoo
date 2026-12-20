@@ -13,6 +13,8 @@ The [Pixel_9 results](https://github.com/brunomenzdev/miudoo/blob/f9f005962366bf
 
 ## Decisions and open questions
 
+- **19/12/2026 · Atividade · direção visual aprovada pelo responsável.** Reservar o jardim à tela Jardim e aos resumos de progresso. Usar [cenas da primeira infância e do aprendizado](design/design-principles.md#linguagem-visual-da-infância-e-do-aprendizado) nas atividades e rotinas. Permitir [celebração breve](design/design-principles.md#5-gamificação-e-linguagem) somente após gravar uma vivência confirmada, inclusive uma repetição.
+
 - [Vision](product/product-vision.md) and [MVP scope and acceptance](product/mvp-scope.md) define the commercial target. Brand clearance, demand, sustained use, willingness to pay and baselines remain open. The [adult study](product/product-discovery.md#experimento-proposto-para-decisão) needs separate approval.
 - [Roadmap](product/product-roadmap.md) records PL-01 to PL-06. Editorial capacity, devices, dates, budget, price, pilot platform, sales channel and renewal after payer departure are unresolved.
 - [Architecture](architecture.md) covers local decisions. Content delivery, offline protection, production storage, identity, synchronization, backend and infrastructure remain open. Record consequential decisions with owner approval.

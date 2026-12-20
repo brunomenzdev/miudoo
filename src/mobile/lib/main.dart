@@ -850,7 +850,7 @@ class _NotebookState extends State<Notebook> with WidgetsBindingObserver {
         gap,
         Text('2. ${a.phrase} (${a.translation})${a.ending}'),
         gap,
-        const Text(Pt.pause),
+        const Text(Pt.numberedPause),
       ],
       if (support == Support.expressions.index) ...[
         Text('• ${a.cue}'),
