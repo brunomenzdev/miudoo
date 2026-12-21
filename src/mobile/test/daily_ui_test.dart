@@ -6,6 +6,7 @@ import 'package:caderno/distribution.dart';
 import 'package:caderno/local_book.dart';
 import 'package:caderno/local_notebook.dart';
 import 'package:caderno/local_pt.dart';
+import 'package:caderno/routine_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -139,6 +140,10 @@ void main() {
       now = now.add(const Duration(days: 7));
       await launch();
       expect(find.text(LocalPt.planning), findsOneWidget);
+      expect(
+        t.widget<RoutineArt>(find.byType(RoutineArt)).scene,
+        RoutineScene.book,
+      );
       expect(find.text(LocalPt.review), findsOneWidget);
       expect(find.text(LocalPt.replan), findsOneWidget);
       await tap(LocalPt.proceed);

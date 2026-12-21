@@ -126,7 +126,7 @@ class TodayHeader extends StatelessWidget {
     children: [
       Row(
         children: [
-          const Icon(Icons.spa_outlined, color: green, size: 26),
+          const Icon(Icons.auto_stories_outlined, color: green, size: 26),
           const SizedBox(width: 6),
           Expanded(
             child: Text(

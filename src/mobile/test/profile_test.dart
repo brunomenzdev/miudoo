@@ -5,6 +5,7 @@ import 'package:caderno/distribution.dart';
 import 'package:caderno/local_book.dart';
 import 'package:caderno/local_notebook.dart';
 import 'package:caderno/local_pt.dart';
+import 'package:caderno/routine_art.dart';
 import 'package:caderno/preferences.dart';
 import 'package:caderno/pt.dart' as pt;
 import 'package:flutter_test/flutter_test.dart';
@@ -193,6 +194,10 @@ void main() {
       expect(book.preferences.birth, isNull);
       expect(book.preferences.minutes, 0);
       expect(find.text(LocalPt.noAge), findsOneWidget);
+      expect(
+        t.widget<RoutineArt>(find.byType(RoutineArt)).scene,
+        RoutineScene.book,
+      );
       expect(find.text(LocalPt.read), findsNothing);
       await tap(LocalPt.profile);
       await tap(LocalPt.band('6-11'));

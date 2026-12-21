@@ -4,12 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'activity_scene.dart';
 import 'field.dart';
+import 'routine_drawing.dart';
+import 'routine_scene.dart';
 
-const _sun = Color(0xfff6d98b),
-    _sky = Color(0xffc9e3ee),
-    _lilac = Color(0xffdfd8f2),
-    _peach = Color(0xfff5d7c4),
-    _coral = Color(0xffd56749),
+const _coral = Color(0xffd56749),
     _gold = Color(0xffefa83f),
     _blue = Color(0xff42758b),
     _plum = Color(0xff685784),
@@ -88,17 +86,8 @@ class _Drawing extends CustomPainter {
     c.restore();
   }
 
-  void spark(double x, double y, double r, Color color) {
-    shape(
-      Path()
-        ..moveTo(x, y - r)
-        ..quadraticBezierTo(x + 1, y - 1, x + r * .72, y)
-        ..quadraticBezierTo(x + 1, y + 1, x, y + r)
-        ..quadraticBezierTo(x - 1, y + 1, x - r * .72, y)
-        ..quadraticBezierTo(x - 1, y - 1, x, y - r),
-      color,
-    );
-  }
+  void spark(double x, double y, double r, Color color) =>
+      shape(discoveryStar(x, y, r), color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -113,20 +102,11 @@ class _Drawing extends CustomPainter {
     if (scene == null) {
       place(5, 1, 0, 1, () {
         c.scale(1.18, .96);
-        shape(backdrop, _sun);
+        shape(backdrop, solar);
       });
       family();
     } else {
-      final tint = switch (scene!) {
-        ActivityRoutine.arrival ||
-        ActivityRoutine.morning ||
-        ActivityRoutine.meal => _sun,
-        ActivityRoutine.night || ActivityRoutine.farewell => _lilac,
-        ActivityRoutine.dress ||
-        ActivityRoutine.play ||
-        ActivityRoutine.home => _peach,
-        _ => _sky,
-      };
+      final tint = scene!.sky;
       place(50, 50, index.isOdd ? .5 : -.1, 1, () {
         c.translate(-50.0, -50.0);
         shape(backdrop, tint);
@@ -205,7 +185,7 @@ class _Drawing extends CustomPainter {
       _blue,
     );
     for (var i = 0; i < 5; i++) {
-      line(10 + i * 3, 73, 14 + i * 3, 61, _sky, 1);
+      line(10 + i * 3, 73, 14 + i * 3, 61, skyBlue, 1);
     }
     place(41, 34, .35, 1.12, () => face(_umber, curls: true));
     dot(85, 73, 23, _coral);
@@ -254,7 +234,7 @@ class _Drawing extends CustomPainter {
       );
       c.restore();
     }
-    spark(-17, 1, 7, _sun);
+    spark(-17, 1, 7, solar);
   }
 
   void bubble(Color color) {
@@ -312,7 +292,7 @@ class _Drawing extends CustomPainter {
               ..lineTo(24, 84),
             _coral,
           );
-          dot(38, 57, 2.5, _sun);
+          dot(38, 57, 2.5, solar);
         }
         final x = other ? 49.0 : 65.0;
         place(x, 57, 0, other ? 1.1 : .83, () {
@@ -354,7 +334,7 @@ class _Drawing extends CustomPainter {
       case ActivityRoutine.play:
       case ActivityRoutine.home:
         box(16, 52, 34, 31, accent);
-        dot(33, 67, 9, _sun);
+        dot(33, 67, 9, solar);
         box(52, 53, 29, 30, _gold);
         if (other) {
           dot(48, 35, 19, _blue);
@@ -377,7 +357,7 @@ class _Drawing extends CustomPainter {
       case ActivityRoutine.window:
         if (other || routine == ActivityRoutine.window) {
           box(14, 15, 72, 70, _blue);
-          box(19, 20, 62, 60, _sky);
+          box(19, 20, 62, 60, skyBlue);
           line(43, 19, 43, 80, paper, 4);
           line(19, 48, 81, 48, paper, 4);
         }
@@ -431,7 +411,7 @@ class _Drawing extends CustomPainter {
         for (var i = 0; i < 3; i++) {
           line(32, 56 + i * 9, 68, 56 + i * 9, paper, 4);
         }
-        spark(51, 42, 9, _sun);
+        spark(51, 42, 9, solar);
       case ActivityRoutine.walk:
         if (other) {
           line(20, 21, 29, 23, _hair, 5);
@@ -455,7 +435,7 @@ class _Drawing extends CustomPainter {
         }
       case ActivityRoutine.meal:
         dot(48, 51, 36, paper);
-        dot(48, 51, 28, _peach);
+        dot(48, 51, 28, peach);
         dot(37, 52, 13, _coral);
         dot(50, 51, 13, _coral);
         line(44, 44, 41, 33, _hair, 3);

@@ -1,6 +1,6 @@
 # Miudoo — Design Principles
 
-**Direção aprovada para PM-02** · Caderno de campo. O sistema Android abaixo aplica os princípios ao ensaio local. A identidade definitiva continua em aberto.
+**Direção visual · O universo das pequenas descobertas.** O Caderno de campo evolui para um caderno de descobertas da infância. As referências de PM-02 e PM-02.5 abaixo documentam o ensaio anterior. A [execução visual](visual-roadmap.md) tem revisão própria por entrega.
 
 ## 1. Intenção
 
@@ -12,17 +12,25 @@ Referências de princípios: Duolingo (clareza da progressão e feedback), Flo (
 
 Editorial afetivo combinado com ilustração autoral. Composição com respiro, hierarquia tipográfica evidente, imagens humanas e imperfeições naturais. Uma identidade adulta, acolhedora e não clínica; evitar aparência de dashboard corporativo ou brinquedo digital infantil.
 
-Paleta conceitual, não definitiva: creme quente #F3EEE3, verde profundo #354C35, verde suave #829A73, terracota #BC8955, tinta escura #292D27. Validar contraste antes de transformar em tokens. Disciplinas podem ter acentos próprios dentro de uma identidade comum; nunca depender exclusivamente de cor para comunicar estado.
+Combinar a proximidade de um álbum de família com o ritmo de um livro ilustrado contemporâneo. Priorizar, nesta ordem, interação familiar, primeira infância, comunicação e aprendizado, objetos da rotina, imaginação e natureza contextual. O gesto e a relação entre pessoas e objetos devem explicar a cena antes da leitura. Preservar silhuetas claras, proporções naturais, sobreposição de planos e textura sutil.
+
+Manter os tokens funcionais de papel, tinta, ação e texto secundário do ensaio Android. Nas gravuras, usar amarelo solar `#F6D98B` para acolhimento e manhã, lilás `#DFD8F2` para despedida e descanso, pêssego `#F5D7C4` para brincar e azul suave `#C9E3EE` para água e descoberta. Terracota clara `#D98968` serve à ilustração e tem contraste insuficiente para texto sobre papel. Os acentos acompanham o contexto em qualquer disciplina. Comunicar estado também por forma, texto ou ícone.
 
 Tipografia: explorar combinação de títulos editoriais expressivos e texto funcional legível, com suporte a português e internacionalização. Escolher fontes com licença adequada. Logotipo, mascote, ilustrações, fontes e paleta definitiva dependem de exploração e validação da marca. Os dois Os de Miudoo podem inspirar um elemento visual, sem obrigação de fazê-lo.
 
 ### Linguagem visual da infância e do aprendizado
 
-A identidade principal é a educação familiar. Em Explorar, em Atividade e nas rotinas, as gravuras retratam a primeira infância, a comunicação e as descobertas entre adultos e crianças. O jardim é a metáfora do progresso e aparece apenas na tela Jardim e nos resumos de progresso. O verde profundo identifica a marca, os controles e a navegação sem exigir motivos vegetais.
+A identidade principal é a educação familiar. Reservar o jardim à tela Jardim, a resumos explícitos de progresso e a celebrações diretamente ligadas ao crescimento do Jardim. Fora desses contextos, evitar metáforas de cultivo, ícones botânicos de marca e molduras vegetais automáticas. A natureza pode fazer parte da experiência real, como árvores em um passeio ou a folha de uma fruta. O verde profundo identifica a marca, os controles e a navegação.
+
+Hoje, Atividade e Explorar compartilham a classificação da rotina. Adaptar enquadramento, detalhe e movimento à faixa panorâmica, cena ampla e vinheta. Para uma rotina desconhecida, representar a descoberta por um livro ilustrado aberto. Preservar o nome recebido e deixar o texto acessível independentemente da arte.
 
 Usar mãos de adultos e de bebês, balões de fala, palavras flutuando, móbile de berço, blocos de montar, livro ilustrado, chocalho, pegadas pequenas e estrelinhas de descoberta. O sol e a lua situam momentos da rotina, como acordar, tomar banho, comer e dormir.
 
-Manter o traço e o grão da gravura autoral e a paleta do Caderno de campo. Usar o laranja do sol (`#E8A15C`) pela manhã, azul-água suave no banho (contraste a validar) e verde profundo à noite. Representar a diversidade de tons de pele, corpos e composições familiares. Sem mascote, ilustração plástica ou emoji como identidade.
+Manter o traço e o grão da gravura autoral. Representar a diversidade de tons de pele, corpos e composições familiares. Sem mascote, ilustração plástica ou emoji como identidade.
+
+### Movimento
+
+Usar como referências pressão de 100–150 ms, seleção de 150–250 ms, transição de conteúdo de 200–350 ms, entrada da gravura de 400–800 ms e gesto contextual de 600–1400 ms. Reservar até 3000 ms para movimento ambiental discreto com finalidade clara. Priorizar um gesto por vez, sem bloquear ações, repetir ao rolar ou celebrar uma consulta. Com movimento reduzido, apresentar a composição estática imediatamente. Para confirmações, seguir os limites de celebração da seção 5.
 
 ## 3. Composição e componentes
 

@@ -6,43 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'activity_motion.dart';
 import 'catalog.dart';
 import 'field.dart';
-import 'routine_art.dart';
-import 'local_pt.dart';
+import 'routine_scene.dart';
 
-enum ActivityRoutine {
-  morning(RoutineScene.morning),
-  night(RoutineScene.night),
-  play(RoutineScene.play),
-  walk(RoutineScene.walk),
-  window(RoutineScene.window),
-  home(RoutineScene.home),
-  dress(RoutineScene.dress),
-  meal(RoutineScene.meal),
-  bath(RoutineScene.bath),
-  arrival(null),
-  farewell(null),
-  book(null);
-
-  const ActivityRoutine(this.base);
-  final RoutineScene? base;
-  IconData get icon => switch (this) {
-    arrival => Icons.door_front_door_outlined,
-    farewell => Icons.waving_hand_outlined,
-    book => Icons.menu_book_outlined,
-    _ => base!.icon,
-  };
-
-  static ActivityRoutine from(String routine) {
-    final name = routine.trim().toLowerCase();
-    if (name == LocalPt.arrival) return arrival;
-    if (name == LocalPt.farewell) return farewell;
-    if (LocalPt.bedtime.contains(name)) return night;
-    if (LocalPt.meals.contains(name)) return meal;
-    if (LocalPt.baths.contains(name)) return bath;
-    final base = RoutineScene.forRoutine(name);
-    return values.where((scene) => scene.base == base).firstOrNull ?? book;
-  }
-}
+typedef ActivityRoutine = RoutineScene;
 
 extension ActivityArt on Entry {
   ActivityRoutine get routineScene => ActivityRoutine.from(routine);

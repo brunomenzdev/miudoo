@@ -3,38 +3,10 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'field.dart';
+import 'routine_drawing.dart';
+import 'routine_scene.dart';
 
-enum RoutineScene {
-  morning(0xffffedbb, Icons.wb_sunny_outlined),
-  night(0xffe1dcf3, Icons.bedtime_outlined),
-  play(0xfff9ddca, Icons.toys_outlined),
-  walk(0xffd6e9ed, Icons.park_outlined),
-  window(0xffd7e9f1, Icons.window_outlined),
-  home(0xffe5eacb, Icons.home_outlined),
-  dress(0xfff4dfd5, Icons.checkroom_outlined),
-  meal(0xffffe6b8, Icons.restaurant_outlined),
-  bath(0xffd5ebeb, Icons.bathtub_outlined),
-  garden(0xffdce9d3, Icons.spa_outlined);
-
-  const RoutineScene(this.tint, this.icon);
-  final int tint;
-  Color get sky => Color(tint);
-  final IconData icon;
-
-  static RoutineScene forRoutine(String routine) =>
-      switch (routine.toLowerCase().trim()) {
-        'ao acordar' => morning,
-        'descanso' || 'hora de dormir' => night,
-        'brincadeira' || 'brincadeiras' => play,
-        'passeio' || 'passeios' || 'saída' || 'despedida' => walk,
-        'janela' => window,
-        'chegada' || 'na sala' => home,
-        'ao vestir' => dress,
-        'alimentação' || 'refeição' => meal,
-        'banho' => bath,
-        _ => garden,
-      };
-}
+export 'routine_scene.dart';
 
 class RoutineArt extends StatelessWidget {
   const RoutineArt(this.scene, {super.key, this.alternate = false});
@@ -47,9 +19,14 @@ class RoutineArt extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: 340 / 148,
         child: TweenAnimationBuilder<double>(
-          duration: still ? Duration.zero : const Duration(milliseconds: 1150),
+          key: ValueKey((scene, still)),
+          duration: still
+              ? Duration.zero
+              : Duration(
+                  milliseconds: scene == RoutineScene.farewell ? 1250 : 780,
+                ),
           tween: Tween(begin: still ? 1.0 : 0.0, end: 1.0),
-          curve: Curves.easeOutCubic,
+          curve: Curves.easeInOutSine,
           builder: (_, v, _) =>
               CustomPaint(painter: _Landscape(scene, v, alternate)),
         ),
@@ -139,57 +116,13 @@ class _Landscape extends CustomPainter {
       c.restore();
     }
 
-    void flower(double x, double y, Color color, double scale) {
-      c.save();
-      c.translate(x, y);
-      c.scale(scale);
-      for (int i = 0; i < 7; i++) {
-        c.rotate(2 * math.pi / 7);
-        oval(0, -7, 6, 12, color);
-      }
-      oval(0, 0, 8, 8, mango);
-      c.restore();
+    if (scene == RoutineScene.play ||
+        scene == RoutineScene.arrival ||
+        scene == RoutineScene.farewell ||
+        scene == RoutineScene.book) {
+      RoutineDrawing(c, t).paint(scene);
+      return;
     }
-
-    void sprig(double x, double y, double angle, double scale, Color color) {
-      c.save();
-      c.translate(x, y);
-      c.rotate(angle + .07 * math.sin(t * math.pi));
-      c.scale(scale);
-      line(
-        Path()
-          ..moveTo(0, 0)
-          ..quadraticBezierTo(-7, -37, 0, -72),
-        color,
-        2,
-      );
-      for (int i = 0; i < 5; i++) {
-        leaf(
-          -3,
-          -12 - i * 11.0,
-          40 - i * 3.0,
-          (i.isEven ? -1 : 1) * (1.2 - i * .09),
-          color,
-        );
-      }
-      leaf(0, -70, 25, .2, color);
-      c.restore();
-    }
-
-    void sparkle(double x, double y, double radius) {
-      c.save();
-      c.translate(x, y);
-      c.scale(radius);
-      final star = Path()
-        ..moveTo(0, -1)
-        ..quadraticBezierTo(.08, -.1, .75, 0)
-        ..quadraticBezierTo(.08, .1, 0, 1)
-        ..quadraticBezierTo(-.08, .1, -.75, 0)
-        ..quadraticBezierTo(-.08, -.1, 0, -1);
-      fill(star, cream);
-      c.restore();
-    }
-
     final night = scene == RoutineScene.night;
     c.drawColor(scene.sky, BlendMode.srcOver);
     if (night) {
@@ -202,7 +135,7 @@ class _Landscape extends CustomPainter {
         Offset(115, 68),
         Offset(177, 28),
       ]) {
-        sparkle(pt.dx, pt.dy, 7);
+        fill(discoveryStar(pt.dx, pt.dy, 7), cream);
       }
     } else {
       final sunX = scene == RoutineScene.morning ? 117.0 : 252.0;
@@ -222,13 +155,17 @@ class _Landscape extends CustomPainter {
       }
       oval(0, 0, radius * 2, radius * 2, mango);
       c.restore();
-      for (final pt in const [Offset(51, 28), Offset(207, 43)]) {
+      for (final pt in const [Offset(51, 28), Offset(187, 22)]) {
         final x = pt.dx + 12 * t, y = pt.dy;
         oval(x, y, 58, 9, cream);
         oval(x - 7, y - 5, 21, 15, cream);
         oval(x + 6, y - 3, 18, 10, cream);
       }
     }
+    final outside =
+        scene == RoutineScene.walk ||
+        scene == RoutineScene.morning ||
+        scene == RoutineScene.window;
     fill(
       Path()
         ..moveTo(0, 90)
@@ -236,7 +173,11 @@ class _Landscape extends CustomPainter {
         ..quadraticBezierTo(285, 43, 340, 83)
         ..lineTo(340, 148)
         ..lineTo(0, 148),
-      night ? const Color(0xffa19dbd) : const Color(0xffb4c58f),
+      night
+          ? const Color(0xffa19dbd)
+          : outside
+          ? const Color(0xffb4c58f)
+          : cream,
     );
     fill(
       Path()
@@ -244,7 +185,13 @@ class _Landscape extends CustomPainter {
         ..cubicTo(100, 52, 176, 150, 340, 92)
         ..lineTo(340, 148)
         ..lineTo(0, 148),
-      night ? blue : moss,
+      night
+          ? blue
+          : outside
+          ? moss
+          : scene == RoutineScene.bath
+          ? const Color(0xff92c8d5)
+          : const Color(0xffefb891),
     );
     if (scene == RoutineScene.walk) {
       fill(
@@ -351,35 +298,6 @@ class _Landscape extends CustomPainter {
             c.restore();
           }
         }
-      case RoutineScene.play:
-        line(
-          Path()
-            ..moveTo(177, 75)
-            ..cubicTo(203, 100, 117, 80, 135, 121),
-          green,
-        );
-        c.translate(166, 49);
-        c.rotate(.24 + .14 * (1 - t));
-        for (final color in [clay, cream, mango, rust]) {
-          fill(
-            Path()
-              ..moveTo(0, 0)
-              ..lineTo(0, -34)
-              ..lineTo(34, 0),
-            color,
-          );
-          c.rotate(math.pi / 2);
-        }
-        for (final y in [41.0, 56.0]) {
-          fill(
-            Path()
-              ..moveTo(-9, y - 4)
-              ..lineTo(8, y + 4)
-              ..lineTo(8, y - 4)
-              ..lineTo(-9, y + 4),
-            clay,
-          );
-        }
       case RoutineScene.home:
         c.drawRect(
           const Rect.fromLTWH(131, 65, 75, 48),
@@ -426,10 +344,11 @@ class _Landscape extends CustomPainter {
             ..lineTo(140, 74),
           blue,
         );
-        flower(168, 76, cream, 1);
-      case RoutineScene.garden:
-        sprig(168, 126, .1, 1, pine);
-        flower(179, 30, clay, 1.3);
+        fill(discoveryStar(168, 76, 13), cream);
+      case RoutineScene.arrival:
+      case RoutineScene.farewell:
+      case RoutineScene.play:
+      case RoutineScene.book:
       case RoutineScene.walk:
       case RoutineScene.night:
         break;
@@ -442,36 +361,39 @@ class _Landscape extends CustomPainter {
         ..quadraticBezierTo(242, 152, 340, 98)
         ..lineTo(340, 148)
         ..lineTo(0, 148),
-      pine,
+      night
+          ? const Color(0xff544978)
+          : outside
+          ? pine
+          : scene == RoutineScene.bath
+          ? const Color(0xff6499ad)
+          : const Color(0xffd98968),
     );
-    for (final side in [false, true]) {
-      c.save();
-      if (side) {
-        c.translate(340, 0);
-        c.scale(-1, 1);
-      }
-      sprig(33, 157, -.24, side ? 1.3 : 1.12, green);
-      sprig(36, 149, .66, .91, side ? moss : pine);
-      sprig(88, 160, .38, .58, green);
-      for (final pt in const [
-        Offset(62, 102),
-        Offset(90, 132),
-        Offset(23, 119),
-      ]) {
+    if (scene == RoutineScene.window) {
+      for (final x in [94.0, 285.0]) {
         line(
           Path()
-            ..moveTo(pt.dx - 6, 150)
-            ..lineTo(pt.dx, pt.dy),
-          green,
-        );
-        flower(
-          pt.dx,
-          pt.dy,
-          pt.dx == 90 ? clay : cream,
-          pt.dx == 62 ? .84 : .58,
+            ..moveTo(x, 0)
+            ..lineTo(x, 126),
+          cream,
+          7,
         );
       }
-      c.restore();
+      line(
+        Path()
+          ..moveTo(0, 123)
+          ..lineTo(340, 123),
+        cream,
+        9,
+      );
+      line(
+        Path()
+          ..moveTo(0, 139)
+          ..lineTo(340, 139),
+        const Color(0xffda9368),
+        23,
+      );
     }
+    RoutineDrawing.texture(c);
   }
 }

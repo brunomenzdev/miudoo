@@ -499,7 +499,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       if (daily.prompt != ReturnPrompt.none) ...[
         ClipRRect(
           borderRadius: BorderRadius.circular(22),
-          child: const RoutineArt(RoutineScene.garden),
+          child: const RoutineArt(RoutineScene.book),
         ),
         space,
         ...returnChoices(daily),
@@ -513,7 +513,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       else ...[
         ClipRRect(
           borderRadius: BorderRadius.circular(22),
-          child: const RoutineArt(RoutineScene.garden),
+          child: const RoutineArt(RoutineScene.book),
         ),
         space,
         live(
