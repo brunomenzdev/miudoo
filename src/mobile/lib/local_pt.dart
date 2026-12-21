@@ -338,6 +338,22 @@ abstract final class LocalPt {
   static const legacy = 'Ensaio separado · Brisa e Trama';
   static const today = 'Hoje';
   static const explore = 'Explorar';
+  static const exploreIntro = 'Pequenas descobertas para fazerem juntos.';
+  static const emptyExplore = 'Não há atividades disponíveis agora.';
+  static const emptyBand =
+      'Ainda não há atividades nesta faixa. Você pode explorar outra idade.';
+  static String momentTitle(String routine) => switch (routine.toLowerCase()) {
+    arrival => 'Na chegada',
+    farewell => 'Na despedida',
+    'janela' => 'Na janela',
+    'brincadeira' => 'Na hora de brincar',
+    'descanso' => 'Na hora de descansar',
+    'saída' => 'Na saída',
+    _ => routine,
+  };
+  static String exploreFacts(Entry item) =>
+      '${durationShort(item.minutes)} · ${item.materials}';
+  static String exploreLabel(Entry item) => '${item.name}. ${facts(item)}';
   static const garden = 'Jardim';
   static const waitingSeed =
       'Quando vocês viverem a primeira atividade, ela vira uma semente aqui.';

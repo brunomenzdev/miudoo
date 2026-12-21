@@ -18,7 +18,7 @@ Tipografia: explorar combinação de títulos editoriais expressivos e texto fun
 
 ### Linguagem visual da infância e do aprendizado
 
-O jardim é a metáfora do progresso e aparece apenas na tela Jardim e nos resumos de progresso. Na tela Atividade e nas rotinas, as gravuras retratam a primeira infância e o aprendizado.
+A identidade principal é a educação familiar. Em Explorar, em Atividade e nas rotinas, as gravuras retratam a primeira infância, a comunicação e as descobertas entre adultos e crianças. O jardim é a metáfora do progresso e aparece apenas na tela Jardim e nos resumos de progresso. O verde profundo identifica a marca, os controles e a navegação sem exigir motivos vegetais.
 
 Usar mãos de adultos e de bebês, balões de fala, palavras flutuando, móbile de berço, blocos de montar, livro ilustrado, chocalho, pegadas pequenas e estrelinhas de descoberta. O sol e a lua situam momentos da rotina, como acordar, tomar banho, comer e dormir.
 
@@ -30,11 +30,11 @@ Priorizar superfícies abertas, separadores discretos, espaçamento e tipografia
 
 ## 4. Experiência central
 
-Na versão Android local, a tela Hoje destaca uma atividade por vez. O menu da atividade reúne ajustes, explicação, registro direto e adiamento. A navegação inferior conecta Hoje, Explorar, Jornada e Perfil. Jardim e Histórico ficam em Jornada. Conta, lembretes e privacidade ficam em Perfil. Os dias com práticas confirmadas recebem uma folha, sem metas de sequência. As cenas de rotina usam a paleta botânica e permanecem estáticas quando a redução de movimento está ativa.
+Na versão Android local, a tela Hoje destaca uma atividade por vez. O menu da atividade reúne ajustes, explicação, registro direto e adiamento. A navegação inferior conecta Hoje, Explorar, Jornada e Perfil. Jardim e Histórico ficam em Jornada. Conta, lembretes e privacidade ficam em Perfil. Os dias com práticas confirmadas recebem uma folha, sem metas de sequência. As cenas de rotina usam acentos de sol, pêssego, azul e lilás sobre papel quente e permanecem estáticas quando a redução de movimento está ativa.
 
 ### Referência conceitual
 
-Hoje apresenta uma ação clara e relevante. Explorar facilita escolha de jornada. Jornada torna a progressão compreensível sem transformar o percurso em obrigação. Atividade reúne instruções curtas, duração, materiais, cuidados e alternativa. Detalhes, palavras-chave e pronúncia ficam acessíveis sob demanda. Jardim representa o percurso da criança. Família concentra configurações e direitos de privacidade. Nomes e navegação são conceitos, não layout aprovado.
+Hoje apresenta uma ação clara e relevante. Explorar organiza a descoberta de atividades por faixa etária e momento da rotina. Cada gravura acompanha o título, a duração e os materiais em uma única área de toque. Jornada torna a progressão compreensível sem transformar o percurso em obrigação. Atividade reúne instruções curtas, duração, materiais, cuidados e alternativa. Detalhes, palavras-chave e pronúncia ficam acessíveis sob demanda. Jardim representa o percurso da criança. Família concentra configurações e direitos de privacidade. Nomes e navegação são conceitos, não layout aprovado.
 
 O fluxo ideal é abrir, consultar as instruções necessárias, guardar o celular, vivenciar e registrar. Permitir retomar de onde parou. Não bloquear atividade por falta de material, perda de sequência ou ausência de foto. Áudios com controles explícitos e transcrição; nunca reprodução inesperada. Instruções críticas de segurança sempre visíveis, não escondidas em tooltip.
 

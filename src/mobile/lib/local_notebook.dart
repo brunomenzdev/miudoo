@@ -10,6 +10,7 @@ import 'pt.dart' show Pt, retry;
 import 'device.dart';
 import 'distribution.dart';
 import 'field.dart';
+import 'explore_view.dart';
 import 'journal.dart';
 import 'local_book.dart';
 import 'onboarding.dart';
@@ -59,6 +60,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   final journeyIcon = GlobalKey();
   final guideSession = GuideSession();
   String? visit;
+  int? exploreReturn;
   bool loading = true, failed = false, saved = false;
   _Page page = _Page.today, origin = _Page.today;
   Timer? expiry, poll, midnight;
@@ -281,6 +283,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   void go(_Page next) {
     setState(() {
       if (next == _Page.today) visit = null;
+      exploreReturn = null;
       page = next;
       saved = offer = false;
     });
@@ -299,6 +302,7 @@ class _LocalNotebookState extends State<LocalNotebook>
     guideSession.reset();
     if (!available(entry)) return;
     if (page != _Page.detail) origin = page;
+    if (page == _Page.explore) exploreReturn = entry.id;
     write(() => book.bookmark(entry.id), then: _Page.detail);
   }
 
@@ -668,10 +672,27 @@ class _LocalNotebookState extends State<LocalNotebook>
     final rows = feed.entries.where((e) => e.phaseKey == group).toList();
     final daily = access;
     if (page == _Page.today) return today(daily, rows, phase);
+    if (page == _Page.explore) {
+      return [
+        ExploreView(
+          profile: '${book.name} · ${LocalPt.band(phase)}',
+          band: group,
+          visiting: group != phase,
+          rows: rows,
+          catalogEmpty: feed.entries.isEmpty,
+          select: (band) => setState(() {
+            exploreReturn = null;
+            visit = band;
+          }),
+          returnTo: exploreReturn,
+          open: open,
+          retry: refresh,
+          back: back,
+        ),
+      ];
+    }
     final entry = page == _Page.detail
         ? rows.where((e) => e.id == selected).firstOrNull
-        : page == _Page.explore
-        ? rows.firstOrNull
         : null;
     return [
       if (page != _Page.detail || entry == null) ...[
@@ -723,32 +744,10 @@ class _LocalNotebookState extends State<LocalNotebook>
           correct: (event, day) =>
               write(() => book.correct(event, day, feed.now())),
         ),
-      if (page == _Page.explore) ...[
-        heading(LocalPt.explore),
-        gap,
-        choices(
-          ageBands.map(LocalPt.band).toList(),
-          ageBands.indexOf(group),
-          (i) => setState(() {
-            visit = ageBands[i];
-          }),
-        ),
-        gap,
-        for (final item in rows) ...[
-          line(),
-          control(item.name, () => open(item)),
-          Text(LocalPt.facts(item)),
-          gap,
-        ],
-      ],
-      if ((page == _Page.detail || page == _Page.explore) && entry == null) ...[
+      if (page == _Page.detail && entry == null) ...[
         live(LocalPt.gap),
-        if (page == _Page.detail &&
-            rows.any((e) => e.equivalents.contains(selected)))
-          for (final item in rows.where(
-            (e) => e.equivalents.contains(selected),
-          ))
-            control(LocalPt.equivalent(item), () => open(item), primary: true),
+        for (final item in rows.where((e) => e.equivalents.contains(selected)))
+          control(LocalPt.equivalent(item), () => open(item), primary: true),
         control(LocalPt.retry, refresh),
       ],
       if (entry != null && page == _Page.detail) ...[
@@ -869,7 +868,9 @@ class _LocalNotebookState extends State<LocalNotebook>
                 absorbing: loading,
                 child: SingleChildScrollView(
                   key: ValueKey((page, book.ready, loading && !updatingToday)),
-                  padding: page == _Page.today
+                  padding: page == _Page.explore
+                      ? const EdgeInsets.fromLTRB(16, 18, 16, 24)
+                      : page == _Page.today
                       ? const EdgeInsets.fromLTRB(20, 10, 20, 20)
                       : (page == _Page.garden ||
                                 page == _Page.detail && availableSelection) &&
