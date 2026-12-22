@@ -320,6 +320,134 @@ class RoutineDrawing {
     }
   }
 
+  void adultFace({required bool smilingEyes}) {
+    oval(214, 72, 60, 56, dark);
+    oval(262, 38, 30, 29, dark);
+    line(
+      Path()
+        ..moveTo(236, 18)
+        ..quadraticBezierTo(261, 23, 263, 48),
+      coral,
+      6,
+    );
+    for (int i = 0; i < 5; i++) {
+      line(
+        Path()
+          ..moveTo(179 + i * 10, 31)
+          ..quadraticBezierTo(219 + i * 6, 23, 234 + i * 5, 63),
+        const Color(0xff78463d),
+        1,
+      );
+      line(
+        Path()
+          ..moveTo(263 + i * 4, 18 + i * 3)
+          ..quadraticBezierTo(286, 33, 270 + i * 2, 50),
+        const Color(0xff78463d),
+        1,
+      );
+    }
+    shape(
+      Path()
+        ..moveTo(169, 45)
+        ..quadraticBezierTo(181, 68, 234, 70)
+        ..cubicTo(230, 106, 183, 141, 169, 101)
+        ..quadraticBezierTo(153, 101, 159, 94)
+        ..lineTo(165, 84)
+        ..quadraticBezierTo(161, 66, 169, 45),
+      skin,
+    );
+    oval(229, 82, 11, 12, skin);
+    line(
+      Path()
+        ..moveTo(226, 82)
+        ..quadraticBezierTo(236, 74, 234, 85),
+      umber,
+    );
+    oval(233, 94, 5, 5, solar);
+    line(
+      Path()
+        ..moveTo(173, 70)
+        ..quadraticBezierTo(180, 65, 187, 71),
+      dark,
+      2,
+    );
+    if (smilingEyes) {
+      line(
+        Path()
+          ..moveTo(173, 80)
+          ..quadraticBezierTo(180, 73, 186, 81),
+        dark,
+        2.5,
+      );
+    } else {
+      oval(178, 81, 2.7, 4, dark);
+    }
+    oval(194, 91, 9, 5, red);
+    line(
+      Path()
+        ..moveTo(173, 108)
+        ..quadraticBezierTo(182, 111, 188, 101),
+      dark,
+      2,
+    );
+  }
+
+  void childFace(bool excited) {
+    oval(108, 108, 45, 41, light);
+    oval(151, 112, 8, 6, light);
+    for (final (x, y) in const [
+      (70.0, 115.0),
+      (67.0, 94.0),
+      (79.0, 76.0),
+      (99.0, 68.0),
+      (119.0, 72.0),
+      (96.0, 89.0),
+      (83.0, 110.0),
+    ]) {
+      oval(x, y, 17, 17, dark);
+      line(
+        Path()
+          ..moveTo(x - 11, y - 4)
+          ..quadraticBezierTo(x - 8, y - 14, x + 2, y - 12),
+        const Color(0xff78463d),
+        1,
+      );
+    }
+    oval(94, 116, 10, 9, light);
+    line(
+      Path()
+        ..moveTo(90, 116)
+        ..quadraticBezierTo(93, 110, 98, 117),
+      coral,
+    );
+    line(
+      Path()
+        ..moveTo(121, 97)
+        ..quadraticBezierTo(128, 91, 134, 97),
+      dark,
+      2,
+    );
+    oval(131, excited ? 101 : 108, 3, 4, dark);
+    oval(118, 121, 9, 5, coral);
+    if (excited) {
+      shape(
+        Path()
+          ..moveTo(131, 123)
+          ..quadraticBezierTo(140, 125, 148, 121)
+          ..quadraticBezierTo(144, 142, 131, 123),
+        dark,
+      );
+    } else {
+      line(
+        Path()
+          ..moveTo(133, 129)
+          ..quadraticBezierTo(141, 136, 147, 127),
+        dark,
+        2,
+      );
+    }
+  }
+
   void farewell() {
     oval(174, 52, 32, 32, ivory);
     shape(
@@ -488,17 +616,7 @@ class RoutineDrawing {
     }
   }
 
-  void play() {
-    oval(163, 144, 207, 59, ivory);
-    oval(170, 132, 130, 9, const Color(0xffead0ad));
-    // Wooden pull duck, turned wheels and a loose cord.
-    line(
-      Path()
-        ..moveTo(52, 109)
-        ..quadraticBezierTo(24, 143, -4, 114),
-      red,
-      2,
-    );
+  void duck() {
     shape(
       Path()
         ..moveTo(49, 83)
@@ -522,6 +640,20 @@ class RoutineDrawing {
       oval(x, 123, 11, 11, navy);
       oval(x, 123, 4, 4, coral);
     }
+  }
+
+  void play() {
+    oval(163, 144, 207, 59, ivory);
+    oval(170, 132, 130, 9, const Color(0xffead0ad));
+    // Wooden pull duck, turned wheels and a loose cord.
+    line(
+      Path()
+        ..moveTo(52, 109)
+        ..quadraticBezierTo(24, 143, -4, 114),
+      red,
+      2,
+    );
+    duck();
     cube(132, 91, blue, navy);
     cube(182, 91, gold, umber);
     box(144, 105, 18, 29, 9, ivory);

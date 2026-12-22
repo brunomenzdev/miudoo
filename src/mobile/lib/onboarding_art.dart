@@ -79,8 +79,7 @@ class _Print extends CustomPainter {
 
 class _Story extends RoutineDrawing {
   _Story(super.c, super.t);
-  static const dark = RoutineDrawing.dark,
-      skin = RoutineDrawing.skin,
+  static const skin = RoutineDrawing.skin,
       light = RoutineDrawing.light,
       coral = RoutineDrawing.coral,
       gold = RoutineDrawing.gold,
@@ -141,75 +140,7 @@ class _Story extends RoutineDrawing {
     c.translate(215, 74);
     c.rotate(finale ? 0.04 : -.13);
     c.translate(-215, -74);
-    oval(214, 72, 60, 56, dark);
-    oval(262, 38, 30, 29, dark);
-    line(
-      Path()
-        ..moveTo(236, 18)
-        ..quadraticBezierTo(261, 23, 263, 48),
-      coral,
-      6,
-    );
-    for (int i = 0; i < 5; i++) {
-      line(
-        Path()
-          ..moveTo(179 + i * 10, 31)
-          ..quadraticBezierTo(219 + i * 6, 23, 234 + i * 5, 63),
-        const Color(0xff78463d),
-        1,
-      );
-      line(
-        Path()
-          ..moveTo(263 + i * 4, 18 + i * 3)
-          ..quadraticBezierTo(286, 33, 270 + i * 2, 50),
-        const Color(0xff78463d),
-        1,
-      );
-    }
-    shape(
-      Path()
-        ..moveTo(169, 45)
-        ..quadraticBezierTo(181, 68, 234, 70)
-        ..cubicTo(230, 106, 183, 141, 169, 101)
-        ..quadraticBezierTo(153, 101, 159, 94)
-        ..lineTo(165, 84)
-        ..quadraticBezierTo(161, 66, 169, 45),
-      skin,
-    );
-    oval(229, 82, 11, 12, skin);
-    line(
-      Path()
-        ..moveTo(226, 82)
-        ..quadraticBezierTo(236, 74, 234, 85),
-      umber,
-    );
-    oval(233, 94, 5, 5, solar);
-    line(
-      Path()
-        ..moveTo(173, 70)
-        ..quadraticBezierTo(180, 65, 187, 71),
-      dark,
-      2,
-    );
-    if (finale) {
-      line(
-        Path()
-          ..moveTo(173, 80)
-          ..quadraticBezierTo(180, 73, 186, 81),
-        dark,
-        2.5,
-      );
-    } else {
-      oval(178, 81, 2.7, 4, dark);
-    }
-    oval(194, 91, 9, 5, red);
-    line(
-      Path()
-        ..moveTo(173, 108)
-        ..quadraticBezierTo(182, 111, 188, 101),
-      dark,
-      2,
-    );
+    adultFace(smilingEyes: finale);
     c.restore();
 
     shape(
@@ -356,62 +287,6 @@ class _Story extends RoutineDrawing {
       star(142, 66, 14 * glow, gold);
       star(155, 40, 8 * glow, red);
       star(316, 115, 7 * glow, blue);
-    }
-  }
-
-  void childFace(bool excited) {
-    oval(108, 108, 45, 41, light);
-    oval(151, 112, 8, 6, light);
-    for (final (x, y) in const [
-      (70.0, 115.0),
-      (67.0, 94.0),
-      (79.0, 76.0),
-      (99.0, 68.0),
-      (119.0, 72.0),
-      (96.0, 89.0),
-      (83.0, 110.0),
-    ]) {
-      oval(x, y, 17, 17, dark);
-      line(
-        Path()
-          ..moveTo(x - 11, y - 4)
-          ..quadraticBezierTo(x - 8, y - 14, x + 2, y - 12),
-        const Color(0xff78463d),
-        1,
-      );
-    }
-    oval(94, 116, 10, 9, light);
-    line(
-      Path()
-        ..moveTo(90, 116)
-        ..quadraticBezierTo(93, 110, 98, 117),
-      coral,
-    );
-    line(
-      Path()
-        ..moveTo(121, 97)
-        ..quadraticBezierTo(128, 91, 134, 97),
-      dark,
-      2,
-    );
-    oval(131, excited ? 101 : 108, 3, 4, dark);
-    oval(118, 121, 9, 5, coral);
-    if (excited) {
-      shape(
-        Path()
-          ..moveTo(131, 123)
-          ..quadraticBezierTo(140, 125, 148, 121)
-          ..quadraticBezierTo(144, 142, 131, 123),
-        dark,
-      );
-    } else {
-      line(
-        Path()
-          ..moveTo(133, 129)
-          ..quadraticBezierTo(141, 136, 147, 127),
-        dark,
-        2,
-      );
     }
   }
 

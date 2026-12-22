@@ -147,9 +147,6 @@ abstract final class LocalPt {
   static const skip = 'Pular';
   static String yesterdayQuestion(String title) =>
       'Vocês realizaram “$title” ontem?';
-  static String times(int count) => count == 0
-      ? 'Sem registro desta atividade.'
-      : 'Práticas desta atividade: $count';
   static String reasonNow(Reason reason) => switch (reason) {
     Reason.first => 'Uma primeira experiência curta na faixa escolhida.',
     Reason.equivalent => 'Outra forma de explorar o mesmo objetivo.',
@@ -411,13 +408,26 @@ abstract final class LocalPt {
   static const vary = 'Usar outra expressão';
   static const original = 'Voltar à expressão original';
   static const journey = 'Jornada';
-  static const finished =
-      'A jornada floresceu. Repita uma experiência ou explore outras opções.';
-  static const chapterGap = 'O capítulo aguarda uma opção disponível.';
+  static const noJourneys =
+      'Ainda não há jornadas disponíveis para este perfil.';
+  static const chapterGap = 'Sem atividades disponíveis no momento.';
+  static const historical = 'No histórico';
+  static const anotherOption = 'Outra opção';
+  static const availableChapter = 'Disponível';
+  static const chooseActivity = 'Escolha uma atividade.';
+  static String finished(String name) => 'Vocês concluíram $name!';
   static String chapter(int index, bool done) =>
-      'Capítulo ${index + 1} · ${done ? "Concluído" : "Pendente"}';
+      'Capítulo ${index + 1}${done ? " · Concluído" : ""}';
   static String advance(int completed) =>
-      '$completed de 2 capítulos concluídos';
+      '$completed de ${Garden.chapterIndices.length} capítulos concluídos';
+  static String frequency(int count) =>
+      count == 1 ? 'Já fizemos' : '$count vezes';
+  static String journeyActivity(
+    String title,
+    Entry item,
+    String? status,
+    bool repeat,
+  ) => [title, facts(item), ?status, if (repeat) 'Pode repetir'].join('. ');
   static String actionStep(Entry item) => '${item.action} a expressão.';
   static String nextStep(Entry item) {
     final rest = item.end.replaceFirst(RegExp(r'^e '), '');

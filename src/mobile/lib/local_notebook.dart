@@ -61,6 +61,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   final guideSession = GuideSession();
   String? visit;
   int? exploreReturn;
+  JourneyReading journeyReading = JourneyReading();
   bool loading = true, failed = false, saved = false;
   _Page page = _Page.today, origin = _Page.today;
   Timer? expiry, poll, midnight;
@@ -284,6 +285,7 @@ class _LocalNotebookState extends State<LocalNotebook>
     setState(() {
       if (next == _Page.today) visit = null;
       exploreReturn = null;
+      if (next != _Page.journey) journeyReading = JourneyReading();
       page = next;
       saved = offer = false;
     });
@@ -702,37 +704,32 @@ class _LocalNotebookState extends State<LocalNotebook>
           label(LocalPt.band(group)),
           const Text(LocalPt.visit),
         ],
-        gap,
+        if (page != _Page.journey) gap,
       ],
-      if (page == _Page.journey) ...[
-        Wrap(
-          spacing: 12,
-          children: [
-            TextButton.icon(
-              onPressed: () => go(_Page.garden),
-              icon: const Icon(Icons.spa_outlined),
-              label: const Text(LocalPt.garden),
-            ),
-            TextButton.icon(
-              onPressed: () => go(_Page.history),
-              icon: const Icon(Icons.history),
-              label: const Text(LocalPt.history),
-            ),
-          ],
-        ),
-        gap,
+      if (page == _Page.journey)
         JourneyView(
-          rows: feed.entries
-              .where(
-                (e) =>
-                    e.phaseKey == phase ||
-                    book.events.any((event) => event.journey == e.journey),
-              )
-              .toList(),
+          rows: feed.entries,
           events: book.events,
+          phase: phase,
+          reading: journeyReading,
           open: open,
+          retry: refresh,
+          actions: Wrap(
+            spacing: 12,
+            children: [
+              TextButton.icon(
+                onPressed: () => go(_Page.garden),
+                icon: const Icon(Icons.insights_outlined),
+                label: const Text(LocalPt.garden),
+              ),
+              TextButton.icon(
+                onPressed: () => go(_Page.history),
+                icon: const Icon(Icons.history),
+                label: const Text(LocalPt.history),
+              ),
+            ],
+          ),
         ),
-      ],
       if (page == _Page.history)
         HistoryView(
           assess: (event, assessment) =>
@@ -868,7 +865,9 @@ class _LocalNotebookState extends State<LocalNotebook>
                 absorbing: loading,
                 child: SingleChildScrollView(
                   key: ValueKey((page, book.ready, loading && !updatingToday)),
-                  padding: page == _Page.explore
+                  padding: page == _Page.journey
+                      ? const EdgeInsets.fromLTRB(20, 14, 20, 24)
+                      : page == _Page.explore
                       ? const EdgeInsets.fromLTRB(16, 18, 16, 24)
                       : page == _Page.today
                       ? const EdgeInsets.fromLTRB(20, 10, 20, 20)

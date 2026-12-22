@@ -129,6 +129,7 @@ class Practice {
 /// The internal edition has one essential group per chapter and two chapters
 /// per journey. Historical credit depends only on the confirmed bindings.
 class Garden {
+  static const chapterIndices = [0, 1];
   Garden(Iterable<Practice> history, String child) {
     final seen = <String, String>{};
     for (final event in history.where((e) => e.child == child)) {
@@ -164,5 +165,5 @@ class Garden {
   bool completed(String journey, int chapter) =>
       _chapters.contains((journey, chapter));
   bool flowered(String journey) =>
-      completed(journey, 0) && completed(journey, 1);
+      chapterIndices.every((index) => completed(journey, index));
 }

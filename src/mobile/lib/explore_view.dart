@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'activity_motion.dart';
 import 'activity_scene.dart';
+import 'activity_tile.dart';
 import 'catalog.dart';
 import 'explore_art.dart';
 import 'field.dart';
@@ -9,10 +10,7 @@ import 'local_pt.dart';
 import 'preferences.dart';
 import 'today_view.dart';
 
-const _sheet = Color(0xfffffcf6),
-    _type = Color(0xff292d27),
-    _secondary = Color(0xff58564e),
-    _chip = Color(0xffeee6d7);
+const _secondary = Color(0xff58564e), _chip = Color(0xffeee6d7);
 
 class ExploreView extends StatelessWidget {
   const ExploreView({
@@ -89,7 +87,7 @@ class ExploreView extends StatelessWidget {
                 for (final (i, item) in group.value.indexed)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: _Tile(
+                    child: ActivityTile(
                       key: ValueKey(item.id),
                       item: item,
                       index: i,
@@ -271,118 +269,6 @@ class _AgeSelectorState extends State<_AgeSelector> {
             ],
             Flexible(child: Text(LocalPt.band(band))),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Tile extends StatefulWidget {
-  const _Tile({
-    super.key,
-    required this.item,
-    required this.index,
-    required this.onTap,
-    required this.restore,
-  });
-  final Entry item;
-  final int index;
-  final VoidCallback onTap;
-  final bool restore;
-  @override
-  State<_Tile> createState() => _TileState();
-}
-
-class _TileState extends State<_Tile> {
-  bool down = false;
-  @override
-  Widget build(BuildContext context) {
-    final item = widget.item;
-    final still = MediaQuery.disableAnimationsOf(context);
-    final large = MediaQuery.textScalerOf(context).scale(16) > 22;
-    final art = SizedBox(
-      width: large ? 56 : 68,
-      child: ExploreIllustration(item.routineScene, index: widget.index),
-    );
-    final title = Text(
-      item.name,
-      style: serif(18).copyWith(fontWeight: FontWeight.bold, color: _type),
-    );
-    final facts = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 2),
-          child: Icon(Icons.schedule, size: 15, color: _secondary),
-        ),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Text(
-            LocalPt.exploreFacts(item),
-            style: const TextStyle(
-              color: _secondary,
-              fontSize: 14,
-              height: 1.35,
-            ),
-          ),
-        ),
-      ],
-    );
-    const arrow = Icon(Icons.chevron_right, size: 22, color: green);
-    final radius = BorderRadius.circular(20);
-    return AnimatedScale(
-      scale: down && !still ? .98 : 1,
-      duration: still ? Duration.zero : brief,
-      curve: Curves.easeOut,
-      child: Material(
-        color: _sheet,
-        borderRadius: radius,
-        child: InkWell(
-          autofocus: widget.restore,
-          borderRadius: radius,
-          focusColor: _chip,
-          splashFactory: still ? NoSplash.splashFactory : null,
-          onHighlightChanged: still
-              ? null
-              : (value) => setState(() => down = value),
-          onTap: widget.onTap,
-          child: Semantics(
-            button: true,
-            excludeSemantics: true,
-            label: LocalPt.exploreLabel(item),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-              child: large
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            art,
-                            const SizedBox(width: 10),
-                            Expanded(child: title),
-                            arrow,
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        facts,
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        art,
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [title, const SizedBox(height: 5), facts],
-                          ),
-                        ),
-                        arrow,
-                      ],
-                    ),
-            ),
-          ),
         ),
       ),
     );

@@ -81,6 +81,29 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   Json? directory;
   List<Json> notices = [];
   _View view = _View.list;
+  JourneyReading journeyReading = JourneyReading();
+  (String, String)? journeyProfile;
+
+  JourneyReading readingFor(String family, String child) {
+    if (journeyProfile != (family, child)) {
+      journeyReading = JourneyReading();
+      journeyProfile = (family, child);
+    }
+    return journeyReading;
+  }
+
+  (String, String)? journeyOrigin;
+
+  bool get fromJourney {
+    final snapshot = client.snapshot;
+    return view == _View.guide &&
+        snapshot != null &&
+        journeyOrigin == (snapshot['id'], client.selected) &&
+        snapshot.list('children').any((c) => c['id'] == client.selected);
+  }
+
+  void closeGuide() =>
+      setState(() => show(fromJourney ? _View.journey : _View.profiles));
   Entry? entry;
   String? browsing, confirmedIntent;
   bool registering = false;
@@ -131,6 +154,12 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   }
 
   void show(_View target) {
+    if (target != _View.guide) {
+      if (target != _View.journey || !fromJourney) {
+        journeyReading = JourneyReading();
+      }
+      journeyOrigin = null;
+    }
     view = target;
     guideSession.reset();
     browsing = null;
@@ -680,6 +709,11 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       message = BillingPt.locked;
       return;
     }
+    if (view == _View.journey) {
+      final snapshot = client.snapshot;
+      if (client.selected != child['id'] || snapshot == null) return;
+      journeyOrigin = (snapshot['id'] as String, child['id'] as String);
+    }
     show(_View.guide);
     entry = item;
     participants.add(child['id']);
@@ -1020,18 +1054,19 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           ),
         ],
       ] else if (child != null) ...[
-        if (view != _View.guide) label(child['name']),
+        if (view != _View.guide)
+          label(
+            view == _View.journey
+                ? '${child['name']} · ${LocalPt.band(phase)}'
+                : child['name'],
+          ),
         if (view == _View.journey) ...[
           JourneyView(
-            rows: entries
-                .where(
-                  (e) =>
-                      e.available &&
-                      (e.phaseKey == phase ||
-                          events!.any((p) => p.journey == e.journey)),
-                )
-                .toList(),
+            key: ValueKey((f['id'], child['id'])),
+            phase: phase,
+            rows: entries,
             events: events!,
+            reading: readingFor(f['id'], child['id']),
             title: title,
             open: (e) => run(() => guide(e, child)),
           ),
@@ -1064,7 +1099,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             session: guideSession,
             profile: "${child['name']} · ${LocalPt.band(child['phase'])}",
             visit: group != phase ? LocalPt.band(group) : null,
-            back: () => setState(() => show(_View.profiles)),
+            back: closeGuide,
             key: ValueKey(entry!.id),
             item: entry!,
             device: device,
@@ -1132,6 +1167,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             ],
           ),
         ] else if (view == _View.guide) ...[
+          if (fromJourney) control(LocalPt.journey, closeGuide),
           label(
             entry?.access == Access.subscription && !client.entitled
                 ? BillingPt.locked
@@ -1148,75 +1184,81 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final f = client.snapshot;
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          key: ValueKey((view, client.signedIn, entry?.id)),
-          padding: view == _View.guide && available()
-              ? EdgeInsets.zero
-              : const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (view != _View.guide || !available()) ...[
-                label(LocalPt.notice),
-                gap,
-                heading(FamilyPt.title),
-                gap,
-              ],
-              if (registering)
-                live(Pt.registering)
-              else if (active) ...[
-                if (message != null) live(message!),
-                if (!client.loaded)
-                  button(LocalPt.retry, sync)
-                else if (!client.signedIn)
-                  ...login()
-                else ...[
-                  if (view == _View.list ||
-                      message != null ||
-                      client.queue.isNotEmpty)
-                    button(FamilyPt.refresh, sync),
-                  if (view == _View.list)
-                    button(BillingPt.manage, () => planPage(payments: true)),
-                  if (view == _View.list &&
-                      f != null &&
-                      f
-                          .list('children')
-                          .any((c) => c.list('events').isNotEmpty))
-                    button(LocalPt.grouped, () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              ReminderPage(device: device, client: client),
-                        ),
-                      );
-                      if (mounted) await sync();
-                    }),
-                  if (view == _View.list) button(PrivacyPt.title, privacy),
-                  if (view == _View.list)
-                    ...list()
-                  else ...[
-                    if (view != _View.guide || !available())
-                      button(FamilyPt.switchFamily, () async {
-                        show(_View.list);
-                        directory = null;
-                        await sync();
-                      }),
-                    if (view == _View.notices)
-                      ...inbox()
-                    else if (f == null)
-                      live(FamilyPt.locked)
-                    else
-                      ...shared(f),
-                  ],
+    return PopScope(
+      canPop: !fromJourney,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && fromJourney && !busy && !registering) closeGuide();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: SingleChildScrollView(
+            key: ValueKey((view, client.signedIn, entry?.id)),
+            padding: view == _View.guide && available()
+                ? EdgeInsets.zero
+                : const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (view != _View.guide || !available()) ...[
+                  label(LocalPt.notice),
+                  gap,
+                  heading(FamilyPt.title),
+                  gap,
                 ],
-                gap,
-                if (view != _View.guide || !available())
-                  control(FamilyPt.back, () => Navigator.pop(context)),
+                if (registering)
+                  live(Pt.registering)
+                else if (active) ...[
+                  if (message != null) live(message!),
+                  if (!client.loaded)
+                    button(LocalPt.retry, sync)
+                  else if (!client.signedIn)
+                    ...login()
+                  else ...[
+                    if (view == _View.list ||
+                        message != null ||
+                        client.queue.isNotEmpty)
+                      button(FamilyPt.refresh, sync),
+                    if (view == _View.list)
+                      button(BillingPt.manage, () => planPage(payments: true)),
+                    if (view == _View.list &&
+                        f != null &&
+                        f
+                            .list('children')
+                            .any((c) => c.list('events').isNotEmpty))
+                      button(LocalPt.grouped, () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                ReminderPage(device: device, client: client),
+                          ),
+                        );
+                        if (mounted) await sync();
+                      }),
+                    if (view == _View.list) button(PrivacyPt.title, privacy),
+                    if (view == _View.list)
+                      ...list()
+                    else ...[
+                      if (view != _View.guide || !available())
+                        button(FamilyPt.switchFamily, () async {
+                          show(_View.list);
+                          directory = null;
+                          await sync();
+                        }),
+                      if (view == _View.notices)
+                        ...inbox()
+                      else if (f == null)
+                        live(FamilyPt.locked)
+                      else
+                        ...shared(f),
+                    ],
+                  ],
+                  gap,
+                  if (view != _View.guide || !available())
+                    control(FamilyPt.back, () => Navigator.pop(context)),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
