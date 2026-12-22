@@ -159,6 +159,7 @@ void main() {
               reason: '$width @ $scale ${entry.routine}',
             );
             expect(find.text(entry.name), findsOneWidget);
+            expect(find.text(LocalPt.preview(entry.en)), findsOneWidget);
             final scene = RoutineScene.forRoutine(entry.routine);
             expect(t.widget<RoutineArt>(find.byType(RoutineArt)).scene, scene);
             expect(find.byIcon(scene.icon), findsOneWidget);
@@ -167,6 +168,70 @@ void main() {
       }
     },
   );
+  testWidgets(
+    'rebuilds keep the current page and motion changes interrupt a turn',
+    (t) async {
+      var swaps = 0;
+      Future<void> show(Entry item, {bool still = false}) => t.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: still),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: ActivityCard(
+                  entry: item,
+                  start: () {},
+                  options: () {},
+                  swap: () => swaps++,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final first = entries.first, second = entries[1];
+      await show(first);
+      await t.pumpAndSettle();
+      await show(first);
+      expect(t.hasRunningAnimations, isFalse);
+      await t.ensureVisible(find.text(LocalPt.swap));
+      await t.tap(find.text(LocalPt.swap));
+      await show(second);
+      await t.pump(const Duration(milliseconds: 90));
+      expect(find.byType(RoutineArt), findsNWidgets(2));
+      await show(second, still: true);
+      await t.pump();
+      expect(find.byType(RoutineArt), findsOneWidget);
+      expect(find.text(LocalPt.preview(first.en)), findsNothing);
+      expect(find.text(LocalPt.preview(second.en)), findsOneWidget);
+      await t.ensureVisible(find.text(LocalPt.swap));
+      await t.tap(find.text(LocalPt.swap));
+      await show(first, still: true);
+      expect(swaps, 2);
+      expect(find.byType(RoutineArt), findsOneWidget);
+      expect(find.text(LocalPt.preview(first.en)), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets('empty garden link is accessible and opens once', (t) async {
+    int visits = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProgressPreview(
+            events: const [],
+            today: DateTime.utc(2026, 12, 17),
+            open: () => visits++,
+          ),
+        ),
+      ),
+    );
+    expect(find.text(LocalPt.discoveries), findsOneWidget);
+    expect(find.byIcon(Icons.eco), findsNothing);
+    await t.tap(find.text(LocalPt.firstSeed));
+    expect(visits, 1);
+  });
   testWidgets('confirmed repeats mark one civil day, no empty streaks', (
     t,
   ) async {

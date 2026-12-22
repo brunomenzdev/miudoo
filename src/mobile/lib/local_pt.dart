@@ -72,6 +72,9 @@ abstract final class LocalPt {
   static const actions = 'Opções da atividade';
   static const recent = 'Últimos 7 dias';
   static const savedToday = 'Vocês já brincaram hoje';
+  static String preview(String phrase) => '“$phrase”';
+  static const discoveries = 'Suas descobertas';
+  static const openGarden = 'Ver jardim';
   static const firstSeed = 'Conheça o jardim';
   static const optionsTitle = 'O que combina com agora?';
   static const resumeNow = 'Ver sugestão';
@@ -81,10 +84,10 @@ abstract final class LocalPt {
   static String greeting(String name, bool done, int hour) => done
       ? 'Mais um momento com $name?'
       : hour < 12
-      ? 'Olá! Vamos brincar com $name?'
+      ? 'Vamos brincar com $name?'
       : hour < 18
-      ? 'Boa tarde! Vamos brincar com $name?'
-      : 'Boa noite! Uma pausa com $name?';
+      ? 'Que tal brincar com $name?'
+      : 'Uma pausa com $name?';
   static String durationShort(int minutes) => '$minutes min';
   static String description(Entry item) => switch (item.goal) {
     'Ligar a saudação à presença do adulto.' =>

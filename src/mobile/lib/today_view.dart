@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'activity_motion.dart' show brief, settle;
 import 'catalog.dart';
 import 'field.dart';
 import 'garden_view.dart';
@@ -144,9 +145,9 @@ class TodayHeader extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: 12),
-      heading(LocalPt.greeting(name, done, now.hour), 31),
-      const SizedBox(height: 18),
+      const SizedBox(height: 6),
+      heading(LocalPt.greeting(name, done, now.hour), 23),
+      const SizedBox(height: 14),
     ],
   );
 }
@@ -173,7 +174,7 @@ class SoftEntry extends StatelessWidget {
   }
 }
 
-class ActivityCard extends StatelessWidget {
+class ActivityCard extends StatefulWidget {
   const ActivityCard({
     super.key,
     required this.entry,
@@ -184,10 +185,116 @@ class ActivityCard extends StatelessWidget {
   final Entry entry;
   final VoidCallback start, swap, options;
   @override
+  State<ActivityCard> createState() => _ActivityCardState();
+}
+
+class _ActivityCardState extends State<ActivityCard>
+    with SingleTickerProviderStateMixin {
+  final press = WidgetStatesController();
+  late final turn = AnimationController(vsync: this, duration: settle)
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) setState(() => previous = null);
+    });
+  Entry? previous;
+  bool requested = false;
+  bool still = false;
+
+  @override
+  void dispose() {
+    turn.dispose();
+    press.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    still = MediaQuery.disableAnimationsOf(context);
+    if (still) {
+      turn.stop();
+      previous = null;
+    }
+  }
+
+  @override
+  void didUpdateWidget(ActivityCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final old = oldWidget.entry;
+    if (old.id == widget.entry.id && old.version == widget.entry.version) {
+      return;
+    }
+    // Only a user-requested replacement may leave a visual trace of the old page.
+    turn.stop();
+    previous = requested && !still && old.id != widget.entry.id ? old : null;
+    requested = false;
+    if (previous != null) turn.forward(from: 0);
+  }
+
+  Widget startButton(Duration duration) => ListenableBuilder(
+    listenable: press,
+    builder: (context, _) {
+      final down = !still && press.value.contains(WidgetState.pressed);
+      return AnimatedScale(
+        scale: down ? 0.985 : 1,
+        duration: duration,
+        child: TextButton(
+          statesController: press,
+          onPressed: () => feedbackForTap(context, widget.start),
+          style:
+              TextButton.styleFrom(
+                enableFeedback: false,
+                animationDuration: duration,
+                minimumSize: const Size(48, 54),
+                foregroundColor: paper,
+                backgroundColor: green,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                textStyle: const TextStyle(
+                  fontFamily: 'Roboto',
+                  fontWeight: FontWeight.w600,
+                  fontSize: 18,
+                  height: 1.3,
+                ),
+              ).copyWith(
+                side: WidgetStateProperty.resolveWith(
+                  (s) => s.contains(WidgetState.focused)
+                      ? const BorderSide(color: paper, width: 2)
+                      : BorderSide.none,
+                ),
+              ),
+          child: Row(
+            children: [
+              const Expanded(child: Text(LocalPt.read)),
+              const SizedBox(width: 8),
+              AnimatedSlide(
+                offset: Offset(down ? 0.15 : 0, 0),
+                duration: duration,
+                child: const Icon(Icons.arrow_forward_rounded, size: 22),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  void swap() {
+    if (requested || turn.isAnimating) return;
+    setState(() => requested = true);
+    feedbackForTap(context, widget.swap);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final scene = RoutineScene.forRoutine(entry.routine);
+    final entry = widget.entry;
+    final old = previous;
+    final duration = still ? Duration.zero : brief;
     return SoftEntry(
-      key: ValueKey((entry.id, entry.version)),
       child: Material(
         color: const Color(0xfffffdf5),
         borderRadius: BorderRadius.circular(24),
@@ -195,61 +302,45 @@ class ActivityCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            RoutineArt(scene, alternate: entry.id.isOdd),
+            _PageTurn(
+              entry: entry,
+              previous: old,
+              turn: turn,
+              still: still,
+              options: widget.options,
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 5, 18, 6),
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 2),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(child: label(LocalPt.featured)),
-                      IconButton(
-                        tooltip: LocalPt.actions,
-                        onPressed: options,
-                        icon: const Icon(Icons.more_horiz, color: green),
-                      ),
-                    ],
-                  ),
-                  Semantics(liveRegion: true, child: heading(entry.name, 30)),
-                  const SizedBox(height: 6),
-                  Text(
-                    LocalPt.description(entry),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      height: 1.32,
-                      color: ink,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    children: [
-                      _Fact(
-                        Icons.schedule,
-                        LocalPt.durationShort(entry.minutes),
-                      ),
-                      _Fact(scene.icon, entry.routine),
-                      _Fact(Icons.shopping_bag_outlined, entry.materials),
-                    ],
-                  ),
-                  gap,
-                  control(
-                    LocalPt.read,
-                    () => feedbackForTap(context, start),
-                    primary: true,
-                  ),
+                  startButton(duration),
                   TextButton.icon(
-                    onPressed: () => feedbackForTap(context, swap),
+                    onPressed: swap,
                     style: TextButton.styleFrom(
+                      enableFeedback: false,
                       foregroundColor: green,
                       minimumSize: const Size(48, 50),
+                      animationDuration: duration,
                     ),
-                    icon: const Icon(Icons.shuffle, size: 20),
+                    icon: AnimatedBuilder(
+                      animation: turn,
+                      builder: (_, child) => Transform.rotate(
+                        angle: still
+                            ? 0
+                            : requested
+                            ? 0.2
+                            : turn.isAnimating
+                            ? 1.1 * turn.value * (1 - turn.value)
+                            : 0,
+                        child: child,
+                      ),
+                      child: const Icon(Icons.shuffle_rounded, size: 20),
+                    ),
                     label: const Text(
                       LocalPt.swap,
                       style: TextStyle(
+                        fontFamily: 'Roboto',
                         fontWeight: FontWeight.w600,
                         fontSize: 16,
                       ),
@@ -261,6 +352,182 @@ class ActivityCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// Keep the menu and actions mounted. Only the print travels across the page.
+class _PageTurn extends StatelessWidget {
+  const _PageTurn({
+    required this.entry,
+    required this.previous,
+    required this.turn,
+    required this.still,
+    required this.options,
+  });
+  final Entry entry;
+  final Entry? previous;
+  final Animation<double> turn;
+  final bool still;
+  final VoidCallback options;
+
+  Widget printFor(Entry item) => RoutineArt(
+    RoutineScene.forRoutine(item.routine),
+    key: ValueKey((item.id, item.version)),
+    alternate: item.id.isOdd,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final old = previous;
+    final outgoing = old == null
+        ? null
+        : MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: printFor(old),
+          );
+    final oldText = old == null ? null : ExcludeSemantics(child: _Details(old));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRect(
+          child: AnimatedBuilder(
+            animation: turn,
+            child: printFor(entry),
+            builder: (_, child) {
+              final x = old == null
+                  ? 1.0
+                  : Curves.easeInOutCubic.transform(turn.value);
+              return Stack(
+                children: [
+                  FractionalTranslation(
+                    translation: Offset(1 - x, 0),
+                    child: child,
+                  ),
+                  if (outgoing != null)
+                    Positioned.fill(
+                      child: FractionalTranslation(
+                        translation: Offset(-x, 0),
+                        child: Opacity(opacity: 1 - .28 * x, child: outgoing),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      LocalPt.featured,
+                      style: TextStyle(
+                        color: rust,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: LocalPt.actions,
+                    onPressed: options,
+                    icon: const Icon(Icons.more_horiz, color: green),
+                  ),
+                ],
+              ),
+              if (still)
+                _Details(entry)
+              else
+                AnimatedSize(
+                  duration: settle,
+                  curve: Curves.easeInOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: AnimatedBuilder(
+                    animation: turn,
+                    child: _Details(entry),
+                    builder: (_, child) {
+                      final x = old == null ? 1.0 : turn.value;
+                      return Stack(
+                        // AnimatedSize clips both descriptions at the interpolated height.
+                        clipBehavior: Clip.none,
+                        children: [
+                          Opacity(
+                            alwaysIncludeSemantics: true,
+                            opacity: const Interval(
+                              .33,
+                              .92,
+                              curve: Curves.easeOut,
+                            ).transform(x),
+                            child: Transform.translate(
+                              offset: Offset(9 * (1 - x), 0),
+                              child: child,
+                            ),
+                          ),
+                          if (oldText != null && x < .33)
+                            PositionedDirectional(
+                              top: 0,
+                              start: 0,
+                              end: 0,
+                              child: IgnorePointer(
+                                child: Opacity(
+                                  opacity: 1 - Curves.easeIn.transform(x / .33),
+                                  child: oldText,
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Details extends StatelessWidget {
+  const _Details(this.entry);
+  final Entry entry;
+  @override
+  Widget build(BuildContext context) {
+    final scene = RoutineScene.forRoutine(entry.routine);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(liveRegion: true, child: heading(entry.name, 31)),
+        // Today opens the base entry. Variations are selected inside the guide.
+        if (entry.available && entry.discipline == 'english') ...[
+          const SizedBox(height: 3),
+          Text(
+            LocalPt.preview(entry.en),
+            locale: const Locale('en'),
+            style: serif(20).copyWith(fontStyle: FontStyle.italic, color: rust),
+          ),
+        ],
+        const SizedBox(height: 6),
+        Text(
+          LocalPt.description(entry),
+          style: const TextStyle(fontSize: 16, height: 1.32, color: ink),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            _Fact(Icons.schedule, LocalPt.durationShort(entry.minutes)),
+            _Fact(scene.icon, entry.routine),
+            _Fact(Icons.shopping_bag_outlined, entry.materials),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -303,9 +570,9 @@ class ProgressPreview extends StatelessWidget {
     ];
     final count = events.length;
     final garden = Garden(events, 'local');
-    final large =
-        MediaQuery.textScalerOf(context).scale(14) > 17 ||
-        MediaQuery.sizeOf(context).width < 360;
+    final compact =
+        MediaQuery.textScalerOf(context).scale(19) > 28 &&
+        MediaQuery.sizeOf(context).width < 390;
     final dates = Wrap(
       alignment: WrapAlignment.spaceBetween,
       spacing: 4,
@@ -335,50 +602,65 @@ class ProgressPreview extends StatelessWidget {
           ),
       ],
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextButton(
-          onPressed: open,
-          style: TextButton.styleFrom(
-            foregroundColor: green,
-            padding: EdgeInsets.zero,
-          ),
-          child: Row(
+    return TextButton(
+      onPressed: open,
+      style: TextButton.styleFrom(
+        foregroundColor: green,
+        minimumSize: const Size(48, 56),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              SizedBox(
-                width: 50,
-                height: 62,
-                child: count == 0
-                    ? const Icon(Icons.yard_outlined, size: 32)
-                    : FittedBox(
-                        child: CustomPaint(
-                          size: const Size(120, 136),
-                          painter: GardenPlant(
-                            garden.growth(events.last.journey),
-                            garden.flowered(events.last.journey),
-                            1,
+              if (!compact || count > 0) ...[
+                SizedBox.square(
+                  dimension: 48,
+                  child: count == 0
+                      ? const DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xffe6ead6),
+                          ),
+                          child: Icon(Icons.yard_outlined, size: 25),
+                        )
+                      : FittedBox(
+                          child: CustomPaint(
+                            size: const Size(120, 136),
+                            painter: GardenPlant(
+                              garden.growth(events.last.journey),
+                              garden.flowered(events.last.journey),
+                              1,
+                            ),
                           ),
                         ),
-                      ),
-              ),
-              const SizedBox(width: 8),
+                ),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       count == 0
-                          ? LocalPt.firstSeed
+                          ? LocalPt.discoveries
                           : days.contains(today)
                           ? LocalPt.savedToday
                           : LocalPt.recent,
-                      style: serif(count == 0 ? 21 : 18),
+                      style: serif(19),
                     ),
-                    if (!large && count > 0) ...[
-                      const SizedBox(height: 4),
-                      dates,
-                    ],
+                    const SizedBox(height: 2),
+                    Text(
+                      count == 0 ? LocalPt.firstSeed : LocalPt.openGarden,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        height: 1.35,
+                        color: green,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -386,9 +668,9 @@ class ProgressPreview extends StatelessWidget {
               const Icon(Icons.chevron_right),
             ],
           ),
-        ),
-        if (large && count > 0) dates,
-      ],
+          if (count > 0) ...[const SizedBox(height: 10), dates],
+        ],
+      ),
     );
   }
 }

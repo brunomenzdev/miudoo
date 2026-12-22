@@ -1,12 +1,14 @@
 import 'dart:io';
 
+import 'package:caderno/activity_guide.dart';
 import 'package:caderno/daily.dart';
-import 'package:caderno/family_pt.dart';
 import 'package:caderno/distribution.dart';
+import 'package:caderno/family_pt.dart';
 import 'package:caderno/local_book.dart';
 import 'package:caderno/local_notebook.dart';
 import 'package:caderno/local_pt.dart';
 import 'package:caderno/routine_art.dart';
+import 'package:caderno/today_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +17,105 @@ import 'rehearsal.dart';
 void main() {
   final raw = File('android/app/src/debug/assets/internal.json')
       .readAsStringSync();
+  testWidgets(
+    'turn once, keep the selected suggestion and open its base phrase',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(360, 740);
+      addTearDown(t.view.reset);
+      final book = LocalBook(FakeDevice());
+      await book.load();
+      await book.profile('Lua', '12-23');
+      final feed = Distribution(
+        internal: true,
+        cache: FakeDevice(),
+        seed: () async => raw,
+        source: () async => null,
+        clock: () => DateTime(2026, 12, 17, 10),
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData.fromView(t.view)
+                .copyWith(padding: const EdgeInsets.only(top: 24, bottom: 16)),
+            child: LocalNotebook(
+              book: book,
+              feed: feed,
+              legacy: const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(
+        t.widget<NotebookNavigation>(find.byType(NotebookNavigation)).current,
+        0,
+      );
+      // The test font has square glyphs. Verify the entire action scrolls above navigation.
+      await t.ensureVisible(find.text(LocalPt.swap));
+      await t.pumpAndSettle();
+      expect(
+        t
+            .getBottomLeft(
+              find.ancestor(
+                of: find.text(LocalPt.read),
+                matching: find.byType(TextButton),
+              ),
+            )
+            .dy,
+        lessThan(t.getTopLeft(find.byType(NotebookNavigation)).dy),
+      );
+      final initial = t.widget<ActivityCard>(find.byType(ActivityCard)).entry;
+      expect(find.text(LocalPt.preview(initial.en)), findsOneWidget);
+      final swap = find.text(LocalPt.swap);
+      expect(swap.hitTestable(), findsOneWidget);
+      await t.tap(swap);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 80));
+      await t.tap(swap);
+      await t.pump();
+      final next = t.widget<ActivityCard>(find.byType(ActivityCard)).entry;
+      expect(next.id, isNot(initial.id));
+      expect(book.visit!.moment.discarded, [initial.id]);
+      expect(book.visit!.shown, next.id);
+      expect(find.bySemanticsLabel(initial.name), findsNothing);
+      expect(find.bySemanticsLabel(next.name), findsOneWidget);
+      await t.pumpAndSettle();
+      expect(find.text(LocalPt.preview(initial.en)), findsNothing);
+      expect(find.text(LocalPt.preview(next.en)), findsOneWidget);
+      await t.tap(find.text(LocalPt.read));
+      await t.pumpAndSettle();
+      final guide = t.widget<ActivityGuide>(find.byType(ActivityGuide));
+      expect(guide.item.id, next.id);
+      expect(guide.variation, isFalse);
+      expect(guide.item.en, next.en);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text(LocalPt.preview(next.en)), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await t.ensureVisible(swap);
+        await t.pumpAndSettle();
+        await t.tap(swap);
+        await t.pumpAndSettle();
+      }
+      expect(find.byType(ActivityCard), findsNothing);
+      expect(find.text(LocalPt.read), findsNothing);
+      expect(
+        t.widget<RoutineArt>(find.byType(RoutineArt)).scene,
+        RoutineScene.book,
+      );
+      final undo = find.text(LocalPt.previous);
+      await t.ensureVisible(undo);
+      await t.tap(undo);
+      await t.pumpAndSettle();
+      expect(
+        t.widget<ActivityCard>(find.byType(ActivityCard)).entry.id,
+        book.visit!.shown,
+      );
+      expect(book.events, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets(
     'adjustment, overnight confirmation, private answers and long absence',
     (t) async {

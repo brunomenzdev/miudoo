@@ -3,7 +3,7 @@
 | ID | Objetivo | Status | Dependências | Critério de aceite |
 |---|---|---|---|---|
 | VIS-01 | Identidade visual compartilhada | Ready for Review | Caderno de campo | Hoje demonstra três rotinas e livro com classificação comum, sem moldura vegetal e com movimento reduzido. |
-| VIS-02 | Hoje | Backlog | VIS-01 | Uma sugestão contextual com ação principal clara. |
+| VIS-02 | Hoje | Ready for Review | VIS-01 | Uma sugestão contextual com ação principal clara. |
 | VIS-03 | Explorar | Ready for Review | VIS-01, implementação b7f7363 | Biblioteca ilustrada por momento e faixa, com retorno à seleção e recuperação de vazio. |
 | VIS-04 | Onboarding | Backlog | VIS-01 | Narrativa familiar com uma etapa por tela. |
 | VIS-08 | Jornada | Backlog | VIS-01 | Capítulos deixam o percurso compreensível sem pressão. |
