@@ -190,7 +190,6 @@ class ActivityCard extends StatefulWidget {
 
 class _ActivityCardState extends State<ActivityCard>
     with SingleTickerProviderStateMixin {
-  final press = WidgetStatesController();
   late final turn = AnimationController(vsync: this, duration: settle)
     ..addStatusListener((status) {
       if (status == AnimationStatus.completed) setState(() => previous = null);
@@ -202,7 +201,6 @@ class _ActivityCardState extends State<ActivityCard>
   @override
   void dispose() {
     turn.dispose();
-    press.dispose();
     super.dispose();
   }
 
@@ -229,59 +227,6 @@ class _ActivityCardState extends State<ActivityCard>
     requested = false;
     if (previous != null) turn.forward(from: 0);
   }
-
-  Widget startButton(Duration duration) => ListenableBuilder(
-    listenable: press,
-    builder: (context, _) {
-      final down = !still && press.value.contains(WidgetState.pressed);
-      return AnimatedScale(
-        scale: down ? 0.985 : 1,
-        duration: duration,
-        child: TextButton(
-          statesController: press,
-          onPressed: () => feedbackForTap(context, widget.start),
-          style:
-              TextButton.styleFrom(
-                enableFeedback: false,
-                animationDuration: duration,
-                minimumSize: const Size(48, 54),
-                foregroundColor: paper,
-                backgroundColor: green,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                textStyle: const TextStyle(
-                  fontFamily: 'Roboto',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 18,
-                  height: 1.3,
-                ),
-              ).copyWith(
-                side: WidgetStateProperty.resolveWith(
-                  (s) => s.contains(WidgetState.focused)
-                      ? const BorderSide(color: paper, width: 2)
-                      : BorderSide.none,
-                ),
-              ),
-          child: Row(
-            children: [
-              const Expanded(child: Text(LocalPt.read)),
-              const SizedBox(width: 8),
-              AnimatedSlide(
-                offset: Offset(down ? 0.15 : 0, 0),
-                duration: duration,
-                child: const Icon(Icons.arrow_forward_rounded, size: 22),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
 
   void swap() {
     if (requested || turn.isAnimating) return;
@@ -314,7 +259,7 @@ class _ActivityCardState extends State<ActivityCard>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  startButton(duration),
+                  MomentButton(LocalPt.read, widget.start),
                   TextButton.icon(
                     onPressed: swap,
                     style: TextButton.styleFrom(
@@ -671,6 +616,81 @@ class ProgressPreview extends StatelessWidget {
           if (count > 0) ...[const SizedBox(height: 10), dates],
         ],
       ),
+    );
+  }
+}
+
+class MomentButton extends StatefulWidget {
+  const MomentButton(this.title, this.start, {super.key});
+  final String title;
+  final VoidCallback start;
+  @override
+  State<MomentButton> createState() => _MomentButtonState();
+}
+
+class _MomentButtonState extends State<MomentButton> {
+  final press = WidgetStatesController();
+  @override
+  void dispose() {
+    press.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final duration = still ? Duration.zero : brief;
+    return ListenableBuilder(
+      listenable: press,
+      builder: (context, _) {
+        final down = !still && press.value.contains(WidgetState.pressed);
+        return AnimatedScale(
+          scale: down ? 0.985 : 1,
+          duration: duration,
+          child: TextButton(
+            statesController: press,
+            onPressed: () => feedbackForTap(context, widget.start),
+            style:
+                TextButton.styleFrom(
+                  enableFeedback: false,
+                  animationDuration: duration,
+                  minimumSize: const Size(48, 54),
+                  foregroundColor: paper,
+                  backgroundColor: green,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  textStyle: const TextStyle(
+                    fontFamily: 'Roboto',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 18,
+                    height: 1.3,
+                  ),
+                ).copyWith(
+                  side: WidgetStateProperty.resolveWith(
+                    (s) => s.contains(WidgetState.focused)
+                        ? const BorderSide(color: paper, width: 2)
+                        : BorderSide.none,
+                  ),
+                ),
+            child: Row(
+              children: [
+                Expanded(child: Text(widget.title)),
+                const SizedBox(width: 8),
+                AnimatedSlide(
+                  offset: Offset(down ? 0.15 : 0, 0),
+                  duration: duration,
+                  child: const Icon(Icons.arrow_forward_rounded, size: 22),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

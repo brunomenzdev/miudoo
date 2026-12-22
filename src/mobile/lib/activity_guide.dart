@@ -8,9 +8,12 @@ import 'field.dart';
 import 'local_pt.dart';
 import 'pt.dart';
 import 'preferences.dart';
+import 'today_view.dart' show MomentButton;
 
 // Retain the off-screen step through a lifecycle refresh without persisting it.
 enum GuideStage { reading, quiet, recording }
+
+enum _Audio { idle, playing, completed, failed }
 
 class GuideSession {
   (int, int)? _selection;
@@ -69,7 +72,11 @@ class ActivityGuide extends StatefulWidget {
 class _ActivityGuideState extends State<ActivityGuide>
     with WidgetsBindingObserver {
   late Support support = widget.initial;
-  bool playing = false, unavailable = false;
+  _Audio audio = _Audio.idle;
+  bool get playing => audio == _Audio.playing;
+  bool get alternate =>
+      widget.variation && widget.hasEquivalent && widget.item.variation != null;
+  bool active = true;
   bool get quiet => widget.session.stageFor(widget.item) == GuideStage.quiet;
   bool get recording =>
       widget.session.stageFor(widget.item) == GuideStage.recording;
@@ -83,16 +90,23 @@ class _ActivityGuideState extends State<ActivityGuide>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && playing) {
+    active = state == AppLifecycleState.resumed;
+    if (!active && playing) {
       stop();
       setState(() {});
     }
   }
 
-  void stop() {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) == false && playing) stop();
+  }
+
+  void stop([Device? device]) {
     generation++;
-    if (playing) widget.device.stop();
-    playing = false;
+    if (playing) (device ?? widget.device).stop();
+    audio = _Audio.idle;
   }
 
   @override
@@ -103,29 +117,39 @@ class _ActivityGuideState extends State<ActivityGuide>
   }
 
   Future<void> speak() async {
-    if (playing || !widget.available()) return;
+    if (!active || playing || !widget.available()) return;
     final token = ++generation;
-    setState(() {
-      playing = true;
-      unavailable = false;
-    });
+    setState(() => audio = _Audio.playing);
     final success = await widget.device.speak(
-      widget.variation ? widget.item.variation!.en : widget.item.en,
+      alternate ? widget.item.variation!.en : widget.item.en,
     );
     if (!mounted || generation != token) return;
     setState(() {
-      playing = false;
-      unavailable = !success;
+      audio = !widget.available()
+          ? _Audio.idle
+          : success
+          ? _Audio.completed
+          : _Audio.failed;
     });
   }
 
   @override
   void didUpdateWidget(ActivityGuide old) {
     super.didUpdateWidget(old);
-    if (old.variation != widget.variation) {
-      stop();
-      unavailable = false;
+    if (old.variation != widget.variation ||
+        old.hasEquivalent != widget.hasEquivalent ||
+        old.item.id != widget.item.id ||
+        old.item.version != widget.item.version ||
+        old.device != widget.device ||
+        !widget.available()) {
+      stop(old.device);
     }
+  }
+
+  void toggle() {
+    if (!widget.available()) return;
+    setState(() => stop());
+    widget.toggle();
   }
 
   void change([GuideStage stage = GuideStage.reading]) {
@@ -171,7 +195,7 @@ class _ActivityGuideState extends State<ActivityGuide>
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final phrase = widget.variation
+    final phrase = alternate
         ? item.variation!
         : (en: item.en, translation: item.translation);
     final scene = item.routineScene;
@@ -271,47 +295,28 @@ class _ActivityGuideState extends State<ActivityGuide>
                   const Text(LocalPt.localCopy),
                   control(retry, widget.retryCatalog),
                 ],
-                space,
-                Expression(phrase.en),
-                const SizedBox(height: 4),
-                if (widget.level == EnglishLevel.fluent)
-                  label(LocalPt.translation),
-                Text(
-                  phrase.translation,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-                Wrap(
-                  spacing: 16,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        padding: EdgeInsets.zero,
-                        foregroundColor: green,
-                        disabledForegroundColor: green,
-                      ),
-                      onPressed: playing ? null : speak,
-                      icon: Wave(playing),
-                      label: Text(
-                        playing
-                            ? Pt.playingAudio
-                            : unavailable
-                            ? retry
-                            : Pt.listen,
-                      ),
-                    ),
-                    if (hasExample)
-                      control(
-                        widget.variation ? LocalPt.original : LocalPt.vary,
-                        widget.toggle,
-                      ),
-                  ],
-                ),
-                if (unavailable) live(audioError),
+                gap,
+              ],
+            ],
+          ),
+        ),
+        if (!quiet && !recording)
+          _ExpressionBlock(
+            english: phrase.en,
+            translation: phrase.translation,
+            showLabel: widget.level == EnglishLevel.fluent,
+            tint: scene.sky,
+            audio: audio,
+            speak: speak,
+            alternate: alternate,
+            toggle: hasExample ? toggle : null,
+          ),
+        Padding(
+          padding: inset,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!quiet && !recording) ...[
                 space,
                 heading(Pt.guide, 23),
                 gap,
@@ -328,21 +333,33 @@ class _ActivityGuideState extends State<ActivityGuide>
                   GuideStep(1, Icons.chat_bubble_outline, end),
                   GuideStep(2, Icons.pause_circle_outline, Pt.pause),
                 ] else
-                  GuideStep(0, Icons.waving_hand_outlined, '$step $end'),
+                  GuideStep(null, Icons.waving_hand_outlined, '$step $end'),
                 if (hasExample &&
                     (support == Support.expressions ||
                         widget.level == EnglishLevel.none)) ...[
                   label(LocalPt.example),
                   Text(
-                    widget.variation
-                        ? '${item.en} · ${item.translation}'
-                        : item.cue,
+                    alternate ? '${item.en} · ${item.translation}' : item.cue,
                   ),
                 ],
                 gap,
-                care(item),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color.alphaBlend(rust.withValues(alpha: .06), paper),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: care(item),
+                  ),
+                ),
+                gap,
+                MomentButton(LocalPt.beginMoment, () {
+                  if (widget.available()) change(GuideStage.quiet);
+                }),
                 gap,
                 ExpansionTile(
+                  shape: const Border(),
                   tilePadding: EdgeInsets.zero,
                   childrenPadding: const EdgeInsets.only(bottom: 12),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -354,32 +371,149 @@ class _ActivityGuideState extends State<ActivityGuide>
                           curve: Curves.easeOut,
                         ),
                   title: heading(Pt.why, 21),
-                  subtitle: Text(item.goal),
                   children: [
+                    Text(item.goal),
+                    gap,
                     Text('${item.journey} · ${item.routine}'),
+                    const SizedBox(height: 6),
                     const Text(LocalPt.participation),
                   ],
                 ),
-                space,
-                control(
-                  LocalPt.beginMoment,
-                  () => change(GuideStage.quiet),
-                  primary: true,
-                ),
-                space,
+                gap,
                 line(),
                 space,
                 heading(question, 21),
               ],
               if (!quiet) ...[
                 ...widget.registration,
-                if (!recording) ...[gap, line(), ...widget.actions],
+                if (!recording) ...[gap, line(), gap, ...widget.actions],
               ],
               space,
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+Widget guideAction(IconData icon, String title, VoidCallback? action) =>
+    TextButton.icon(
+      style: TextButton.styleFrom(
+        alignment: AlignmentDirectional.centerStart,
+        foregroundColor: green,
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        textStyle: const TextStyle(
+          fontFamily: 'Roboto',
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onPressed: action,
+      icon: Icon(icon, size: 20),
+      label: Text(title),
+    );
+
+class _ExpressionBlock extends StatelessWidget {
+  const _ExpressionBlock({
+    required this.english,
+    required this.translation,
+    required this.showLabel,
+    required this.tint,
+    required this.audio,
+    required this.speak,
+    required this.alternate,
+    required this.toggle,
+  });
+  final String english, translation;
+  final bool showLabel, alternate;
+  final Color tint;
+  final _Audio audio;
+  final VoidCallback speak;
+  final VoidCallback? toggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final playing = audio == _Audio.playing;
+    final action = switch (audio) {
+      _Audio.idle => LocalPt.pronunciation,
+      _Audio.playing => Pt.playingAudio,
+      _Audio.completed => LocalPt.replay,
+      _Audio.failed => retry,
+    };
+    return AnimatedContainer(
+      duration: still ? Duration.zero : enter,
+      color: Color.alphaBlend(
+        tint.withValues(alpha: playing ? .52 : .29),
+        paper,
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+      child: Column(
+        children: [
+          Expression(english),
+          const SizedBox(height: 6),
+          if (showLabel) label(LocalPt.translation),
+          Text(
+            translation,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18),
+          ),
+          const SizedBox(height: 12),
+          Semantics(
+            liveRegion: playing || audio == _Audio.completed,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                animationDuration: still ? Duration.zero : brief,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
+                foregroundColor: green,
+                disabledForegroundColor: green,
+                backgroundColor: paper,
+                disabledBackgroundColor: paper,
+                side: const BorderSide(color: green, width: 1.5),
+                textStyle: const TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: playing ? null : speak,
+              icon: playing
+                  ? const Wave(true)
+                  : Icon(
+                      audio == _Audio.completed
+                          ? Icons.replay_rounded
+                          : Icons.volume_up_rounded,
+                    ),
+              label: Text(action, textAlign: TextAlign.center),
+            ),
+          ),
+          if (audio == _Audio.failed) ...[gap, live(audioError)],
+          if (toggle != null)
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: green,
+                minimumSize: const Size(48, 48),
+                textStyle: const TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: toggle,
+              icon: const Icon(Icons.swap_horiz_rounded, size: 20),
+              label: Text(
+                alternate ? LocalPt.original : LocalPt.vary,
+                textAlign: TextAlign.center,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

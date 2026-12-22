@@ -29,9 +29,13 @@ class ActivityScene extends StatelessWidget {
   final String? phrase;
   @override
   Widget build(BuildContext context) {
+    final reading = !quiet && celebration == null;
+    final height = reading
+        ? (MediaQuery.sizeOf(context).width * .4).clamp(110.0, 170.0)
+        : 200.0;
     Widget paint(Animation<double> time) => RepaintBoundary(
       child: CustomPaint(
-        size: const Size(double.infinity, 200),
+        size: Size(double.infinity, height),
         painter: _Print(scene, time, quiet, phrase, repeat),
       ),
     );
@@ -46,7 +50,7 @@ class ActivityScene extends StatelessWidget {
               ? paint(celebration!)
               : quiet || MediaQuery.disableAnimationsOf(context)
               ? paint(const AlwaysStoppedAnimation(.5))
-              : ActivityMotion(loop: true, builder: paint),
+              : ActivityMotion(builder: paint),
         ),
       ),
     );
@@ -89,7 +93,13 @@ class _Print extends CustomPainter {
 
   @override
   void paint(Canvas c, Size size) {
-    c.scale(size.width / 390, size.height / 200);
+    if (!quiet && phrase == null) {
+      final scale = min(size.width / 390, size.height / 200);
+      c.translate((size.width - 390 * scale) / 2, size.height - 200 * scale);
+      c.scale(scale);
+    } else {
+      c.scale(size.width / 390, size.height / 200);
+    }
     final t = clock.value, night = scene == ActivityRoutine.night;
     final sway = quiet ? 0.0 : sin(pi * (t - .5));
     final sky = night

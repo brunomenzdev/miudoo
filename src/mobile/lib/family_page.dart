@@ -927,6 +927,13 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     final alternatives = rows.where(
       (e) => entry?.equivalents.contains(e.id) == true,
     );
+    Widget option(
+      IconData icon,
+      String title,
+      Future<void> Function() action,
+    ) => guideAction(icon, title, busy ? null : () => run(action));
+    final useVariation =
+        variation && alternatives.isNotEmpty && entry?.variation != null;
     final events = child == null ? null : SharedHistory(child).events;
     return [
       if (view != _View.guide) heading(f['name']),
@@ -1105,7 +1112,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             device: device,
             initial: Preferences.shared(child).support ?? Support.direct,
             available: available,
-            variation: variation,
+            variation: useVariation,
             toggle: () => setState(() => variation = !variation),
             hasEquivalent: alternatives.isNotEmpty,
             registration: [
@@ -1127,7 +1134,7 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                 await confirmShared(
                   entry!,
                   participants.toList(),
-                  variant: variation,
+                  variant: useVariation,
                 );
               }),
               button(LocalPt.previousDate, () async {
@@ -1137,13 +1144,13 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                     entry!,
                     participants.toList(),
                     date,
-                    variant: variation,
+                    variant: useVariation,
                   );
                 }
               }),
             ],
             actions: [
-              button(LocalPt.report, () async {
+              option(Icons.flag_outlined, LocalPt.report, () async {
                 final item = entry!;
                 await Navigator.push(
                   context,
@@ -1160,7 +1167,8 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
                 if (mounted) await sync();
               }),
               for (final alternative in alternatives)
-                button(
+                option(
+                  Icons.compare_arrows_rounded,
                   LocalPt.equivalent(alternative),
                   () => guide(alternative, child),
                 ),

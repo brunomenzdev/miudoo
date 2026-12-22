@@ -82,7 +82,7 @@ void main() {
       expect(find.text(pt.Pt.pause), findsOneWidget);
       await tap(pt.supports[2]);
       expect(find.text(LocalPt.example), findsOneWidget);
-      await tap(pt.Pt.listen);
+      await tap(LocalPt.pronunciation);
       expect(find.text(pt.audioError), findsOneWidget);
       await tap(pt.retry);
       expect(voice.phrases, ['Hello there!', 'Hello there!']);

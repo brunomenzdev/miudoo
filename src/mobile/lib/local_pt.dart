@@ -405,8 +405,10 @@ abstract final class LocalPt {
   static const meals = {'na refeição', 'ao comer'};
   static const baths = {'no banho', 'ao tomar banho'};
   static const example = 'Outra expressão para o mesmo momento';
-  static const vary = 'Usar outra expressão';
-  static const original = 'Voltar à expressão original';
+  static const pronunciation = 'Ouvir pronúncia';
+  static const replay = 'Ouvir de novo';
+  static const vary = 'Outra expressão';
+  static const original = 'Voltar à original';
   static const journey = 'Jornada';
   static const noJourneys =
       'Ainda não há jornadas disponíveis para este perfil.';

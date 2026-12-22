@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show LocaleStringAttribute;
 
+import 'package:flutter/semantics.dart' show AttributedString;
 import 'package:material_ui/material_ui.dart';
 
 import 'field.dart';
@@ -115,53 +117,58 @@ class Expression extends StatelessWidget {
   final String phrase;
   @override
   Widget build(BuildContext context) {
-    final words = phrase.split(' ');
     final width = MediaQuery.sizeOf(context).width;
-    final scaler = MediaQuery.textScalerOf(context);
-    final size = width < 360 ? 40.0 : 42.0;
-    final style = serif(size).copyWith(fontStyle: FontStyle.italic);
-    final measure = TextPainter(
-      text: TextSpan(text: words.join('\n'), style: style),
-      textScaler: scaler,
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final available = width - (width < 360 ? 32 : 48);
-    final spacing =
-        ((available - measure.width) /
-                words.fold<int>(1, (n, w) => math.max(n, w.length)))
-            .clamp(-scaler.scale(size) * .07, 0.0);
-    measure.dispose();
-    final display = style.copyWith(letterSpacing: spacing);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      return Text(phrase, style: display);
-    }
-    return ActivityMotion(
-      key: ValueKey(phrase),
-      duration: enter * words.length,
-      builder: (clock) => AnimatedBuilder(
-        animation: clock,
-        builder: (_, _) {
-          final spans = <InlineSpan>[];
-          for (final (i, word) in words.indexed) {
-            final t = Curves.easeOutBack.transform(
-              (clock.value * words.length - i).clamp(0.0, 1.0),
-            );
-            spans.add(
-              TextSpan(
-                text: i == 0 ? word : ' $word',
-                style: TextStyle(
-                  color: green.withValues(alpha: t.clamp(0.0, 1.0)),
-                  fontSize: size * (.85 + .15 * t),
-                ),
-              ),
-            );
-          }
-          return Text.rich(
-            TextSpan(children: spans),
-            style: display,
-            semanticsLabel: phrase,
+    final size = width < 360 ? 36.0 : 40.0;
+    final style = serif(size)
+        .copyWith(fontStyle: FontStyle.italic, color: rust);
+    final text = Semantics(
+      excludeSemantics: true,
+      attributedLabel: AttributedString(
+        phrase,
+        attributes: [
+          LocaleStringAttribute(
+            range: TextRange(start: 0, end: phrase.length),
+            locale: const Locale('en', 'US'),
+          ),
+        ],
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scaler = MediaQuery.textScalerOf(context);
+          final words = phrase.split(' ');
+          // Tighten only when an individual word would break at enlarged sizes.
+          final measure = TextPainter(
+            text: TextSpan(text: words.join('\n'), style: style),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+          )..layout();
+          final longest = words.fold<int>(
+            1,
+            (length, word) => math.max(length, word.length),
+          );
+          final spacing = ((constraints.maxWidth - measure.width - 2) / longest)
+              .clamp(-scaler.scale(size) * .06, 0.0);
+          measure.dispose();
+          return Text(
+            phrase,
+            locale: const Locale('en', 'US'),
+            textAlign: TextAlign.center,
+            style: style.copyWith(letterSpacing: spacing),
           );
         },
+      ),
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return text;
+    return ActivityMotion(
+      key: ValueKey(phrase),
+      duration: enter,
+      builder: (clock) => AnimatedBuilder(
+        animation: clock,
+        child: text,
+        builder: (_, child) => Transform.translate(
+          offset: Offset(0, 5 * (1 - Curves.easeOut.transform(clock.value))),
+          child: Opacity(opacity: .65 + .35 * clock.value, child: child),
+        ),
       ),
     );
   }
@@ -204,17 +211,23 @@ class Wave extends StatelessWidget {
 
 class GuideStep extends StatelessWidget {
   const GuideStep(this.index, this.icon, this.text, {super.key});
-  final int index;
+  final int? index;
   final IconData icon;
   final String text;
   @override
   Widget build(BuildContext context) {
+    final index = this.index;
     final step = Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${index + 1}', style: serif(21)),
+          if (index != null)
+            Text(
+              '${index + 1}',
+              style: serif(21)
+                  .copyWith(color: rust, fontWeight: FontWeight.bold),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 3, 10, 0),
             child: Icon(icon, color: green, size: 20),
@@ -223,7 +236,7 @@ class GuideStep extends StatelessWidget {
         ],
       ),
     );
-    if (MediaQuery.disableAnimationsOf(context)) return step;
+    if (index == null || MediaQuery.disableAnimationsOf(context)) return step;
     final delay = brief * index;
     return ActivityMotion(
       duration: enter + delay,

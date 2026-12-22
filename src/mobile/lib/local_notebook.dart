@@ -70,7 +70,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   int? get selected => book.open;
   _Page? destination;
   bool resumed = false;
-  bool updatingToday = false;
+  bool keepingPage = false;
   bool offer = false;
   Set<Milestone> priorAwards = {};
   Daily get access => Daily.arrive(book.visit, feed.now(), book.events);
@@ -101,7 +101,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   }
 
   void changeToday(Daily next) =>
-      write(() => book.recordVisit(visibleVisit(next)), keepToday: true);
+      write(() => book.recordVisit(visibleVisit(next)), keep: _Page.today);
 
   @override
   void initState() {
@@ -238,7 +238,7 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
     if (mounted) {
       setState(() {
-        updatingToday = false;
+        keepingPage = false;
         loading = false;
       });
       resumeIfNeeded();
@@ -248,11 +248,11 @@ class _LocalNotebookState extends State<LocalNotebook>
   Future<void> write(
     Future<Outcome> Function() operation, {
     _Page? then,
-    bool keepToday = false,
+    _Page? keep,
   }) async {
     if (loading) return;
     if (!book.uncertain) destination = then;
-    updatingToday = keepToday && page == _Page.today && book.ready;
+    keepingPage = book.ready && keep == page;
     setState(() {
       loading = true;
     });
@@ -274,7 +274,7 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
     if (mounted) {
       setState(() {
-        updatingToday = false;
+        keepingPage = false;
         loading = false;
       });
       resumeIfNeeded();
@@ -556,7 +556,7 @@ class _LocalNotebookState extends State<LocalNotebook>
 
   List<Widget> content() {
     final garden = page == _Page.garden || destination == _Page.garden;
-    if (loading && !updatingToday) {
+    if (loading && !keepingPage) {
       if (destination == _Page.garden) {
         return [live(Pt.registering), const GardenSkeleton()];
       }
@@ -763,7 +763,7 @@ class _LocalNotebookState extends State<LocalNotebook>
               entry.id,
               variationVersion: variant(entry) ? null : entry.version,
             ),
-            then: _Page.detail,
+            keep: _Page.detail,
           ),
           level: book.preferences.level,
           initial: book.preferences.support ?? Support.direct,
@@ -783,12 +783,17 @@ class _LocalNotebookState extends State<LocalNotebook>
             control(LocalPt.previousDate, () => earlier(entry)),
           ],
           actions: [
-            control(LocalPt.report, () => help(entry)),
+            guideAction(Icons.flag_outlined, LocalPt.report, () => help(entry)),
             for (final alternative in rows.where(
               (e) => entry.equivalents.contains(e.id),
             ))
-              control(LocalPt.equivalent(alternative), () => open(alternative)),
-            control(
+              guideAction(
+                Icons.compare_arrows_rounded,
+                LocalPt.equivalent(alternative),
+                () => open(alternative),
+              ),
+            guideAction(
+              Icons.shuffle_rounded,
               LocalPt.change,
               () => write(() => book.bookmark(null), then: _Page.explore),
             ),
@@ -828,7 +833,7 @@ class _LocalNotebookState extends State<LocalNotebook>
     child: Scaffold(
       bottomNavigationBar:
           book.ready &&
-              (!loading || updatingToday) &&
+              (!loading || keepingPage) &&
               !failed &&
               (tabs.contains(page) || page == _Page.garden) &&
               MediaQuery.viewInsetsOf(context).bottom == 0
@@ -864,7 +869,7 @@ class _LocalNotebookState extends State<LocalNotebook>
             : AbsorbPointer(
                 absorbing: loading,
                 child: SingleChildScrollView(
-                  key: ValueKey((page, book.ready, loading && !updatingToday)),
+                  key: ValueKey((page, book.ready, loading && !keepingPage)),
                   padding: page == _Page.journey
                       ? const EdgeInsets.fromLTRB(20, 14, 20, 24)
                       : page == _Page.explore
@@ -873,7 +878,7 @@ class _LocalNotebookState extends State<LocalNotebook>
                       ? const EdgeInsets.fromLTRB(20, 10, 20, 20)
                       : (page == _Page.garden ||
                                 page == _Page.detail && availableSelection) &&
-                            !loading &&
+                            (!loading || keepingPage) &&
                             !failed
                       ? const EdgeInsets.only(bottom: 24)
                       : const EdgeInsets.all(24),
