@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'field.dart';
-import 'garden_view.dart';
+import 'onboarding_art.dart';
 import 'journal.dart';
 import 'local_book.dart';
 import 'local_pt.dart';
@@ -34,7 +34,7 @@ class _OnboardingState extends State<Onboarding> {
   );
   late EnglishLevel? level = original.level;
   late int step = book.name.isEmpty ? 0 : 1;
-  bool skipped = false, busy = false;
+  bool skipped = false, busy = false, forward = true;
   String? error;
   Future<void> pending = Future.value();
 
@@ -91,6 +91,7 @@ class _OnboardingState extends State<Onboarding> {
     if (busy) return;
     FocusScope.of(context).unfocus();
     setState(() {
+      forward = next > step;
       step = next;
       error = null;
     });
@@ -116,6 +117,7 @@ class _OnboardingState extends State<Onboarding> {
     }
     if (step == 4 && level == null) issue = LocalPt.pick;
     if (issue != null) {
+      if (issue == LocalPt.invalidMinutes) FocusScope.of(context).unfocus();
       setState(() => error = issue);
       return;
     }
@@ -141,69 +143,60 @@ class _OnboardingState extends State<Onboarding> {
     }
   }
 
-  Widget question(String title, Widget input) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Semantics(liveRegion: true, child: heading(title, 30)),
-      space,
-      input,
-    ],
+  Widget privacy() => control(
+    LocalPt.privacy,
+    () => showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text(LocalPt.privacy),
+        content: const Text(LocalPt.loss),
+        actions: [control(LocalPt.back, () => Navigator.pop(ctx))],
+      ),
+    ),
   );
 
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
-    final body = switch (step) {
-      0 => const _Milestone(false),
-      1 => question(
-        LocalPt.nickname,
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            NicknameInput(name, change),
-            gap,
-            const Text(LocalPt.intro),
-            control(
-              LocalPt.privacy,
-              () => showDialog<void>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text(LocalPt.privacy),
-                  content: const Text(LocalPt.loss),
-                  actions: [control(LocalPt.back, () => Navigator.pop(ctx))],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      2 => question(
-        LocalPt.born,
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BirthInput(birth, widget.now(), () {
-              skipped = false;
-              change();
-            }),
-            gap,
-            control(LocalPt.skipBirth, () => advance(skip: true)),
-          ],
-        ),
-      ),
-      3 => question(
-        LocalPt.availability,
-        TimeInput(time, change, compact: true),
-      ),
-      4 => question(
-        LocalPt.english,
-        LevelInput(level, (v) {
-          level = v;
-          change();
-        }),
-      ),
-      _ => const _Milestone(true),
+    final large = MediaQuery.textScalerOf(context).scale(16) >= 24;
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final milestone = step == 0 || step == 5;
+    final nickname = name.text.trim();
+    final (title, hint) = switch (step) {
+      0 => (LocalPt.welcome, LocalPt.welcomeHint),
+      1 => (LocalPt.nickname, LocalPt.intro),
+      2 => (LocalPt.born(nickname), LocalPt.bornHint),
+      3 => (LocalPt.availability, LocalPt.timeHint),
+      4 => (LocalPt.yourEnglish, LocalPt.englishHint),
+      _ => (LocalPt.complete, LocalPt.celebration(nickname)),
     };
+    final input = switch (step) {
+      1 => NicknameInput(name, change, submit: advance),
+      2 => BirthInput(birth, widget.now(), () {
+        skipped = false;
+        change();
+      }),
+      3 => TimeInput(time, change, compact: true, submit: advance),
+      4 => LevelInput(level, (v) {
+        level = v;
+        change();
+      }, onboarding: true),
+      _ => null,
+    };
+    final action = control(
+      step == 0
+          ? LocalPt.begin
+          : step == 5
+          ? LocalPt.finish
+          : LocalPt.next,
+      busy ? null : advance,
+      primary: true,
+    );
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: green),
+    );
     return PopScope(
       canPop: step == 0,
       onPopInvokedWithResult: (popped, _) {
@@ -213,80 +206,142 @@ class _OnboardingState extends State<Onboarding> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+            padding: EdgeInsets.fromLTRB(
+              narrow ? 20 : 24,
+              4,
+              narrow ? 20 : 24,
+              12,
+            ),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final compact = large || box.maxHeight < 650;
+                final inline = box.maxHeight < (large ? 270 : 220);
+                final artHeight = milestone
+                    ? (compact ? 182.0 : 278.0)
+                    : box.maxHeight < 440
+                    ? 0.0
+                    : compact
+                    ? 88.0
+                    : step >= 3
+                    ? 124.0
+                    : 158.0;
+                final align = milestone ? TextAlign.center : TextAlign.start;
+                final page = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (step > 0)
-                      IconButton(
-                        tooltip: LocalPt.back,
-                        onPressed: busy ? null : () => move(step - 1),
-                        icon: const Icon(Icons.arrow_back),
-                      ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 22),
-                        child: LinearProgressIndicator(
-                          value: (step + 1) / 6,
-                          semanticsLabel: LocalPt.progress(step + 1),
-                          color: green,
-                          backgroundColor: rule,
+                    SizedBox(height: artHeight, child: OnboardingArt(step)),
+                    SizedBox(
+                      height: artHeight == 0
+                          ? 0
+                          : compact
+                          ? 12
+                          : 24,
+                    ),
+                    Focus(
+                      autofocus:
+                          step != 3 || time.selected != DurationChoice.custom,
+                      skipTraversal: true,
+                      child: Semantics(
+                        header: true,
+                        liveRegion: true,
+                        child: Text(
+                          title,
+                          textAlign: align,
+                          style: serif(
+                            narrow || large
+                                ? 26
+                                : milestone
+                                ? 34
+                                : 30,
+                          ),
                         ),
                       ),
                     ),
+                    const SizedBox(height: 10),
+                    Text(
+                      hint,
+                      textAlign: align,
+                      style: TextStyle(
+                        fontSize: milestone ? 18 : 16,
+                        height: 1.4,
+                        color: ink,
+                      ),
+                    ),
+                    if (input != null) ...[
+                      SizedBox(height: compact ? 16 : 24),
+                      InputDecorationTheme(
+                        data: InputDecorationThemeData(
+                          filled: true,
+                          fillColor: const Color(0xfffffdf5),
+                          labelStyle: const TextStyle(color: green),
+                          floatingLabelStyle: const TextStyle(color: green),
+                          enabledBorder: border,
+                          focusedBorder: border.copyWith(
+                            borderSide: const BorderSide(
+                              color: green,
+                              width: 2.5,
+                            ),
+                          ),
+                        ),
+                        child: input,
+                      ),
+                    ],
+                    if (error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: _Issue(error!),
+                      ),
+                    if (step == 1) privacy(),
+                    if (step == 2)
+                      control(LocalPt.skipBirth, () => advance(skip: true)),
+                    if (step == 0) ...[gap, Center(child: widget.account)],
+                    if (inline) ...[gap, action],
                   ],
-                ),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, box) => SingleChildScrollView(
-                      key: ValueKey(step),
-                      primary: false,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(minHeight: box.maxHeight),
-                        child: Center(
-                          child: TweenAnimationBuilder<double>(
-                            duration: still
-                                ? Duration.zero
-                                : const Duration(milliseconds: 240),
-                            tween: Tween(begin: still ? 1.0 : 0.0, end: 1.0),
-                            curve: Curves.easeOut,
-                            builder: (_, v, child) => Opacity(
-                              opacity: v,
-                              child: Transform.translate(
-                                offset: Offset(0, 12 * (1 - v)),
-                                child: child,
+                );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Progress(step, busy ? null : () => move(step - 1)),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (_, viewport) => SingleChildScrollView(
+                          key: ValueKey(step),
+                          primary: false,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: (viewport.maxHeight - 16).clamp(
+                                0,
+                                double.infinity,
                               ),
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: body,
+                            child: TweenAnimationBuilder<double>(
+                              duration: still
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 320),
+                              tween: Tween(begin: still ? 1.0 : 0.0, end: 1.0),
+                              curve: Curves.easeOut,
+                              builder: (_, v, child) => Transform.translate(
+                                offset: Offset(
+                                  (forward ? 20 : -20) * (1 - v),
+                                  0,
+                                ),
+                                child: Opacity(
+                                  opacity: .55 + .45 * v,
+                                  child: child,
+                                ),
+                              ),
+                              child: page,
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                if (error != null)
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.sizeOf(context).height * .12,
-                    ),
-                    child: SingleChildScrollView(child: live(error!)),
-                  ),
-                if (step == 0) widget.account,
-                control(
-                  step == 0
-                      ? LocalPt.begin
-                      : step == 5
-                      ? LocalPt.finish
-                      : LocalPt.next,
-                  busy ? null : advance,
-                  primary: true,
-                ),
-              ],
+                    if (!inline) ...[const SizedBox(height: 8), action],
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -295,41 +350,77 @@ class _OnboardingState extends State<Onboarding> {
   }
 }
 
-class _Milestone extends StatelessWidget {
-  const _Milestone(this.done);
-  final bool done;
+class _Progress extends StatelessWidget {
+  const _Progress(this.step, this.back);
+  final int step;
+  final VoidCallback? back;
   @override
   Widget build(BuildContext context) {
-    final animate = done && !MediaQuery.disableAnimationsOf(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Row(
       children: [
-        TweenAnimationBuilder<double>(
-          duration: animate ? const Duration(milliseconds: 850) : Duration.zero,
-          tween: Tween(begin: animate ? 0.0 : 1.0, end: 1.0),
-          curve: Curves.easeOutBack,
-          builder: (_, v, _) => CustomPaint(
-            size: const Size(180, 140),
-            painter: GardenPlant(done ? 6 : 2, done, v),
+        if (step > 0)
+          IconButton(
+            tooltip: LocalPt.back,
+            onPressed: back,
+            icon: const Icon(Icons.arrow_back, color: green),
+          )
+        else
+          const SizedBox(width: 48, height: 48),
+        Expanded(
+          child: Semantics(
+            label: LocalPt.progress(step + 1),
+            child: Row(
+              children: [
+                for (int i = 0; i < 6; i++)
+                  Expanded(
+                    child: AnimatedContainer(
+                      duration: still
+                          ? Duration.zero
+                          : const Duration(milliseconds: 240),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      height: i == step ? 7 : 4,
+                      decoration: BoxDecoration(
+                        color: i == step
+                            ? rust
+                            : i < step
+                            ? green
+                            : rule,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
-        space,
-        Semantics(
-          header: true,
-          liveRegion: true,
-          child: Text(
-            done ? LocalPt.complete : LocalPt.welcome,
-            textAlign: TextAlign.center,
-            style: serif(36),
-          ),
-        ),
-        gap,
-        Text(
-          done ? LocalPt.celebration : LocalPt.welcomeHint,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 18, height: 1.45, color: ink),
-        ),
+        const SizedBox(width: 48),
       ],
     );
   }
+}
+
+class _Issue extends StatefulWidget {
+  const _Issue(this.text);
+  final String text;
+  @override
+  State<_Issue> createState() => _IssueState();
+}
+
+class _IssueState extends State<_Issue> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        Scrollable.ensureVisible(
+          context,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => live(widget.text);
 }

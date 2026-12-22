@@ -458,6 +458,36 @@ class RoutineDrawing {
     c.restore();
   }
 
+  void cube(double x, double y, Color face, Color side) {
+    shape(
+      Path()
+        ..moveTo(x, y)
+        ..lineTo(x + 10, y - 5)
+        ..lineTo(x + 51, y - 5)
+        ..lineTo(x + 41, y),
+      solar,
+    );
+    shape(
+      Path()
+        ..moveTo(x + 41, y)
+        ..lineTo(x + 51, y - 5)
+        ..lineTo(x + 51, y + 36)
+        ..lineTo(x + 41, y + 41),
+      side,
+    );
+    box(x, y, 42, 41, 2, face);
+    for (int i = 0; i < 3; i++) {
+      mark(
+        x + 3,
+        y + 5 + i * 3,
+        x + 8 + i * 3,
+        y + 4 + i * 3,
+        const Color(0x65fff4cf),
+        1,
+      );
+    }
+  }
+
   void play() {
     oval(163, 144, 207, 59, ivory);
     oval(170, 132, 130, 9, const Color(0xffead0ad));
@@ -492,36 +522,6 @@ class RoutineDrawing {
       oval(x, 123, 11, 11, navy);
       oval(x, 123, 4, 4, coral);
     }
-    void cube(double x, double y, Color face, Color side) {
-      shape(
-        Path()
-          ..moveTo(x, y)
-          ..lineTo(x + 10, y - 5)
-          ..lineTo(x + 51, y - 5)
-          ..lineTo(x + 41, y),
-        solar,
-      );
-      shape(
-        Path()
-          ..moveTo(x + 41, y)
-          ..lineTo(x + 51, y - 5)
-          ..lineTo(x + 51, y + 36)
-          ..lineTo(x + 41, y + 41),
-        side,
-      );
-      box(x, y, 42, 41, 2, face);
-      for (int i = 0; i < 3; i++) {
-        mark(
-          x + 3,
-          y + 5 + i * 3,
-          x + 8 + i * 3,
-          y + 4 + i * 3,
-          const Color(0x65fff4cf),
-          1,
-        );
-      }
-    }
-
     cube(132, 91, blue, navy);
     cube(182, 91, gold, umber);
     box(144, 105, 18, 29, 9, ivory);

@@ -26,7 +26,8 @@ class DurationChoice {
 }
 
 class NicknameInput extends StatelessWidget {
-  const NicknameInput(this.controller, this.changed, {super.key});
+  const NicknameInput(this.controller, this.changed, {super.key, this.submit});
+  final VoidCallback? submit;
   final TextEditingController controller;
   final VoidCallback changed;
   @override
@@ -35,10 +36,14 @@ class NicknameInput extends StatelessWidget {
     maxLength: 48,
     autocorrect: false,
     enableSuggestions: false,
-    decoration: const InputDecoration(
+    cursorColor: submit == null ? null : green,
+    onSubmitted: submit == null ? null : (_) => submit!(),
+    decoration: InputDecoration(
       labelText: LocalPt.name,
       counterText: '',
-      prefixIcon: Icon(Icons.spa_outlined),
+      prefixIcon: Icon(
+        submit == null ? Icons.spa_outlined : Icons.chat_bubble_outline,
+      ),
     ),
     onChanged: (_) => changed(),
   );
@@ -71,6 +76,9 @@ class BirthInput extends StatelessWidget {
       final selected = await showModalBottomSheet<int>(
         context: context,
         useSafeArea: true,
+        sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+            ? AnimationStyle.noAnimation
+            : null,
         builder: (context) => SafeArea(
           child: ListView.builder(
             itemCount: count,
@@ -116,7 +124,14 @@ class BirthInput extends StatelessWidget {
 }
 
 class TimeInput extends StatelessWidget {
-  const TimeInput(this.choice, this.changed, {super.key, this.compact = false});
+  const TimeInput(
+    this.choice,
+    this.changed, {
+    super.key,
+    this.compact = false,
+    this.submit,
+  });
+  final VoidCallback? submit;
   final bool compact;
   final DurationChoice choice;
   final VoidCallback changed;
@@ -137,7 +152,9 @@ class TimeInput extends StatelessWidget {
           DurationChoice.custom,
           0,
         ]) ...[
-          control(
+          _choice(
+            context,
+            compact,
             switch (n) {
               0 => LocalPt.any,
               DurationChoice.custom => LocalPt.custom,
@@ -159,6 +176,7 @@ class TimeInput extends StatelessWidget {
   Widget minutesField() => TextField(
     controller: choice.input,
     autofocus: compact,
+    onSubmitted: submit == null ? null : (_) => submit!(),
     keyboardType: TextInputType.number,
     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
     decoration: const InputDecoration(labelText: LocalPt.minutes),
@@ -167,7 +185,13 @@ class TimeInput extends StatelessWidget {
 }
 
 class LevelInput extends StatelessWidget {
-  const LevelInput(this.level, this.changed, {super.key});
+  const LevelInput(
+    this.level,
+    this.changed, {
+    super.key,
+    this.onboarding = false,
+  });
+  final bool onboarding;
   final EnglishLevel? level;
   final ValueChanged<EnglishLevel> changed;
   @override
@@ -175,7 +199,9 @@ class LevelInput extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (final option in EnglishLevel.values) ...[
-        control(
+        _choice(
+          context,
+          onboarding,
           LocalPt.levels[option.index],
           () => changed(option),
           selected: level == option,
@@ -183,5 +209,78 @@ class LevelInput extends StatelessWidget {
         const SizedBox(height: 8),
       ],
     ],
+  );
+}
+
+Widget _choice(
+  BuildContext context,
+  bool onboarding,
+  String title,
+  VoidCallback select, {
+  required bool selected,
+}) {
+  if (!onboarding) return control(title, select, selected: selected);
+  final still = MediaQuery.disableAnimationsOf(context);
+  return MergeSemantics(
+    child: Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: TextButton(
+        onPressed: () {
+          if (!still && !selected) HapticFeedback.selectionClick();
+          select();
+        },
+        style:
+            TextButton.styleFrom(
+              animationDuration: still
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              enableFeedback: !still,
+              splashFactory: NoSplash.splashFactory,
+              foregroundColor: green,
+              backgroundColor: selected
+                  ? const Color(0xffdde5cd)
+                  : const Color(0xfffffdf5),
+              minimumSize: const Size(48, 52),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) =>
+                    states.contains(WidgetState.focused) ||
+                        states.contains(WidgetState.pressed)
+                    ? const BorderSide(
+                        color: ink,
+                        width: 2,
+                        strokeAlign: BorderSide.strokeAlignOutside,
+                      )
+                    : selected
+                    ? const BorderSide(color: green, width: 2)
+                    : const BorderSide(color: rule),
+              ),
+            ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 17,
+                  height: 1.25,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              selected ? Icons.check_circle : Icons.radio_button_unchecked,
+              size: 22,
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }

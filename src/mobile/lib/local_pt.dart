@@ -260,12 +260,14 @@ abstract final class LocalPt {
   static const notice = 'Miudoo English · Teste interno';
   static const welcome = 'Bem-vindo ao Miudoo!';
   static const welcomeHint =
-      'Transforme pequenos momentos do dia em grandes descobertas em inglês.';
+      'Pequenos momentos em família podem se transformar em grandes descobertas em inglês.';
   static const begin = 'Começar';
   static const nickname = 'Como podemos chamar seu pequeno?';
   static const name = 'Apelido';
   static const next = 'Continuar';
-  static const born = 'Quando seu pequeno nasceu?';
+  static String born(String name) => 'Quando nasceu $name?';
+  static const bornHint =
+      'Assim podemos sugerir atividades para cada fase da infância.';
   static const month = 'Mês';
   static const year = 'Ano';
   static const months = [
@@ -282,8 +284,10 @@ abstract final class LocalPt {
     'Novembro',
     'Dezembro',
   ];
-  static const availability =
-      'Quanto tempo você gostaria de dedicar ao inglês por dia?';
+  static const availability = 'Quanto tempo cabe na sua rotina?';
+  static const timeHint = 'Escolha um tempo por dia que funcione para vocês.';
+  static const yourEnglish = 'Como está o seu inglês?';
+  static const englishHint = 'Você também pode aprender enquanto ensina.';
   static const otherTime = 'Ver outras opções';
   static const custom = 'Personalizar';
   static const minutes = 'Minutos por dia';
@@ -299,7 +303,8 @@ abstract final class LocalPt {
     'Fluente',
   ];
   static const complete = 'Tudo pronto!';
-  static const celebration = 'Uma nova jornada de descobertas começa agora.';
+  static String celebration(String name) =>
+      'Que tal descobrir algo novo com $name hoje?';
   static const finish = 'Vamos começar!';
   static const translation = 'Tradução';
   static String progress(int n) => 'Etapa $n de 6';
