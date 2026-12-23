@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'distribution.dart';
 import 'family_pt.dart';
 import 'field.dart';
-import 'history_view.dart';
 import 'journal.dart';
 import 'local_book.dart';
 import 'local_pt.dart';
@@ -49,10 +48,12 @@ class ProfileView extends StatefulWidget {
 
 class _ProfileViewState extends State<ProfileView> {
   final nodes = {for (final topic in ProfileTopic.values) topic: FocusNode()};
+  final management = FocusNode();
   bool editing = false;
   final illustration = GlobalKey();
   @override
   void dispose() {
+    management.dispose();
     for (final node in nodes.values) {
       node.dispose();
     }
@@ -98,10 +99,31 @@ class _ProfileViewState extends State<ProfileView> {
               ? Duration.zero
               : const Duration(milliseconds: 240),
           pageBuilder: (context, _, _) => editor(context),
-          transitionsBuilder: (context, animation, _, child) =>
-              MediaQuery.disableAnimationsOf(context)
-              ? child
-              : FadeTransition(opacity: animation, child: child),
+          transitionsBuilder: (context, animation, _, child) {
+            if (MediaQuery.disableAnimationsOf(context)) return child;
+            // Cover the previous page before revealing any editor text.
+            final reveal = animation.drive(
+              CurveTween(curve: const Interval(.4, 1, curve: Curves.easeOut)),
+            );
+            return FadeTransition(
+              opacity: animation.drive(
+                CurveTween(curve: const Interval(0, .4)),
+              ),
+              child: ColoredBox(
+                color: paper,
+                child: FadeTransition(
+                  opacity: reveal,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(.06, 0),
+                      end: Offset.zero,
+                    ).animate(reveal),
+                    child: child,
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     };
@@ -114,16 +136,36 @@ class _ProfileViewState extends State<ProfileView> {
         ..removeCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text(LocalPt.profileSaved),
-            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+            elevation: 1,
+            margin: EdgeInsets.fromLTRB(16, 8, 16, 12),
+            backgroundColor: green,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(16)),
+            ),
+            content: Row(
+              children: [
+                Icon(Icons.check_circle_outline, color: paper, size: 22),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    LocalPt.profileSaved,
+                    style: TextStyle(color: paper, fontSize: 16),
+                  ),
+                ),
+              ],
+            ),
+            duration: Duration(seconds: 4),
           ),
           snackBarAnimationStyle: still ? AnimationStyle.noAnimation : null,
         );
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final node = nodes[topic]!.context == null
-          ? nodes[ProfileTopic.reset]!
+      final node =
+          topic == ProfileTopic.paused &&
+              widget.book.preferences.suspended.isEmpty
+          ? management
           : nodes[topic]!;
       node.requestFocus();
       if (node.context != null) {
@@ -345,7 +387,11 @@ class _ProfileViewState extends State<ProfileView> {
         space,
         line(),
         space,
-        heading(LocalPt.manageProfile, 24),
+        Focus(
+          focusNode: management,
+          skipTraversal: true,
+          child: heading(LocalPt.manageProfile, 24),
+        ),
         gap,
         if (p.suspended.isNotEmpty)
           link(
@@ -376,14 +422,26 @@ class _ProfileViewState extends State<ProfileView> {
             ),
           ),
           onPressed: () async {
-            if (await confirmAction(
-                  context,
-                  LocalPt.clearWarning,
-                  LocalPt.clear,
-                ) &&
-                mounted) {
-              widget.clear();
-            }
+            if (editing) return;
+            editing = true;
+            ScaffoldMessenger.of(context).removeCurrentSnackBar();
+            final confirmed = await showDialog<bool>(
+              context: context,
+              animationStyle: MediaQuery.disableAnimationsOf(context)
+                  ? AnimationStyle.noAnimation
+                  : null,
+              builder: (ctx) => ProfileConfirmation(
+                title: LocalPt.clearTitle,
+                description: LocalPt.clearWarning,
+                consequence: LocalPt.irreversible,
+                confirm: LocalPt.clear,
+                destructive: true,
+                accept: () => Navigator.pop(ctx, true),
+                cancel: () => Navigator.pop(ctx, false),
+              ),
+            );
+            editing = false;
+            if (mounted && confirmed == true) widget.clear();
           },
           child: const Text(LocalPt.clear),
         ),

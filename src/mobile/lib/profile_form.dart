@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'distribution.dart';
+import 'explore_art.dart';
 import 'field.dart';
 import 'history_view.dart';
 import 'journal.dart';
@@ -9,6 +10,8 @@ import 'local_pt.dart';
 import 'preferences.dart';
 import 'profile_draft.dart';
 import 'profile_questions.dart';
+import 'profile_print.dart';
+import 'routine_scene.dart';
 import 'suggestion.dart';
 
 class ProfileForm extends StatefulWidget {
@@ -212,7 +215,7 @@ class _ProfileFormState extends State<ProfileForm> {
     Widget row(String value) =>
         _check(value, draft.routines.contains(value), () {
           if (!draft.routines.remove(value)) draft.routines.add(value);
-        });
+        }, routine: available.contains(value) ? value : null);
     return [
       if (available.isEmpty) const Text(LocalPt.noRoutines),
       for (final r in available) row(r),
@@ -224,14 +227,25 @@ class _ProfileFormState extends State<ProfileForm> {
     ];
   }
 
-  Widget _check(String text, bool value, VoidCallback update) =>
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.leading,
-        title: Text(text),
-        value: value,
-        onChanged: (_) => change(update),
-      );
+  Widget _check(
+    String text,
+    bool value,
+    VoidCallback update, {
+    String? routine,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: choiceRow(
+      context,
+      text,
+      () => change(update),
+      selected: value,
+      multiple: true,
+      art: routine == null
+          ? null
+          : ExploreIllustration(RoutineScene.from(routine)),
+      detail: topic == ProfileTopic.paused ? routine : null,
+    ),
+  );
 
   List<Widget> fields() {
     switch (topic) {
@@ -270,7 +284,8 @@ class _ProfileFormState extends State<ProfileForm> {
             label(LocalPt.phase),
             gap,
             for (final band in ageBands) ...[
-              control(
+              choiceRow(
+                context,
                 LocalPt.band(band),
                 () => change(() {
                   draft.phase = band;
@@ -343,11 +358,11 @@ class _ProfileFormState extends State<ProfileForm> {
               if (!draft.reactivated.remove(entry.id)) {
                 draft.reactivated.add(entry.id);
               }
-            }),
+            }, routine: entry.routine),
           if (rows.length < ids.length) const Text(LocalPt.unavailablePaused),
         ];
       case ProfileTopic.reset:
-        return [const Text(LocalPt.resetReview)];
+        return [];
     }
   }
 
@@ -371,76 +386,213 @@ class _ProfileFormState extends State<ProfileForm> {
     };
   }
 
+  Widget header(bool sheet) {
+    final scaled = MediaQuery.textScalerOf(context).scale(16);
+    final large = scaled > 18;
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final back = IconButton(
+      tooltip: LocalPt.back,
+      onPressed: blocked ? null : cancel,
+      icon: const Icon(Icons.arrow_back, color: green),
+    );
+    final caption = Focus(
+      autofocus: true,
+      skipTraversal: true,
+      child: heading(
+        title,
+        scaled > 26 && narrow
+            ? 20
+            : large || narrow
+            ? 24
+            : 28,
+      ),
+    );
+    if (large) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [if (!sheet) back, caption],
+      );
+    }
+    return Row(
+      children: [
+        if (!sheet) back,
+        Expanded(child: caption),
+        if (topic != ProfileTopic.child && topic != ProfileTopic.paused)
+          CustomPaint(
+            size: Size.square(narrow ? 40 : 50),
+            painter: PreferencePrint(topic),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sheet = topic == ProfileTopic.english;
-    final body = SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        24 + (sheet ? MediaQuery.viewInsetsOf(context).bottom : 0),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Focus(
-                autofocus: true,
-                skipTraversal: true,
-                child: heading(title, reset ? 26 : 30),
-              ),
-              space,
-              if (conflict) ...[
-                label(LocalPt.reviewCurrent),
-                Text(current),
-                gap,
-              ],
-              ExcludeFocus(
-                excluding: blocked,
-                child: AbsorbPointer(
-                  absorbing: blocked,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: fields(),
-                  ),
-                ),
-              ),
-              gap,
-              if (error != null) ...[
-                Focus(key: issue, focusNode: issueFocus, child: live(error!)),
-                gap,
-              ],
-              if (busy)
-                live(LocalPt.savingProfile)
-              else
-                control(
-                  blocked
-                      ? LocalPt.retry
-                      : reset
-                      ? LocalPt.reset
-                      : LocalPt.save,
-                  submit,
-                  primary: true,
-                ),
-              if (!blocked) control(LocalPt.cancel, cancel),
-            ],
-          ),
-        ),
-      ),
+    final issueMessage = Focus(
+      key: issue,
+      focusNode: issueFocus,
+      child: live(error ?? ''),
     );
+    final body = reset
+        ? ProfileConfirmation(
+            title: title,
+            description: LocalPt.resetReview,
+            consequence: LocalPt.resetKept,
+            confirm: blocked ? LocalPt.retry : LocalPt.reset,
+            accept: busy ? null : submit,
+            cancel: blocked ? null : cancel,
+            status: [
+              if (conflict) ...[label(LocalPt.reviewCurrent), Text(current)],
+              if (error != null) issueMessage,
+            ],
+          )
+        : SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              24 + (sheet ? MediaQuery.viewInsetsOf(context).bottom : 0),
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    header(sheet),
+                    gap,
+                    if (conflict) ...[
+                      label(LocalPt.reviewCurrent),
+                      Text(current),
+                      gap,
+                    ],
+                    ExcludeFocus(
+                      excluding: blocked,
+                      child: AbsorbPointer(
+                        absorbing: blocked,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: fields(),
+                        ),
+                      ),
+                    ),
+                    gap,
+                    if (error != null) ...[issueMessage, gap],
+                    if (busy)
+                      live(LocalPt.savingProfile)
+                    else
+                      control(
+                        blocked ? LocalPt.retry : LocalPt.save,
+                        submit,
+                        primary: true,
+                      ),
+                    if (!blocked) control(LocalPt.cancel, cancel),
+                  ],
+                ),
+              ),
+            ),
+          );
     return PopScope<bool>(
       canPop: false,
       onPopInvokedWithResult: (popped, _) {
         if (!popped) cancel();
       },
       child: reset
-          ? Dialog(backgroundColor: paper, child: body)
+          ? body
           : sheet
           ? SafeArea(child: body)
           : Scaffold(body: SafeArea(child: body)),
+    );
+  }
+}
+
+class ProfileConfirmation extends StatelessWidget {
+  const ProfileConfirmation({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.consequence,
+    required this.confirm,
+    required this.accept,
+    required this.cancel,
+    this.destructive = false,
+    this.status = const [],
+  });
+  final String title, description, consequence, confirm;
+  final VoidCallback? accept, cancel;
+  final bool destructive;
+  final List<Widget> status;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = destructive ? rust : green;
+    return Dialog(
+      backgroundColor: paper,
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.all(16),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Focus(
+              autofocus: true,
+              skipTraversal: true,
+              child: heading(
+                title,
+                MediaQuery.textScalerOf(context).scale(16) > 24 ? 20 : 24,
+              ),
+            ),
+            gap,
+            Text(
+              description,
+              style: const TextStyle(fontSize: 16, height: 1.4, color: ink),
+            ),
+            gap,
+            line(),
+            gap,
+            Text(
+              consequence,
+              style: TextStyle(
+                color: color,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            ...status,
+            space,
+            if (cancel != null) ...[
+              control(LocalPt.cancel, cancel, primary: true),
+              const SizedBox(height: 12),
+            ],
+            if (accept == null)
+              live(LocalPt.savingProfile)
+            else
+              OutlinedButton(
+                onPressed: accept,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 54),
+                  foregroundColor: color,
+                  side: BorderSide(color: color, width: 1.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  padding: const EdgeInsets.all(12),
+                  textStyle: const TextStyle(
+                    fontFamily: 'Roboto',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  animationDuration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 140),
+                ),
+                child: Text(confirm, textAlign: TextAlign.center),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

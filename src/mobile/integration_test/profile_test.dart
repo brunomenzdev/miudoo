@@ -96,6 +96,13 @@ void main() {
       await shot('today');
       await tap(LocalPt.explore);
       await shot('explore');
+      await tap(LocalPt.band('24-35'));
+      await tap(LocalPt.profile);
+      await tap(LocalPt.myEnglish);
+      await tap(LocalPt.cancel);
+      await tap(LocalPt.explore);
+      expect(find.text(LocalPt.visit), findsOneWidget);
+      await shot('return');
       await tap(LocalPt.journey);
       await shot('journey');
       await tap(LocalPt.profile);
@@ -123,6 +130,16 @@ void main() {
       expect(book.preferences.routines, ['Chegada', 'Despedida']);
       expect(book.events, hasLength(1));
       expect(book.name, 'Sol');
+      await tap(LocalPt.pausedCount(1));
+      await tap(Catalog.parse(raw).find(109)!.name);
+      expect(book.preferences.suspended, [109]);
+      await tap(LocalPt.save);
+      expect(book.preferences.suspended, isEmpty);
+      expect(
+        Focus.of(t.element(find.text(LocalPt.manageProfile))).hasFocus,
+        isTrue,
+      );
+      await shot('focus');
       await tap(FamilyPt.localOnly);
       expect(book.offerAccount, isFalse);
       for (final title in [
@@ -137,6 +154,10 @@ void main() {
         await t.pumpAndSettle();
         expect(find.byType(ProfileView), findsOneWidget);
       }
+      await tap(LocalPt.reset);
+      await tap(LocalPt.reset);
+      expect(book.preferences.minutes, 0);
+      expect(book.events, hasLength(1));
       await tap(LocalPt.clear);
       await tap(LocalPt.cancel);
       expect(book.events, hasLength(1));

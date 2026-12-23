@@ -228,14 +228,30 @@ Widget _choice(
   required bool selected,
 }) {
   if (!onboarding) return control(title, select, selected: selected);
+  return choiceRow(context, title, select, selected: selected);
+}
+
+Widget choiceRow(
+  BuildContext context,
+  String title,
+  VoidCallback select, {
+  required bool selected,
+  bool multiple = false,
+  Widget? art,
+  String? detail,
+}) {
   final still = MediaQuery.disableAnimationsOf(context);
+  final large = multiple && MediaQuery.textScalerOf(context).scale(16) > 22;
   return MergeSemantics(
     child: Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
+      selected: multiple ? null : selected,
+      checked: multiple ? selected : null,
+      inMutuallyExclusiveGroup: !multiple,
       child: TextButton(
         onPressed: () {
-          if (!still && !selected) HapticFeedback.selectionClick();
+          if (!still && (multiple || !selected)) {
+            HapticFeedback.selectionClick();
+          }
           select();
         },
         style:
@@ -250,7 +266,10 @@ Widget _choice(
                   ? const Color(0xffdde5cd)
                   : const Color(0xfffffdf5),
               minimumSize: const Size(48, 52),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: EdgeInsets.symmetric(
+                horizontal: large ? 8 : 16,
+                vertical: 12,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -271,19 +290,43 @@ Widget _choice(
             ),
         child: Row(
           children: [
+            if (art != null && !large) ...[
+              SizedBox(width: 42, child: art),
+              const SizedBox(width: 10),
+            ],
             Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 17,
-                  height: 1.25,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: large ? 16 : 17,
+                      height: 1.25,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                    ),
+                  ),
+                  if (detail != null)
+                    Text(
+                      detail,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.normal,
+                        color: ink,
+                      ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(width: 8),
             Icon(
-              selected ? Icons.check_circle : Icons.radio_button_unchecked,
+              multiple
+                  ? (selected
+                        ? Icons.check_box_rounded
+                        : Icons.check_box_outline_blank_rounded)
+                  : selected
+                  ? Icons.check_circle
+                  : Icons.radio_button_unchecked,
               size: 22,
             ),
           ],

@@ -382,7 +382,9 @@ abstract final class LocalPt {
   static const unavailablePaused =
       'Há atividades pausadas indisponíveis no catálogo atual.';
   static const resetReview =
-      'Serão redefinidos o tempo, o nível de inglês, o apoio, as rotinas, a personalização e as pausas. As avaliações anteriores deixarão de orientar as sugestões. Os dados da criança, o histórico e o jardim serão mantidos.';
+      'Tempo, inglês, apoio, rotinas e personalização voltam ao padrão. As pausas serão removidas e as avaliações anteriores deixarão de orientar as sugestões.';
+  static const resetKept =
+      'Os dados da criança, o histórico e o progresso no Jardim serão mantidos.';
   static const discardQuestion = 'Descartar as alterações feitas nesta edição?';
   static const discard = 'Descartar alterações';
   static const savingProfile = 'Guardando alterações…';
@@ -412,8 +414,10 @@ abstract final class LocalPt {
   static String pausedCount(int n) => '$pausedActivities · $n';
   static const settings = 'Perfil e preferências';
   static const clear = 'Limpar perfil local';
+  static const clearTitle = 'Apagar perfil deste aparelho?';
+  static const irreversible = 'Esta ação não pode ser desfeita.';
   static const clearWarning =
-      'Apagar o nome, as preferências e todas as práticas deste perfil neste aparelho? O jardim também será apagado. Esta ação não pode ser desfeita.';
+      'Serão apagados os dados da criança, as preferências, o histórico de práticas e avaliações e o progresso no Jardim. O plano semanal voltará ao padrão.';
   static const birth = 'Informar mês e ano';
   static const removeBirth = 'Continuar sem a data';
   static const invalidBirth = 'Informe mês e ano válidos, até o mês atual.';

@@ -59,7 +59,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   Distribution get feed => widget.feed;
   late final Device device = widget.device ?? Device();
   final guideSession = GuideSession();
-  String? visit;
+  ({String phase, String band})? visit;
   int? exploreReturn;
   JourneyReading journeyReading = JourneyReading();
   bool loading = true, failed = false, saved = false;
@@ -291,6 +291,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       failed = result != Outcome.saved;
       if (!failed && destination != null) {
         page = destination!;
+        if (!book.ready) visit = null;
         saved =
             page == _Page.garden &&
             book.events.lastOrNull?.intent == recordingIntent &&
@@ -316,6 +317,9 @@ class _LocalNotebookState extends State<LocalNotebook>
 
   DiaryReading diary = DiaryReading();
   void go(_Page next) {
+    if (page == _Page.profile && next != page) {
+      ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    }
     if (next == _Page.history) diary = DiaryReading();
     setState(() {
       if (next == _Page.today) visit = null;
@@ -612,10 +616,11 @@ class _LocalNotebookState extends State<LocalNotebook>
               book.profile(name, phase, options: options),
           edited: () {
             if (!book.ready || book.open != null) {
+              visit = null;
               refresh();
             } else {
               setState(() {
-                visit = null;
+                if (visit?.phase != book.phaseAt(feed.now())) visit = null;
               });
             }
           },
@@ -683,7 +688,9 @@ class _LocalNotebookState extends State<LocalNotebook>
       ];
     }
     final group = page == _Page.explore
-        ? visit ?? (phase == outside ? ageBands.first : phase)
+        ? visit?.phase == phase
+              ? visit!.band
+              : (phase == outside ? ageBands.first : phase)
         : page == _Page.detail
         ? feed.entries.where((e) => e.id == selected).firstOrNull?.phaseKey ??
               phase
@@ -701,7 +708,7 @@ class _LocalNotebookState extends State<LocalNotebook>
           catalogEmpty: feed.entries.isEmpty,
           select: (band) => setState(() {
             exploreReturn = null;
-            visit = band;
+            visit = (phase: phase, band: band);
           }),
           returnTo: exploreReturn,
           open: open,
