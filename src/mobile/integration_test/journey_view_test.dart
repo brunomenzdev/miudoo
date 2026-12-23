@@ -97,6 +97,8 @@ void main() {
       expect(book.events, hasLength(1));
       await capture('return');
       await tap(catalog.find(111)!.name);
+      await tap(LocalPt.alreadyDone);
+      await tap(LocalPt.today);
       await tap(LocalPt.confirm);
       expect(book.summary.garden.flowered(first.journey), isTrue);
       expect(book.events, hasLength(2));

@@ -79,7 +79,7 @@ void main() {
       expect(book.open, 100);
       final bookmark = storage.raw;
       await tap(pt.supports[1]);
-      expect(find.text(pt.Pt.pause), findsOneWidget);
+      expect(find.text(pt.Pt.participation), findsOneWidget);
       await tap(pt.supports[2]);
       expect(find.text(LocalPt.example), findsOneWidget);
       await tap(LocalPt.pronunciation);
@@ -96,7 +96,9 @@ void main() {
       await launch();
       expect(find.text(LocalPt.today), findsOneWidget);
       await tap(LocalPt.read);
+      await tap(LocalPt.alreadyDone);
       await tap(LocalPt.yesterday);
+      await tap(LocalPt.confirm);
       expect(book.events.single.day, DateTime.utc(2026, 12, 13));
       expect(book.open, isNull);
       await t.pumpWidget(const SizedBox());
@@ -229,10 +231,14 @@ void main() {
         await capture('today');
         await tap(LocalPt.read);
         await capture('detail');
+        await tap(LocalPt.alreadyDone);
+        await tap(LocalPt.today);
         await tap(LocalPt.confirm);
         expect(find.text('Sementes: 8 · Práticas: 1'), findsOneWidget);
         await tap(LocalPt.back);
         await tap(LocalPt.read);
+        await tap(LocalPt.alreadyDone);
+        await tap(LocalPt.today);
         await tap(LocalPt.confirm);
         expect(find.textContaining('Floresceu'), findsOneWidget);
         await capture('garden');

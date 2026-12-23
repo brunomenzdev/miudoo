@@ -16,6 +16,7 @@ import 'local_book.dart';
 import 'onboarding.dart';
 import 'local_pt.dart';
 import 'practice.dart';
+import 'practice_confirmation.dart';
 import 'garden_view.dart';
 import 'history_view.dart';
 import 'weekly.dart';
@@ -57,7 +58,6 @@ class _LocalNotebookState extends State<LocalNotebook>
   LocalBook get book => widget.book;
   Distribution get feed => widget.feed;
   late final Device device = widget.device ?? Device();
-  final journeyIcon = GlobalKey();
   final guideSession = GuideSession();
   String? visit;
   int? exploreReturn;
@@ -69,6 +69,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   bool get availableSelection => feed.entries.any((e) => e.id == selected);
   int? get selected => book.open;
   _Page? destination;
+  String? recordingIntent;
   bool resumed = false;
   bool keepingPage = false;
   bool offer = false;
@@ -215,6 +216,7 @@ class _LocalNotebookState extends State<LocalNotebook>
       failed = false;
       saved = false;
       destination = null;
+      recordingIntent = null;
     });
     expiry?.cancel();
     try {
@@ -262,7 +264,11 @@ class _LocalNotebookState extends State<LocalNotebook>
       failed = result != Outcome.saved;
       if (!failed && destination != null) {
         page = destination!;
-        saved = page == _Page.garden;
+        saved =
+            page == _Page.garden &&
+            book.events.lastOrNull?.intent == recordingIntent &&
+            recordingIntent != null;
+        recordingIntent = null;
         resumed = false;
         destination = null;
       } else if (!failed) {
@@ -310,17 +316,6 @@ class _LocalNotebookState extends State<LocalNotebook>
 
   bool available(Entry item) =>
       feed.entries.any((e) => e.id == item.id && e.version == item.version);
-  Future<void> earlier(Entry entry) async {
-    final date = await pickPracticeDate(context, feed.now());
-    if (!mounted || date == null || !available(entry)) return;
-    final yes = await confirmAction(
-      context,
-      LocalPt.recordOn(entry.name, date),
-      LocalPt.accept,
-    );
-    if (mounted && yes && selected == entry.id) confirm(entry, date: date);
-  }
-
   bool variant(Entry item) =>
       item.variation != null &&
       book.open == item.id &&
@@ -357,6 +352,7 @@ class _LocalNotebookState extends State<LocalNotebook>
             daily.previous == item.id
         ? daily.respond(ReturnAnswer.completed)
         : daily;
+    recordingIntent = event.intent;
     write(() => book.confirm(event, access: next), then: _Page.garden);
   }
 
@@ -565,11 +561,15 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
     if (failed) {
       return [
-        if (garden) const GardenSkeleton(),
+        if (destination == _Page.garden) ...[
+          Focus(autofocus: true, child: heading(LocalPt.checkingRecord, 26)),
+          gap,
+        ],
         live(LocalPt.error),
         control(
           garden ? retry : LocalPt.retry,
           () => book.uncertain ? write(book.retry) : refresh(),
+          primary: destination == _Page.garden,
         ),
       ];
     }
@@ -642,7 +642,6 @@ class _LocalNotebookState extends State<LocalNotebook>
                   event: book.events.last,
                   events: book.events,
                   entries: feed.entries,
-                  destination: journeyIcon,
                 )
               : null,
           offer: offer,
@@ -772,18 +771,26 @@ class _LocalNotebookState extends State<LocalNotebook>
           device: device,
           available: () => available(entry),
           hasEquivalent: rows.any((e) => entry.equivalents.contains(e.id)),
-          registration: [
-            control(
-              LocalPt.confirm,
-              () => confirm(entry),
-              semantics:
-                  '${LocalPt.experienced(entry.name)} ${LocalPt.confirm}',
-            ),
-            control(LocalPt.yesterday, () => confirm(entry, yesterday: true)),
-            control(LocalPt.previousDate, () => earlier(entry)),
-          ],
+          now: feed.now,
+          name: book.name,
+          allowYesterday: true,
+          confirm: (date) {
+            if (selected != entry.id ||
+                guideSession.stageFor(entry) != GuideStage.recording) {
+              return;
+            }
+            confirm(
+              entry,
+              date: date.day,
+              yesterday: date.choice == Registration.yesterday,
+            );
+          },
+          report: guideAction(
+            Icons.flag_outlined,
+            LocalPt.report,
+            () => help(entry),
+          ),
           actions: [
-            guideAction(Icons.flag_outlined, LocalPt.report, () => help(entry)),
             for (final alternative in rows.where(
               (e) => entry.equivalents.contains(e.id),
             ))
@@ -838,7 +845,6 @@ class _LocalNotebookState extends State<LocalNotebook>
               (tabs.contains(page) || page == _Page.garden) &&
               MediaQuery.viewInsetsOf(context).bottom == 0
           ? NotebookNavigation(
-              journeyIcon: journeyIcon,
               current: tabs.indexOf(
                 page == _Page.garden ? _Page.journey : page,
               ),

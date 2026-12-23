@@ -79,6 +79,26 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text(LocalPt.enjoy), findsOneWidget);
       expect(book.events, isEmpty);
+      Future<void> tap(String title) async {
+        final target = find.text(title);
+        await t.ensureVisible(target);
+        await t.pumpAndSettle();
+        await t.tap(target);
+        await t.pumpAndSettle();
+      }
+
+      await tap(LocalPt.returnToRecord);
+      expect(book.events, isEmpty);
+      await tap(LocalPt.notYet);
+      expect(book.events, isEmpty);
+      await tap(LocalPt.beginMoment);
+      await tap(LocalPt.returnToRecord);
+      await tap(LocalPt.confirm);
+      expect(book.events.single.variation, isTrue);
+      expect(find.text(LocalPt.experienceTotal(1)), findsOneWidget);
+      await tap(LocalPt.dismiss);
+      expect(find.text(LocalPt.garden), findsOneWidget);
+      expect(book.events, hasLength(1));
     },
   );
 }

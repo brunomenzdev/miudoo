@@ -8,6 +8,8 @@ import 'assessment.dart';
 import 'assessment_form.dart';
 import 'garden_view.dart';
 import 'preferences.dart';
+import 'practice_confirmation.dart';
+import 'practice.dart';
 import 'private_form.dart';
 import 'review_form.dart';
 import 'weekly.dart';
@@ -135,7 +137,11 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    setState(() => active = state == AppLifecycleState.resumed);
+    setState(() {
+      active = state == AppLifecycleState.resumed;
+      // The shared page unmounts its content in the background.
+      if (!active) confirmedIntent = null;
+    });
     if (active && !busy) {
       run(sync, silent: true);
     }
@@ -780,7 +786,9 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
           ?.list('children')
           .where((c) => c['id'] == client.selected)
           .firstOrNull;
-      if (child != null && SharedHistory(child).receipt(intent) != null) {
+      if (active &&
+          child != null &&
+          SharedHistory(child).receipt(intent) != null) {
         show(_View.garden);
         confirmedIntent = intent;
       }
@@ -1115,57 +1123,80 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
             variation: useVariation,
             toggle: () => setState(() => variation = !variation),
             hasEquivalent: alternatives.isNotEmpty,
-            registration: [
-              gap,
-              label(FamilyPt.people),
-              for (final c in children)
-                if (c == child)
-                  label(c['name'])
-                else if (c['phase'] == child['phase'])
-                  check(
-                    c['name'],
-                    participants.contains(c['id']),
-                    (v) => v
-                        ? participants.add(c['id'])
-                        : participants.remove(c['id']),
-                  ),
-              button(LocalPt.confirm, () async {
-                if (!available()) return;
-                await confirmShared(
-                  entry!,
-                  participants.toList(),
-                  variant: useVariation,
-                );
-              }),
-              button(LocalPt.previousDate, () async {
-                final date = await pickPracticeDate(context, widget.feed.now());
-                if (date != null && available()) {
-                  await dated(
-                    entry!,
-                    participants.toList(),
-                    date,
-                    variant: useVariation,
-                  );
-                }
-              }),
+            now: widget.feed.now,
+            participants: [
+              PracticeParticipants(
+                child: child,
+                children: children,
+                selected: participants,
+                toggle: busy
+                    ? null
+                    : (id, value) => setState(() {
+                        if (value) {
+                          participants.add(id);
+                        } else {
+                          participants.remove(id);
+                        }
+                      }),
+              ),
             ],
-            actions: [
-              option(Icons.flag_outlined, LocalPt.report, () async {
-                final item = entry!;
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => HelpPage(
-                      inbox: HelpInbox(
-                        AccountHelpStorage(client),
-                        client.service,
-                      ),
-                      item: item,
+            confirm: busy
+                ? null
+                : (date) => run(() async {
+                    final item = entry;
+                    if (item == null || !available()) return;
+                    if (date.choice == Registration.calendar &&
+                        !await client.allow(item)) {
+                      message = BillingPt.locked;
+                      return;
+                    }
+                    // A caregiver may return to the instructions during the access check.
+                    if (!mounted ||
+                        guideSession.stageFor(item) != GuideStage.recording) {
+                      return;
+                    }
+                    if (!available() ||
+                        item != entry ||
+                        client.currentId != f['id'] ||
+                        client.selected != child['id'] ||
+                        !participants.contains(child['id']) ||
+                        participants.any(
+                          (id) => !client.snapshot!
+                              .list('children')
+                              .any(
+                                (c) =>
+                                    c['id'] == id &&
+                                    c['phase'] == child['phase'],
+                              ),
+                        )) {
+                      message = FamilyPt.accessChanged;
+                      return;
+                    }
+                    if (date.day.isAfter(civilDay(widget.feed.now()))) return;
+                    await confirmShared(
+                      item,
+                      participants.toList(),
+                      day: date.day,
+                      variant: useVariation,
+                    );
+                  }),
+            report: option(Icons.flag_outlined, LocalPt.report, () async {
+              final item = entry!;
+              await Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => HelpPage(
+                    inbox: HelpInbox(
+                      AccountHelpStorage(client),
+                      client.service,
                     ),
+                    item: item,
                   ),
-                );
-                if (mounted) await sync();
-              }),
+                ),
+              );
+              if (mounted) await sync();
+            }),
+            actions: [
               for (final alternative in alternatives)
                 option(
                   Icons.compare_arrows_rounded,
@@ -1272,4 +1303,38 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+class PracticeParticipants extends StatelessWidget {
+  const PracticeParticipants({
+    super.key,
+    required this.child,
+    required this.children,
+    required this.selected,
+    required this.toggle,
+  });
+  final Json child;
+  final Iterable<Json> children;
+  final Set<String> selected;
+  final void Function(String, bool)? toggle;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      gap,
+      heading(FamilyPt.people, 21),
+      gap,
+      label(child['name']),
+      for (final c in children)
+        if (c['id'] != child['id'] && c['phase'] == child['phase'])
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(c['name']),
+            value: selected.contains(c['id']),
+            onChanged: toggle == null
+                ? null
+                : (v) => toggle!(c['id'], v == true),
+          ),
+    ],
+  );
 }

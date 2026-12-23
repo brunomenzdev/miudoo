@@ -27,12 +27,69 @@ class OnboardingArt extends StatelessWidget {
   }
 }
 
+/// The same carved figures as the introduction, lit by the current routine.
+class FamilyPrint extends StatelessWidget {
+  const FamilyPrint(
+    this.scene, {
+    super.key,
+    this.compact = false,
+    this.celebration,
+    this.repeat = false,
+  });
+  final RoutineScene scene;
+  final bool compact, repeat;
+  final Animation<double>? celebration;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context) || compact;
+    Widget frame(double t) => CustomPaint(
+      painter: _Print(
+        celebration == null ? 0 : 5,
+        t,
+        scene: scene,
+        repeat: repeat,
+      ),
+    );
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: SizedBox(
+          height: compact
+              ? 116
+              : celebration == null
+              ? 260
+              : 214,
+          width: double.infinity,
+          child: still
+              ? frame(1)
+              : celebration != null
+              ? AnimatedBuilder(
+                  animation: celebration!,
+                  builder: (_, _) => frame(celebration!.value),
+                )
+              : TweenAnimationBuilder<double>(
+                  duration: const Duration(milliseconds: 1200),
+                  tween: Tween(begin: 0, end: 1),
+                  builder: (_, t, _) => frame(t),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Print extends CustomPainter {
-  const _Print(this.step, this.t);
+  const _Print(this.step, this.t, {this.scene, this.repeat = false});
+  final RoutineScene? scene;
+  final bool repeat;
   final int step;
   final double t;
   @override
-  bool shouldRepaint(_Print old) => step != old.step || t != old.t;
+  bool shouldRepaint(_Print old) =>
+      step != old.step ||
+      t != old.t ||
+      scene != old.scene ||
+      repeat != old.repeat;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -57,7 +114,7 @@ class _Print extends CustomPainter {
       case 4:
         plate.conversation();
       default:
-        plate.reading(step == 5);
+        plate.reading(step == 5, scene, repeat);
     }
     // Keep the grain inside the silhouette of the sky, off the page margins.
     canvas.clipPath(
@@ -93,10 +150,12 @@ class _Story extends RoutineDrawing {
   double phase(double start, double end) =>
       Interval(start, end, curve: Curves.easeOut).transform(t);
 
-  void reading(bool finale) {
+  void reading(bool finale, RoutineScene? scene, bool repeat) {
     // A window of sky behind the readers, with the sea from the book.
-    oval(170, 132, 139, 116, finale ? skyBlue : solar);
+    final sky = scene?.sky ?? (finale ? skyBlue : solar);
+    oval(170, 132, 139, 116, sky);
     oval(96, 72, 36, 36, finale ? solar : ivory);
+    if (sky == lilac) oval(108, 61, 32, 32, sky);
     for (final (x, y) in [(64.0, 89.0), (267.0, 111.0)]) {
       oval(x, y, 37, 7, ivory);
       oval(x - 9, y - 5, 13, 12, ivory);
@@ -138,7 +197,8 @@ class _Story extends RoutineDrawing {
     c.save();
     c.translate(finale ? 13 : 0, finale ? -6 : 0);
     c.translate(215, 74);
-    c.rotate(finale ? 0.04 : -.13);
+    final lean = scene == null ? 0.0 : .12 * (1 - phase(0, .48));
+    c.rotate((finale ? 0.04 : -.13) + lean);
     c.translate(-215, -74);
     adultFace(smilingEyes: finale);
     c.restore();
@@ -284,6 +344,7 @@ class _Story extends RoutineDrawing {
     star(57, 47, 10 * glow, red);
     star(303, 85, 13 * glow, coral);
     if (finale) {
+      if (repeat) star(25, 92, 8 * glow, blue);
       star(142, 66, 14 * glow, gold);
       star(155, 40, 8 * glow, red);
       star(316, 115, 7 * glow, blue);

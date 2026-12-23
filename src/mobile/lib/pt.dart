@@ -151,8 +151,11 @@ abstract final class Pt {
   static const alternatives = 'Outras atividades';
   static const previousChoice = 'Voltar à escolha anterior';
   static const numberedPause = '3. $pause';
-  static const pause =
-      'Faça uma pausa. A criança pode participar sem falar ou imitar.';
+  static const participation = 'A criança pode participar sem falar ou imitar.';
+  static const pause = 'Faça uma pausa. $participation';
+  // Only omit the generic pause for the complete, known catalog instruction.
+  static String finalStep(String end) =>
+      end == 'e faça uma pausa, sem pedir resposta.' ? participation : pause;
   static const playingAudio = 'Reproduzindo…';
   static const listen = 'Ouvir';
   static const why = 'Por que esta atividade?';

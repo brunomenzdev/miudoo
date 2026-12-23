@@ -8,6 +8,9 @@ import 'field.dart';
 import 'local_pt.dart';
 import 'pt.dart';
 import 'preferences.dart';
+import 'practice_confirmation.dart';
+import 'practice.dart';
+import 'onboarding_art.dart';
 import 'today_view.dart' show MomentButton;
 
 // Retain the off-screen step through a lifecycle refresh without persisting it.
@@ -17,16 +20,22 @@ enum _Audio { idle, playing, completed, failed }
 
 class GuideSession {
   (int, int)? _selection;
+  PracticeDate? _date;
   GuideStage _stage = GuideStage.reading;
 
   GuideStage stageFor(Entry item) =>
       _selection == (item.id, item.version) ? _stage : GuideStage.reading;
-  void select(Entry item, GuideStage stage) {
+  void select(Entry item, GuideStage stage, PracticeDate? date) {
+    assert((stage == GuideStage.recording) == (date != null));
+    _date = date;
     _selection = (item.id, item.version);
     _stage = stage;
   }
 
-  void reset() => _selection = null;
+  void reset() {
+    _selection = null;
+    _date = null;
+  }
 }
 
 class ActivityGuide extends StatefulWidget {
@@ -41,7 +50,12 @@ class ActivityGuide extends StatefulWidget {
     this.level,
     required this.profile,
     required this.back,
-    required this.registration,
+    required this.now,
+    required this.confirm,
+    required this.report,
+    this.name,
+    this.allowYesterday = false,
+    this.participants = const [],
     required this.actions,
     this.resumed = false,
     this.retryCatalog,
@@ -54,7 +68,12 @@ class ActivityGuide extends StatefulWidget {
   final bool resumed;
   final VoidCallback back;
   final VoidCallback? retryCatalog;
-  final List<Widget> registration, actions;
+  final DateTime Function() now;
+  final ValueChanged<PracticeDate>? confirm;
+  final String? name;
+  final bool allowYesterday;
+  final Widget report;
+  final List<Widget> participants, actions;
   final Entry item;
   final GuideSession session;
   final Device device;
@@ -152,10 +171,26 @@ class _ActivityGuideState extends State<ActivityGuide>
     widget.toggle();
   }
 
-  void change([GuideStage stage = GuideStage.reading]) {
+  Future<void> register() async {
+    setState(() => stop());
+    final date = await choosePracticeDate(
+      context,
+      widget.now,
+      yesterday: widget.allowYesterday,
+    );
+    if (mounted && date != null && widget.available()) {
+      change(GuideStage.recording, date);
+    }
+  }
+
+  void change([GuideStage stage = GuideStage.reading, PracticeDate? date]) {
+    if (stage == GuideStage.recording) {
+      if (!widget.available()) return;
+      date ??= (choice: Registration.today, day: civilDay(widget.now()));
+    }
     stop();
     setState(() {
-      widget.session.select(widget.item, stage);
+      widget.session.select(widget.item, stage, date);
     });
     Scrollable.of(context).position.jumpTo(0);
   }
@@ -202,6 +237,10 @@ class _ActivityGuideState extends State<ActivityGuide>
     final inset = EdgeInsets.symmetric(
       horizontal: MediaQuery.sizeOf(context).width < 360 ? 16 : 24,
     );
+    final large = MediaQuery.textScalerOf(context).scale(16) >= 26;
+    final sectionMotion = MediaQuery.disableAnimationsOf(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(duration: enter, curve: Curves.easeOut);
     final title = quiet ? LocalPt.enjoy : item.name;
     final question = LocalPt.experienced(item.name);
     final hasExample = widget.hasEquivalent && item.variation != null;
@@ -256,7 +295,10 @@ class _ActivityGuideState extends State<ActivityGuide>
           ),
         if (widget.visit != null)
           Padding(padding: inset, child: label(widget.visit!)),
-        if (!recording) ActivityScene(scene, quiet: quiet),
+        if (quiet || recording)
+          FamilyPrint(scene, compact: recording)
+        else
+          ActivityScene(scene),
         Padding(
           padding: inset,
           child: Column(
@@ -267,20 +309,35 @@ class _ActivityGuideState extends State<ActivityGuide>
               Focus(
                 key: ValueKey((title, recording)),
                 autofocus: true,
-                child: heading(recording ? question : title, quiet ? 36 : 26),
+                child: heading(
+                  recording ? question : title,
+                  quiet
+                      ? (large ? 23 : 36)
+                      : recording && large
+                      ? 22
+                      : 26,
+                ),
               ),
               if (quiet) ...[
                 gap,
-                const Text(LocalPt.putAway),
+                Text(LocalPt.putAway(widget.name)),
                 space,
                 control(
                   LocalPt.returnToRecord,
                   () => change(GuideStage.recording),
+                  primary: true,
                 ),
                 control(LocalPt.revisit, () => change()),
                 space,
                 care(item),
-              ] else if (!recording) ...[
+              ] else if (recording)
+                PracticeConfirmation(
+                  date: widget.session._date!,
+                  participants: widget.participants,
+                  confirm: widget.confirm,
+                  cancel: change,
+                )
+              else ...[
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 12,
@@ -331,7 +388,11 @@ class _ActivityGuideState extends State<ActivityGuide>
                 if (support == Support.steps) ...[
                   GuideStep(0, Icons.waving_hand_outlined, step),
                   GuideStep(1, Icons.chat_bubble_outline, end),
-                  GuideStep(2, Icons.pause_circle_outline, Pt.pause),
+                  GuideStep(
+                    2,
+                    Icons.pause_circle_outline,
+                    Pt.finalStep(item.end),
+                  ),
                 ] else
                   GuideStep(null, Icons.waving_hand_outlined, '$step $end'),
                 if (hasExample &&
@@ -358,18 +419,18 @@ class _ActivityGuideState extends State<ActivityGuide>
                   if (widget.available()) change(GuideStage.quiet);
                 }),
                 gap,
+                guideAction(
+                  Icons.event_available_outlined,
+                  LocalPt.alreadyDone,
+                  register,
+                ),
+                line(),
                 ExpansionTile(
                   shape: const Border(),
                   tilePadding: EdgeInsets.zero,
                   childrenPadding: const EdgeInsets.only(bottom: 12),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  expansionAnimationStyle:
-                      MediaQuery.disableAnimationsOf(context)
-                      ? AnimationStyle.noAnimation
-                      : const AnimationStyle(
-                          duration: enter,
-                          curve: Curves.easeOut,
-                        ),
+                  expansionAnimationStyle: sectionMotion,
                   title: heading(Pt.why, 21),
                   children: [
                     Text(item.goal),
@@ -379,14 +440,19 @@ class _ActivityGuideState extends State<ActivityGuide>
                     const Text(LocalPt.participation),
                   ],
                 ),
-                gap,
+                if (widget.actions.isNotEmpty) ...[
+                  line(),
+                  ExpansionTile(
+                    shape: const Border(),
+                    tilePadding: EdgeInsets.zero,
+                    expansionAnimationStyle: sectionMotion,
+                    title: heading(LocalPt.options, 21),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: widget.actions,
+                  ),
+                ],
                 line(),
-                space,
-                heading(question, 21),
-              ],
-              if (!quiet) ...[
-                ...widget.registration,
-                if (!recording) ...[gap, line(), gap, ...widget.actions],
+                widget.report,
               ],
               space,
             ],
@@ -466,7 +532,10 @@ class _ExpressionBlock extends StatelessWidget {
             child: TextButton.icon(
               style: TextButton.styleFrom(
                 animationDuration: still ? Duration.zero : brief,
-                minimumSize: const Size(48, 48),
+                minimumSize: Size(
+                  MediaQuery.textScalerOf(context).scale(16) * 14,
+                  48,
+                ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 10,

@@ -53,11 +53,15 @@ void main() {
         await tap(LocalPt.back);
         await tap(LocalPt.explore);
         await tap('Olá');
+        await tap(LocalPt.alreadyDone);
+        await tap(LocalPt.today);
         await tap(LocalPt.confirm);
       }
 
       await launch();
       await tap(LocalPt.read);
+      await tap(LocalPt.alreadyDone);
+      await tap(LocalPt.today);
       await tap(LocalPt.confirm);
       expect(find.text('Sementes: 8 · Práticas: 1'), findsOneWidget);
       await tap(LocalPt.skipGoal);
@@ -74,6 +78,8 @@ void main() {
       await tap(LocalPt.skip);
       expect(book.events, hasLength(3));
       await tap(LocalPt.read);
+      await tap(LocalPt.alreadyDone);
+      await tap(LocalPt.today);
       await tap(LocalPt.confirm);
       expect(find.text('Sementes: 29 · Práticas: 4'), findsOneWidget);
       expect(find.textContaining('Repetições: 2'), findsOneWidget);
@@ -102,7 +108,9 @@ void main() {
       await tap(LocalPt.vary);
       await launch();
       expect(find.text('Good morning!'), findsOneWidget);
+      await tap(LocalPt.alreadyDone);
       await tap(LocalPt.yesterday);
+      await tap(LocalPt.confirm);
       expect(book.events.last.variation, isTrue);
       expect(book.events.last.activity, 100);
       expect(book.summary.garden.distinct, 1);

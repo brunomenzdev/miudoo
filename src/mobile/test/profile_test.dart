@@ -166,6 +166,8 @@ void main() {
       expect(storage.raw, isNot(contains('12/2026')));
       await tap(LocalPt.read);
       expect(find.text(pt.Pt.pause), findsOneWidget);
+      await tap(LocalPt.alreadyDone);
+      await tap(LocalPt.today);
       await tap(LocalPt.confirm);
       await tap(LocalPt.back);
       await tap(LocalPt.profile);
@@ -206,7 +208,12 @@ void main() {
       expect(find.text(pt.supports.first), findsNothing);
       expect(find.text(LocalPt.translation), findsOneWidget);
       await tap(LocalPt.translation);
-      expect(find.byType(ExpansionTile), findsOneWidget);
+      expect(find.byType(ExpansionTile), findsNWidgets(2));
+      expect(find.widgetWithText(ExpansionTile, pt.Pt.why), findsOneWidget);
+      expect(
+        find.widgetWithText(ExpansionTile, LocalPt.options),
+        findsOneWidget,
+      );
       await t.pumpWidget(const SizedBox());
     },
   );

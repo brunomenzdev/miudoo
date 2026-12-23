@@ -20,7 +20,7 @@ abstract final class LocalPt {
   static const grouped = 'Lembretes da conta';
   static String recipient(String family, String name) => '$family · $name';
   static const help = 'Ajuda e proteção';
-  static const report = 'Sinalizar esta ficha';
+  static const report = 'Sinalizar atividade';
   static const helpHint =
       'Canal interno de teste. Escolha o assunto para abrir um pedido sem nome ou dados da criança. Os pedidos ficam neste aparelho até o serviço confirmar o recebimento. Não há atendimento de emergência.';
   static const helpReceipt = 'Caixa de teste';
@@ -206,7 +206,7 @@ abstract final class LocalPt {
   static const history = 'Histórico';
   static const emptyHistory =
       'Quando você confirmar uma vivência, ela aparecerá aqui.';
-  static const previousDate = 'Registrar em outra data';
+  static const previousDate = 'Escolher outra data';
   static const changeDate = 'Corrigir data';
   static const remove = 'Excluir prática';
   static const confirmRemoval = 'Confirmar exclusão';
@@ -398,7 +398,7 @@ abstract final class LocalPt {
   static const change = 'Trocar atividade';
   static const participation =
       'Se vocês adaptaram a proposta ou pararam mais cedo, vale registrar quando houve participação.';
-  static const yesterday = 'Confirmo que realizamos ontem';
+  static const yesterday = 'Ontem';
   static const arrival = 'chegada';
   static const farewell = 'despedida';
   static const bedtime = {'dormir', 'ao dormir', 'noite'};
@@ -436,22 +436,31 @@ abstract final class LocalPt {
     return '${rest[0].toUpperCase()}${rest.substring(1)}';
   }
 
-  static String experienceTotal(int count) =>
-      'Mais uma vivência. Vocês já viveram $count.';
+  static String experienceTotal(int count) => count == 1
+      ? 'A primeira descoberta de vocês!'
+      : 'Mais uma descoberta juntos!';
   static String experienced(String activity) =>
-      'Vocês viveram “$activity” com a criança hoje?';
-  static const confirm = 'Vivemos isso';
-  static const enjoy = 'Aproveitem';
-  static const returnToRecord = 'Já vivemos isso';
-  static const beginMoment = 'Guardar o celular e viver este momento';
+      'Vocês fizeram “$activity” juntos?';
+  static String registrationDate(DateTime day) =>
+      'Registrar a experiência de ${date(day)}';
+  static const confirm = 'Sim, fizemos juntos';
+  static const checkingRecord = 'Vamos conferir o registro?';
+  static const notYet = 'Ainda não';
+  static const enjoy = 'Aproveitem esse momento!';
+  static const returnToRecord = 'Já terminamos';
+  static const beginMoment = 'Começar o momento';
+  static const alreadyDone = 'Já fizemos esta atividade';
+  static const when = 'Quando vocês fizeram?';
+  static const options = 'Outras opções';
   static const localCopy =
       'Não foi possível atualizar. Você pode usar a ficha salva neste aparelho.';
   static const careTitle = 'Cuidados';
   static const revisit = 'Rever atividade';
   static const done = 'Que bom que vocês brincaram juntos!';
   static const reason = 'Uma opção curta da faixa escolhida, sem materiais.';
-  static const putAway =
-      'Guarde o celular. Registre só depois de uma experiência com participação.';
+  static String putAway(String? name) => name == null
+      ? 'Guarde o celular e brinque em família.'
+      : 'Guarde o celular e brinque com $name.';
   static String facts(Entry e) =>
       '${e.minutes} min · ${e.routine} · ${e.materials}';
   static String total(Garden g) =>

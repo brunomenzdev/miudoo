@@ -86,6 +86,8 @@ void main() {
     await capture(9);
     await tap(LocalPt.previous);
     await tap(LocalPt.read);
+    await tap(LocalPt.alreadyDone);
+    await tap(LocalPt.today);
     await tap(LocalPt.confirm);
     await tap(LocalPt.back);
     await capture(10);

@@ -9,11 +9,14 @@ import 'package:caderno/activity_receipt.dart';
 import 'package:caderno/activity_scene.dart';
 import 'package:caderno/catalog.dart';
 import 'package:caderno/distribution.dart';
+import 'package:caderno/family_page.dart';
 import 'package:caderno/local_book.dart';
 import 'package:caderno/local_notebook.dart';
 import 'package:caderno/local_pt.dart';
 import 'package:caderno/main.dart' show notebookTheme;
 import 'package:caderno/preferences.dart';
+import 'package:caderno/practice_confirmation.dart';
+import 'package:caderno/onboarding_art.dart';
 import 'package:caderno/pt.dart' as pt;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -31,6 +34,7 @@ Future<LocalBook> launch(
   double width = 390,
   double height = 844,
   int id = 101,
+  String nickname = 'Lua',
   EnglishLevel? level,
   double scale = 1,
   bool still = false,
@@ -45,32 +49,40 @@ Future<LocalBook> launch(
   final raw = File('android/app/src/debug/assets/internal.json')
       .readAsStringSync();
   final entry = Catalog.parse(raw).find(id)!;
-  await book.profile('Lua', entry.phaseKey, options: Preferences(level: level));
+  await book.profile(
+    nickname,
+    entry.phaseKey,
+    options: Preferences(level: level),
+  );
   await book.bookmark(id);
   await t.pumpWidget(
     RepaintBoundary(
       key: screen,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
+        locale: const Locale('pt', 'BR'),
+        supportedLocales: const [Locale('pt', 'BR')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: notebookTheme(),
-        home: MediaQuery(
+        builder: (_, child) => MediaQuery(
           data: MediaQueryData.fromView(t.view).copyWith(
             disableAnimations: still,
             textScaler: TextScaler.linear(scale),
           ),
-          child: LocalNotebook(
-            device: voice ?? FakeDevice(),
-            book: book,
-            feed: Distribution(
-              cache: FakeDevice(),
-              internal: true,
-              seed: () async => raw,
-              source: () async =>
-                  offline ? throw const SocketException('offline') : null,
-              clock: () => DateTime.utc(2026, 12, 19),
-            ),
-            legacy: const SizedBox(),
+          child: child!,
+        ),
+        home: LocalNotebook(
+          device: voice ?? FakeDevice(),
+          book: book,
+          feed: Distribution(
+            cache: FakeDevice(),
+            internal: true,
+            seed: () async => raw,
+            source: () async =>
+                offline ? throw const SocketException('offline') : null,
+            clock: () => DateTime.utc(2026, 12, 19),
           ),
+          legacy: const SizedBox(),
         ),
       ),
     ),
@@ -92,7 +104,9 @@ Future<void> shot(WidgetTester t, String name) async {
   await t.runAsync(() async {
     final image = await layer.toImage();
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    await File('../../.scratch/activity-$capture-$name.png')
+    final dir = Directory('../../.scratch/$capture')
+      ..createSync(recursive: true);
+    await File('${dir.path}/activity-$name.png')
         .writeAsBytes(data!.buffer.asUint8List());
     image.dispose();
   });
@@ -133,6 +147,65 @@ class PendingVoice extends FakeDevice {
   Future<void> stop() async {
     stops++;
   }
+}
+
+Future<void> sharedGuide(WidgetTester t) async {
+  final item = Catalog.parse(
+    File('android/app/src/debug/assets/internal.json').readAsStringSync(),
+  ).find(101)!;
+  final session = GuideSession();
+  final selected = {'a'};
+  final children = <Json>[
+    {'id': 'a', 'name': 'Lua', 'phase': '6-11'},
+    {'id': 'b', 'name': 'Mar', 'phase': '6-11'},
+    {'id': 'c', 'name': 'Sol', 'phase': '12-23'},
+  ];
+  await t.pumpWidget(
+    RepaintBoundary(
+      key: screen,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: notebookTheme(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: StatefulBuilder(
+              builder: (_, update) => ActivityGuide(
+                item: item,
+                session: session,
+                device: FakeDevice(),
+                available: () => true,
+                hasEquivalent: false,
+                initial: Support.direct,
+                profile: 'Lua · 6–11 meses',
+                back: () {},
+                now: () => DateTime(2026, 12, 19),
+                confirm: (_) => expect(selected, {'a', 'b'}),
+                report: const SizedBox(),
+                actions: const [],
+                variation: false,
+                toggle: () {},
+                participants: [
+                  PracticeParticipants(
+                    child: children.first,
+                    children: children,
+                    selected: selected,
+                    toggle: (id, v) => update(() {
+                      if (v) {
+                        selected.add(id);
+                      } else {
+                        selected.remove(id);
+                      }
+                    }),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await t.pumpAndSettle();
 }
 
 void main() {
@@ -227,7 +300,9 @@ void main() {
                   initial: Support.steps,
                   profile: 'Lua',
                   back: () {},
-                  registration: const [],
+                  now: DateTime.now,
+                  confirm: null,
+                  report: const SizedBox(),
                   actions: const [],
                   variation: false,
                   toggle: () {},
@@ -274,7 +349,9 @@ void main() {
               initial: Support.direct,
               profile: 'Lua',
               back: () {},
-              registration: const [],
+              now: DateTime.now,
+              confirm: null,
+              report: const SizedBox(),
               actions: const [],
               variation: true,
               toggle: () {},
@@ -442,27 +519,31 @@ void main() {
         isTrue,
       );
       expect(find.text(LocalPt.experienceTotal(1)), findsOneWidget);
-      expect(find.byType(ActivityScene), still ? findsNothing : findsOneWidget);
+      expect(find.byType(FamilyPrint), findsOneWidget);
       await expectLater(
         find.byKey(screen),
         matchesGoldenFile('goldens/activity-saved-$mode.png'),
       );
       await t.pumpAndSettle();
+      t.element(receipt).markNeedsBuild();
+      await t.pumpAndSettle();
+      expect(impacts, hasLength(still ? 0 : 1));
       expect(find.text(LocalPt.experienceTotal(1)), findsOneWidget);
       await tap(t, LocalPt.back);
       await tap(t, LocalPt.explore);
       await tap(t, 'Bom dia');
       expect(receipt, findsNothing);
+      await tap(t, LocalPt.alreadyDone);
+      await tap(t, LocalPt.today);
       await tap(t, LocalPt.confirm);
       expect(find.text(LocalPt.experienceTotal(2)), findsOneWidget);
       expect(book.events.last.activity, 101);
       expect(impacts, hasLength(still ? 0 : 2));
-      if (!still) {
-        expect(
-          t.widget<ActivityScene>(find.byType(ActivityScene)).repeat,
-          isTrue,
-        );
-      }
+      expect(t.widget<FamilyPrint>(find.byType(FamilyPrint)).repeat, isTrue);
+      await tap(t, LocalPt.journey);
+      await tap(t, LocalPt.garden);
+      expect(receipt, findsNothing);
+      expect(impacts, hasLength(still ? 0 : 2));
       await t.pumpWidget(const SizedBox());
     });
   }
@@ -473,6 +554,8 @@ void main() {
       final book = await launch(t, storage);
       storage.gate = Completer<void>()..complete();
       storage.lost = true;
+      await tap(t, LocalPt.alreadyDone);
+      await tap(t, LocalPt.today);
       await tap(t, LocalPt.confirm);
       expect(book.uncertain, isTrue);
       expect(find.byType(ActivityReceipt), findsNothing);
@@ -530,6 +613,167 @@ void main() {
     });
   }
 
+  test(
+    'all draft step endings retain participation and exactly one final pause',
+    () {
+      final entries = Catalog.parse(
+        File('android/app/src/debug/assets/internal.json').readAsStringSync(),
+      ).entries;
+      expect(entries, hasLength(32));
+      for (final item in entries) {
+        final steps = '${LocalPt.nextStep(item)} ${pt.Pt.finalStep(item.end)}';
+        expect('Faça uma pausa'.allMatches(steps), hasLength(1));
+        expect(steps, contains(pt.Pt.participation));
+      }
+      expect(pt.Pt.finalStep('another instruction'), pt.Pt.pause);
+    },
+  );
+
+  for (final width in [320.0, 360.0, 390.0, 430.0]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('moment, consent and cancellation at $width × $scale', (
+        t,
+      ) async {
+        final book = await launch(
+          t,
+          FakeDevice(),
+          width: width,
+          scale: scale,
+          still: true,
+        );
+        await tap(t, LocalPt.alreadyDone);
+        await tap(t, LocalPt.cancel);
+        await tap(t, LocalPt.beginMoment);
+        expect(find.text(LocalPt.putAway('Lua')), findsOneWidget);
+        expect(Focus.of(t.element(find.text(LocalPt.enjoy))).hasFocus, isTrue);
+        await tap(t, LocalPt.returnToRecord);
+        expect(
+          find.text(LocalPt.registrationDate(DateTime.utc(2026, 12, 19))),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsLabel(LocalPt.confirm), findsOneWidget);
+        final stale = t.widget<PracticeConfirmation>(
+          find.byType(PracticeConfirmation),
+        );
+        await tap(t, LocalPt.notYet);
+        stale.confirm!(stale.date);
+        await t.pumpAndSettle();
+        expect(book.events, isEmpty);
+        expect(find.byType(ActivityReceipt), findsNothing);
+        await tap(t, LocalPt.options);
+        expect(find.text(LocalPt.change), findsOneWidget);
+        await tap(t, LocalPt.alreadyDone);
+        await tap(t, LocalPt.yesterday);
+        await tap(t, LocalPt.confirm);
+        expect(book.events.single.day, DateTime.utc(2026, 12, 18));
+        await tap(t, LocalPt.dismiss);
+        expect(find.byType(ActivityReceipt), findsNothing);
+        await tap(t, LocalPt.journey);
+        await tap(t, LocalPt.history);
+        await tap(t, LocalPt.evaluate);
+        await tap(t, LocalPt.unknown);
+        await tap(t, LocalPt.cancel);
+        expect(book.ratings, isEmpty);
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
+  }
+
+  testWidgets('closing during save never replays the receipt on restart', (
+    t,
+  ) async {
+    final storage = DelayedStorage();
+    final book = await launch(t, storage, nickname: 'Maria Flor de Almeida');
+    await tap(t, LocalPt.beginMoment);
+    expect(find.text(LocalPt.putAway(book.name)), findsOneWidget);
+    await tap(t, LocalPt.returnToRecord);
+    storage.gate = Completer<void>();
+    await tap(t, LocalPt.confirm);
+    expect(find.byType(ActivityReceipt), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    storage.gate!.complete();
+    await t.pumpAndSettle();
+    final reopened = LocalBook(storage);
+    await reopened.load();
+    expect(reopened.events.single.intent, book.events.single.intent);
+    expect(storage.writes, 1);
+    expect(reopened.open, isNull);
+  });
+
+  testWidgets('calendar, failure, retry and optional assessment persist once', (
+    t,
+  ) async {
+    final storage = FakeDevice();
+    final book = await launch(t, storage);
+    await tap(t, LocalPt.alreadyDone);
+    await tap(t, LocalPt.previousDate);
+    await t.tap(
+      find.descendant(
+        of: find.byType(DatePickerDialog),
+        matching: find.text(LocalPt.cancel),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(book.events, isEmpty);
+    await tap(t, LocalPt.alreadyDone);
+    await tap(t, LocalPt.previousDate);
+    final calendar = t.widget<DatePickerDialog>(find.byType(DatePickerDialog));
+    expect(calendar.lastDate, DateTime(2026, 12, 19));
+    await tap(t, '12');
+    await tap(t, 'OK');
+    expect(
+      find.text(LocalPt.registrationDate(DateTime(2026, 12, 12))),
+      findsOneWidget,
+    );
+    expect(book.events, isEmpty);
+    storage.unavailable = true;
+    await tap(t, LocalPt.accept);
+    expect(find.byType(ActivityReceipt), findsNothing);
+    expect(book.events, isEmpty);
+    storage.unavailable = false;
+    await tap(t, pt.retry);
+    expect(book.events.single.day, DateTime.utc(2026, 12, 12));
+    await tap(t, LocalPt.journey);
+    await tap(t, LocalPt.history);
+    await tap(t, LocalPt.evaluate);
+    await tap(t, '4');
+    await tap(t, '4');
+    await tap(t, LocalPt.unknown);
+    await tap(t, LocalPt.saveAssessment);
+    final reopened = LocalBook(storage);
+    await reopened.load();
+    expect(reopened.events.single.intent, book.events.single.intent);
+    expect(reopened.ratings.values.single.toJson(), {'participation': 6});
+    await tap(t, LocalPt.editAssessment);
+    await tap(t, LocalPt.cancel);
+    expect(book.ratings.values.single.participation, 6);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'shared confirmation keeps the primary child and only eligible peers',
+    (t) async {
+      await sharedGuide(t);
+      await tap(t, LocalPt.alreadyDone);
+      expect(find.text(LocalPt.yesterday), findsNothing);
+      await tap(t, LocalPt.today);
+      expect(find.text('Lua'), findsOneWidget);
+      expect(find.text('Sol'), findsNothing);
+      await tap(t, 'Mar');
+      expect(
+        t.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+        isTrue,
+      );
+      await tap(t, LocalPt.notYet);
+      await tap(t, LocalPt.beginMoment);
+      expect(find.text(LocalPt.putAway(null)), findsOneWidget);
+      await tap(t, LocalPt.returnToRecord);
+      await tap(t, LocalPt.confirm);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
   if (capture.isNotEmpty) {
     testWidgets('activity screenshots', (t) async {
       await t.runAsync(() async {
@@ -552,27 +796,84 @@ void main() {
       });
       await launch(t, FakeDevice());
       await shot(t, 'open');
-      await t.tap(find.text(LocalPt.pronunciation));
+      await t.ensureVisible(find.text(LocalPt.report));
       await t.pumpAndSettle();
+      await shot(t, 'preparation');
+      await tap(t, LocalPt.pronunciation);
       await shot(t, 'audio-error');
-      await t.ensureVisible(find.text(LocalPt.confirm));
+      await t.ensureVisible(find.text(LocalPt.report));
       await t.pumpAndSettle();
       await shot(t, 'care');
-      await tap(t, LocalPt.beginMoment);
+      await tap(t, LocalPt.alreadyDone);
+      await shot(t, 'direct');
+      await tap(t, LocalPt.previousDate);
+      await tap(t, '12');
+      await shot(t, 'calendar');
+      await tap(t, 'OK');
+      await shot(t, 'dated');
+      await tap(t, LocalPt.notYet);
+      await t.ensureVisible(find.text(LocalPt.beginMoment));
+      await t.pumpAndSettle();
+      await t.tap(find.text(LocalPt.beginMoment));
+      await t.pump();
+      Future<void> frames(String name) async {
+        for (var i = 0; i < 30; i++) {
+          await shot(t, '$name-$i');
+          await t.pump(const Duration(milliseconds: 40));
+        }
+      }
+
+      await frames('moment');
+      await t.pumpAndSettle();
       await shot(t, 'quiet');
       await tap(t, LocalPt.returnToRecord);
       await shot(t, 'question');
       await t.tap(find.text(LocalPt.confirm));
       await t.pump();
       await t.pump();
-      await t.pump(const Duration(milliseconds: 600));
-      await shot(t, 'saved');
-      await t.pump(const Duration(milliseconds: 350));
-      await shot(t, 'seal');
+      await frames('celebration');
       await t.pumpAndSettle();
       await shot(t, 'summary');
+      await tap(t, LocalPt.dismiss);
+      await t.ensureVisible(find.text(LocalPt.back));
+      await t.pumpAndSettle();
+      await shot(t, 'garden');
+      await tap(t, LocalPt.journey);
+      await tap(t, LocalPt.history);
+      await tap(t, LocalPt.evaluate);
+      await tap(t, '4');
+      await t.ensureVisible(find.text(LocalPt.evaluate).last);
+      await t.pumpAndSettle();
+      await shot(t, 'assessment');
+      await t.ensureVisible(find.text(LocalPt.cancel).last);
+      await t.pumpAndSettle();
+      await shot(t, 'assessment-bottom');
+      await tap(t, LocalPt.cancel);
+      await tap(t, LocalPt.back);
+      await tap(t, LocalPt.explore);
+      await tap(t, 'Bom dia');
+      await tap(t, LocalPt.alreadyDone);
+      await tap(t, LocalPt.today);
+      await tap(t, LocalPt.confirm);
+      await shot(t, 'repeat');
+      await t.pumpWidget(const SizedBox());
+      final storage = FakeDevice();
+      await launch(t, storage);
+      await tap(t, LocalPt.alreadyDone);
+      await tap(t, LocalPt.today);
+      storage.unavailable = true;
+      await tap(t, LocalPt.confirm);
+      await shot(t, 'failure');
+      await t.pumpWidget(const SizedBox());
+      await sharedGuide(t);
+      await tap(t, LocalPt.alreadyDone);
+      await tap(t, LocalPt.today);
+      await tap(t, 'Mar');
+      await shot(t, 'participants');
       await t.pumpWidget(const SizedBox());
       await launch(t, FakeDevice(), still: true);
+      await tap(t, LocalPt.alreadyDone);
+      await tap(t, LocalPt.today);
       await tap(t, LocalPt.confirm);
       await shot(t, 'still');
       await t.pumpWidget(const SizedBox());
@@ -582,6 +883,19 @@ void main() {
         await t.ensureVisible(find.textContaining('Pare se'));
         await t.pumpAndSettle();
         await shot(t, 'care-$width');
+        await tap(t, LocalPt.beginMoment);
+        await shot(t, 'quiet-$width');
+        await tap(t, LocalPt.returnToRecord);
+        await shot(t, 'question-$width');
+        await tap(t, LocalPt.notYet);
+        await tap(t, LocalPt.alreadyDone);
+        await shot(t, 'direct-$width');
+        await tap(t, LocalPt.today);
+        await tap(t, LocalPt.confirm);
+        await tap(t, LocalPt.journey);
+        await tap(t, LocalPt.history);
+        await tap(t, LocalPt.evaluate);
+        await shot(t, 'assessment-$width');
         await t.pumpWidget(const SizedBox());
       }
     });

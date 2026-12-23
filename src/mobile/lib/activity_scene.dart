@@ -15,55 +15,31 @@ extension ActivityArt on Entry {
 }
 
 class ActivityScene extends StatelessWidget {
-  const ActivityScene(
-    this.scene, {
-    super.key,
-    this.quiet = false,
-    this.celebration,
-    this.phrase,
-    this.repeat = false,
-  });
+  const ActivityScene(this.scene, {super.key});
   final ActivityRoutine scene;
-  final bool quiet, repeat;
-  final Animation<double>? celebration;
-  final String? phrase;
   @override
   Widget build(BuildContext context) {
-    final reading = !quiet && celebration == null;
-    final height = reading
-        ? (MediaQuery.sizeOf(context).width * .4).clamp(110.0, 170.0)
-        : 200.0;
+    final height = (MediaQuery.sizeOf(context).width * .4).clamp(110.0, 170.0);
     Widget paint(Animation<double> time) => RepaintBoundary(
       child: CustomPaint(
         size: Size(double.infinity, height),
-        painter: _Print(scene, time, quiet, phrase, repeat),
+        painter: _Print(scene, time),
       ),
     );
     return ExcludeSemantics(
       child: ClipRect(
-        child: AnimatedOpacity(
-          opacity: quiet ? .64 : 1,
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : settle,
-          child: celebration != null
-              ? paint(celebration!)
-              : quiet || MediaQuery.disableAnimationsOf(context)
-              ? paint(const AlwaysStoppedAnimation(.5))
-              : ActivityMotion(builder: paint),
-        ),
+        child: MediaQuery.disableAnimationsOf(context)
+            ? paint(const AlwaysStoppedAnimation(.5))
+            : ActivityMotion(builder: paint),
       ),
     );
   }
 }
 
 class _Print extends CustomPainter {
-  _Print(this.scene, this.clock, this.quiet, this.phrase, this.repeat)
-    : super(repaint: clock);
+  _Print(this.scene, this.clock) : super(repaint: clock);
   final ActivityRoutine scene;
   final Animation<double> clock;
-  final bool quiet, repeat;
-  final String? phrase;
   static const sun = Color(0xffe8a15c),
       honey = Color(0xfff7d58b),
       blue = Color(0xff97c8c6),
@@ -84,24 +60,15 @@ class _Print extends CustomPainter {
     ..color = color
     ..strokeWidth = w;
   @override
-  bool shouldRepaint(_Print old) =>
-      scene != old.scene ||
-      clock != old.clock ||
-      quiet != old.quiet ||
-      phrase != old.phrase ||
-      repeat != old.repeat;
+  bool shouldRepaint(_Print old) => scene != old.scene || clock != old.clock;
 
   @override
   void paint(Canvas c, Size size) {
-    if (!quiet && phrase == null) {
-      final scale = min(size.width / 390, size.height / 200);
-      c.translate((size.width - 390 * scale) / 2, size.height - 200 * scale);
-      c.scale(scale);
-    } else {
-      c.scale(size.width / 390, size.height / 200);
-    }
+    final scale = min(size.width / 390, size.height / 200);
+    c.translate((size.width - 390 * scale) / 2, size.height - 200 * scale);
+    c.scale(scale);
     final t = clock.value, night = scene == ActivityRoutine.night;
-    final sway = quiet ? 0.0 : sin(pi * (t - .5));
+    final sway = sin(pi * (t - .5));
     final sky = night
         ? green
         : scene == ActivityRoutine.bath
@@ -352,10 +319,7 @@ class _Print extends CustomPainter {
       c.save();
       c.translate(baby ? 306 : 79, 211);
       if (baby) c.scale(-.76, .76);
-      c.rotate(
-        (baby ? .43 : .25) +
-            (baby && phrase != null ? .26 * sin(t * pi * 4) : 0),
-      );
+      c.rotate(baby ? .43 : .25);
       // Palm silhouette, staggered fingertips, thumb and wrist.
       shape(
         Path()
@@ -407,37 +371,5 @@ class _Print extends CustomPainter {
       grain,
       stroke(const Color(0x2526392d), .9),
     );
-    if (phrase != null && t < 1) {
-      final fade = (1 - (t - .55) / .45).clamp(0.0, 1.0);
-      final word = TextPainter(
-        text: TextSpan(
-          text: phrase,
-          style: serif(25).copyWith(
-            fontStyle: FontStyle.italic,
-            color: green.withValues(alpha: fade),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout(maxWidth: 300);
-      final pos = Offset(195 - word.width / 2, 42 - 15 * t);
-      c.drawRRect(
-        RRect.fromRectAndRadius(
-          (pos & word.size).inflate(8),
-          const Radius.circular(16),
-        ),
-        fill(paper.withValues(alpha: fade)),
-      );
-      word.paint(c, pos);
-      word.dispose();
-      for (int i = 0; i < 10; i++) {
-        final a = i * pi / 5 + (repeat ? .34 : 0);
-        star(
-          195 + cos(a) * (54 + 75 * t),
-          57 + sin(a) * 46 * t,
-          10 * sin(t * pi),
-          sun,
-        );
-      }
-    }
   }
 }

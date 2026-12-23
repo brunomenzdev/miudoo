@@ -13,6 +13,7 @@ Future<Assessment?> editAssessment(BuildContext context, Assessment? value) {
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, update) {
+        final large = MediaQuery.textScalerOf(context).scale(16) >= 26;
         Widget question(
           String title,
           List<String> labels,
@@ -21,8 +22,10 @@ Future<Assessment?> editAssessment(BuildContext context, Assessment? value) {
         ) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            space,
+            line(),
             gap,
-            label(title),
+            heading(title, large ? 19 : 21),
             gap,
             choices(
               labels,
@@ -38,11 +41,20 @@ Future<Assessment?> editAssessment(BuildContext context, Assessment? value) {
             ? 1
             : 2;
         return AlertDialog(
+          backgroundColor: paper,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          contentPadding: EdgeInsets.all(large ? 14 : 20),
           scrollable: true,
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              heading(LocalPt.evaluate, 24),
+              Focus(
+                autofocus: true,
+                child: heading(LocalPt.evaluate, large ? 21 : 27),
+              ),
               gap,
               const Text(LocalPt.visibility),
               gap,
