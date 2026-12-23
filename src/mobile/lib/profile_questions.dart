@@ -41,9 +41,7 @@ class NicknameInput extends StatelessWidget {
     decoration: InputDecoration(
       labelText: LocalPt.name,
       counterText: '',
-      prefixIcon: Icon(
-        submit == null ? Icons.spa_outlined : Icons.chat_bubble_outline,
-      ),
+      prefixIcon: const Icon(Icons.chat_bubble_outline),
     ),
     onChanged: (_) => changed(),
   );
@@ -59,7 +57,14 @@ class BirthChoice {
 }
 
 class BirthInput extends StatelessWidget {
-  const BirthInput(this.choice, this.now, this.changed, {super.key});
+  const BirthInput(
+    this.choice,
+    this.now,
+    this.changed, {
+    super.key,
+    this.showCheck = false,
+  });
+  final bool showCheck;
   final BirthChoice choice;
   final DateTime now;
   final VoidCallback changed;
@@ -87,6 +92,9 @@ class BirthInput extends StatelessWidget {
               return ListTile(
                 title: Text(title(number)),
                 selected: number == value,
+                trailing: showCheck && number == value
+                    ? const Icon(Icons.check)
+                    : null,
                 onTap: () => Navigator.pop(context, number),
               );
             },

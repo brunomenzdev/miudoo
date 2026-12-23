@@ -22,7 +22,7 @@ import 'history_view.dart';
 import 'diary.dart';
 import 'weekly.dart';
 import 'preferences.dart';
-import 'profile_form.dart';
+import 'profile_view.dart';
 import 'daily.dart';
 import 'suggestion.dart';
 import 'today_controls.dart';
@@ -34,7 +34,6 @@ import 'help_inbox.dart';
 import 'family_page.dart';
 import 'family_pt.dart';
 import 'privacy_page.dart';
-import 'privacy_pt.dart';
 
 enum _Page { today, explore, detail, garden, history, profile, journey }
 
@@ -65,6 +64,14 @@ class _LocalNotebookState extends State<LocalNotebook>
   JourneyReading journeyReading = JourneyReading();
   bool loading = true, failed = false, saved = false;
   _Page page = _Page.today, origin = _Page.today;
+  final profileChanges = ValueNotifier(0);
+  void updateProfile() {
+    if (mounted && page == _Page.profile) {
+      profileChanges.value++;
+      setState(() {});
+    }
+  }
+
   Timer? expiry, poll, midnight;
   bool active = true, resumePending = false;
   bool get availableSelection => feed.entries.any((e) => e.id == selected);
@@ -120,6 +127,7 @@ class _LocalNotebookState extends State<LocalNotebook>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    profileChanges.dispose();
     expiry?.cancel();
     poll?.cancel();
     midnight?.cancel();
@@ -130,7 +138,12 @@ class _LocalNotebookState extends State<LocalNotebook>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     active = state == AppLifecycleState.resumed;
     if (active && !failed) {
-      if (!book.ready || page == _Page.profile) return;
+      if (!book.ready) return;
+      if (page == _Page.profile) {
+        scheduleExpiry();
+        updateProfile();
+        return;
+      }
       if (loading || feed.checking) {
         resumePending = true;
       } else {
@@ -146,11 +159,10 @@ class _LocalNotebookState extends State<LocalNotebook>
         ? DateTime.utc(now.year, now.month, now.day + 1)
         : DateTime(now.year, now.month, now.day + 1);
     midnight = Timer(tomorrow.difference(now), () {
-      if (!mounted ||
-          !active ||
-          failed ||
-          !book.ready ||
-          page == _Page.profile) {
+      if (!mounted || !active || failed || !book.ready) return;
+      if (page == _Page.profile) {
+        updateProfile();
+        scheduleExpiry();
         return;
       }
       if (loading || feed.checking) {
@@ -162,7 +174,13 @@ class _LocalNotebookState extends State<LocalNotebook>
     expiry?.cancel();
     if (!feed.expired) {
       expiry = Timer(feed.remaining, () {
-        if (mounted) setState(() {});
+        if (mounted) {
+          if (page == _Page.profile) {
+            updateProfile();
+          } else {
+            setState(() {});
+          }
+        }
       });
     }
   }
@@ -175,7 +193,11 @@ class _LocalNotebookState extends State<LocalNotebook>
         !feed.checking &&
         !failed) {
       resumePending = false;
-      refresh();
+      if (page == _Page.profile) {
+        updateProfile();
+      } else {
+        refresh();
+      }
     }
   }
 
@@ -199,7 +221,11 @@ class _LocalNotebookState extends State<LocalNotebook>
     if (version != feed.version ||
         expired != feed.expired ||
         rejected != feed.rejected) {
-      setState(() {});
+      if (page == _Page.profile) {
+        updateProfile();
+      } else {
+        setState(() {});
+      }
       if (page == _Page.today && book.ready && !loading && !failed) {
         changeToday(access);
       }
@@ -578,54 +604,43 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
     if (page == _Page.profile) {
       return [
-        if (book.events.isNotEmpty) control(LocalPt.reminders, reminders),
-
-        if (book.offerAccount) ...[
-          gap,
-          line(),
-          gap,
-          heading(FamilyPt.accountOffer, 22),
-          gap,
-          const Text(FamilyPt.accountBenefit),
-        ],
-        control(FamilyPt.title, () async {
-          if (book.offerAccount) {
-            await write(book.dismissAccountOffer);
-            if (!mounted || failed) return;
-          }
-          if (!context.mounted) return;
-          await Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => FamilyPage(book, feed)),
-          );
-        }),
-        if (book.offerAccount) ...[
-          control(FamilyPt.localOnly, () => write(book.dismissAccountOffer)),
-          gap,
-          line(),
-          gap,
-        ],
-        control(
-          PrivacyPt.title,
-          () => Navigator.push(
+        ProfileView(
+          book: book,
+          feed: feed,
+          changes: profileChanges,
+          save: (name, phase, options) =>
+              book.profile(name, phase, options: options),
+          edited: () {
+            if (!book.ready || book.open != null) {
+              refresh();
+            } else {
+              setState(() {
+                visit = null;
+              });
+            }
+          },
+          family: () async {
+            if (book.offerAccount) {
+              await write(book.dismissAccountOffer, keep: _Page.profile);
+              if (!mounted || failed) return;
+            }
+            if (!context.mounted) return;
+            await Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => FamilyPage(book, feed)),
+            );
+          },
+          dismiss: () => write(book.dismissAccountOffer, keep: _Page.profile),
+          privacy: () => Navigator.push(
             context,
             MaterialPageRoute<void>(builder: (_) => PrivacyPage(book)),
           ),
-        ),
-        control(LocalPt.help, () => help()),
-        legacy(),
-        space,
-        ProfileForm(
-          book: book,
-          now: feed.now,
-          entries: feed.entries,
-          save: (name, phase, options) => write(
-            () => book.profile(name, phase, options: options),
-            then: _Page.today,
-          ),
+          reminders: reminders,
+          help: () => help(),
+          legacy: legacy(),
+          back: back,
           clear: () => write(book.clear, then: _Page.today),
         ),
-        control(LocalPt.back, back),
       ];
     }
 
@@ -885,7 +900,14 @@ class _LocalNotebookState extends State<LocalNotebook>
                 absorbing: loading,
                 child: SingleChildScrollView(
                   key: ValueKey((page, book.ready, loading && !keepingPage)),
-                  padding: page == _Page.journey || page == _Page.history
+                  padding: page == _Page.profile
+                      ? EdgeInsets.fromLTRB(
+                          MediaQuery.sizeOf(context).width < 360 ? 16 : 24,
+                          16,
+                          MediaQuery.sizeOf(context).width < 360 ? 16 : 24,
+                          24,
+                        )
+                      : page == _Page.journey || page == _Page.history
                       ? const EdgeInsets.fromLTRB(20, 14, 20, 24)
                       : page == _Page.explore
                       ? const EdgeInsets.fromLTRB(16, 18, 16, 24)

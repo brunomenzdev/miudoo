@@ -155,6 +155,7 @@ void main() {
       expect(find.text(LocalPt.visit), findsOneWidget);
       await tap(LocalPt.back);
       await tap(LocalPt.profile);
+      await tap(LocalPt.editProfile);
       await tap(LocalPt.removeBirth);
       await tap(LocalPt.band('24-35'));
       await tap(LocalPt.save);
@@ -171,10 +172,11 @@ void main() {
       await tap(LocalPt.confirm);
       await tap(LocalPt.back);
       await tap(LocalPt.profile);
+      await tap(LocalPt.editProfile);
       await tap(LocalPt.band('36-47'));
       await tap(LocalPt.save);
       expect(book.events, hasLength(1));
-      await tap(LocalPt.profile);
+      expect(find.text(LocalPt.experience), findsOneWidget);
       await tap(LocalPt.clear);
       await tap(LocalPt.cancel);
       expect(book.events, hasLength(1));
@@ -202,8 +204,10 @@ void main() {
       );
       expect(find.text(LocalPt.read), findsNothing);
       await tap(LocalPt.profile);
+      await tap(LocalPt.editProfile);
       await tap(LocalPt.band('6-11'));
       await tap(LocalPt.save);
+      await tap(LocalPt.today);
       await tap(LocalPt.read);
       expect(find.text(pt.supports.first), findsNothing);
       expect(find.text(LocalPt.translation), findsOneWidget);

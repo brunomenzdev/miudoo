@@ -355,6 +355,61 @@ abstract final class LocalPt {
       'Ainda não temos sugestões para essa idade. Ao explorar, confira a idade e os cuidados de cada atividade.';
   static const visit =
       'Exploração livre · Confira a faixa e as condições antes de escolher. A jornada principal não muda.';
+  static const editProfile = 'Editar perfil';
+  static const experience = 'Nossa experiência';
+  static const dailyTime = 'Tempo disponível';
+  static const myEnglish = 'Meu inglês';
+  static const customization = 'Personalização';
+  static const standardMode = 'Padrão';
+  static const reducedMode = 'Reduzida';
+  static const familyApp = 'Família e aplicativo';
+  static const manageProfile = 'Gerenciar perfil';
+  static const pausedActivities = 'Atividades pausadas';
+  static const unsetAge = 'Faixa ainda não definida';
+  static const unsetLevel = 'Não informado';
+  static const autoAge = 'A faixa acompanha o mês e o ano de nascimento.';
+  static const reviewRoutines =
+      'Revise as rotinas que não estão disponíveis nesta faixa.';
+  static const newBand =
+      'Ao mudar de faixa, as rotinas anteriores serão removidas. Você pode escolher outras agora.';
+  static const noRoutines =
+      'Não há rotinas disponíveis para esta faixa no momento.';
+  static const oldRoutines = 'Indisponíveis agora. Desmarque para remover.';
+  static const calendarChanged =
+      'A faixa mudou. Confira as rotinas antes de guardar.';
+  static const resumeHint =
+      'Marque as atividades que podem voltar às sugestões.';
+  static const unavailablePaused =
+      'Há atividades pausadas indisponíveis no catálogo atual.';
+  static const resetReview =
+      'Serão redefinidos o tempo, o nível de inglês, o apoio, as rotinas, a personalização e as pausas. As avaliações anteriores deixarão de orientar as sugestões. Os dados da criança, o histórico e o jardim serão mantidos.';
+  static const discardQuestion = 'Descartar as alterações feitas nesta edição?';
+  static const discard = 'Descartar alterações';
+  static const savingProfile = 'Guardando alterações…';
+  static const profileSaved = 'Alterações guardadas.';
+  static const uncertainProfile =
+      'Ainda não foi possível confirmar a gravação. Verifique o armazenamento e tente de novo para conferir o resultado.';
+  static const reloadProfile =
+      'Não foi possível reler o perfil. Verifique o armazenamento e tente de novo.';
+  static const profileConflict =
+      'O perfil mudou em outra edição. Confira os dados atuais e revise sua escolha antes de guardar novamente.';
+  static const profileChanged = 'O perfil anterior não está mais disponível.';
+  static const reviewCurrent = 'Dados atuais';
+  static String aboutChild(String name) => 'Sobre $name';
+  static String timePerDay(int n) => n == 0
+      ? any
+      : n == 1
+      ? '1 minuto por dia'
+      : '$n minutos por dia';
+  static String routinesSummary(List<String> items) => switch (items.length) {
+    0 => any,
+    1 => items.first,
+    2 => items.join(' e '),
+    _ => '${items.take(2).join(', ')} e mais ${items.length - 2}',
+  };
+  static String editValue(String title, String value) =>
+      '$title, $value, editar';
+  static String pausedCount(int n) => '$pausedActivities · $n';
   static const settings = 'Perfil e preferências';
   static const clear = 'Limpar perfil local';
   static const clearWarning =
@@ -372,7 +427,7 @@ abstract final class LocalPt {
       'Ignorar notas e padrões de prática nas sugestões, mantendo a continuidade e as condições que você informou.';
   static const reset = 'Redefinir preferências';
   static String limit(int n) => n == 0 ? any : 'Até $n min';
-  static const save = 'Guardar perfil';
+  static const save = 'Guardar alterações';
   static const invalid = 'Digite um apelido.';
   static const legacy = 'Ensaio separado · Brisa e Trama';
   static const today = 'Hoje';
