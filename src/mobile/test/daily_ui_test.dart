@@ -214,6 +214,7 @@ void main() {
       final seeds = book.summary.garden.seeds;
       await tap(LocalPt.journey);
       await tap(LocalPt.history);
+      await tap(LocalPt.firstTime);
       await tap(LocalPt.evaluate);
       expect(find.text(LocalPt.visibility), findsOneWidget);
       await tap('5');
@@ -226,6 +227,7 @@ void main() {
       expect(answer.shared, {'score': 5, 'participation': 6});
       await tap(LocalPt.journey);
       await tap(LocalPt.history);
+      await tap(book.events.single.title!);
       await tap(LocalPt.editAssessment);
       await tap(LocalPt.removeAssessment);
       await launch();

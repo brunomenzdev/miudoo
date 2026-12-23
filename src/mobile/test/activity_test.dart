@@ -670,6 +670,7 @@ void main() {
         expect(find.byType(ActivityReceipt), findsNothing);
         await tap(t, LocalPt.journey);
         await tap(t, LocalPt.history);
+        await tap(t, LocalPt.firstTime);
         await tap(t, LocalPt.evaluate);
         await tap(t, LocalPt.unknown);
         await tap(t, LocalPt.cancel);
@@ -736,6 +737,7 @@ void main() {
     expect(book.events.single.day, DateTime.utc(2026, 12, 12));
     await tap(t, LocalPt.journey);
     await tap(t, LocalPt.history);
+    await tap(t, LocalPt.firstTime);
     await tap(t, LocalPt.evaluate);
     await tap(t, '4');
     await tap(t, '4');
@@ -840,6 +842,7 @@ void main() {
       await shot(t, 'garden');
       await tap(t, LocalPt.journey);
       await tap(t, LocalPt.history);
+      await tap(t, LocalPt.firstTime);
       await tap(t, LocalPt.evaluate);
       await tap(t, '4');
       await t.ensureVisible(find.text(LocalPt.evaluate).last);
@@ -894,6 +897,7 @@ void main() {
         await tap(t, LocalPt.confirm);
         await tap(t, LocalPt.journey);
         await tap(t, LocalPt.history);
+        await tap(t, LocalPt.firstTime);
         await tap(t, LocalPt.evaluate);
         await shot(t, 'assessment-$width');
         await t.pumpWidget(const SizedBox());

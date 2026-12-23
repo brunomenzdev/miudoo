@@ -19,6 +19,7 @@ import 'practice.dart';
 import 'practice_confirmation.dart';
 import 'garden_view.dart';
 import 'history_view.dart';
+import 'diary.dart';
 import 'weekly.dart';
 import 'preferences.dart';
 import 'profile_form.dart';
@@ -287,7 +288,9 @@ class _LocalNotebookState extends State<LocalNotebook>
     }
   }
 
+  DiaryReading diary = DiaryReading();
   void go(_Page next) {
+    if (next == _Page.history) diary = DiaryReading();
     setState(() {
       if (next == _Page.today) visit = null;
       exploreReturn = null;
@@ -696,6 +699,7 @@ class _LocalNotebookState extends State<LocalNotebook>
         ? rows.where((e) => e.id == selected).firstOrNull
         : null;
     return [
+      if (page == _Page.history) control(LocalPt.back, back),
       if (page != _Page.detail || entry == null) ...[
         label('${book.name} · ${LocalPt.band(phase)}'),
         if (group != phase) ...[
@@ -731,14 +735,18 @@ class _LocalNotebookState extends State<LocalNotebook>
         ),
       if (page == _Page.history)
         HistoryView(
+          reading: diary,
+          explore: () => go(_Page.explore),
           assess: (event, assessment) =>
-              write(() => book.assess(event, assessment)),
+              write(() => book.assess(event, assessment), keep: _Page.history),
           book: book,
           now: feed.now,
           entries: feed.entries,
           open: open,
-          correct: (event, day) =>
-              write(() => book.correct(event, day, feed.now())),
+          correct: (event, day) => write(
+            () => book.correct(event, day, feed.now()),
+            keep: _Page.history,
+          ),
         ),
       if (page == _Page.detail && entry == null) ...[
         live(LocalPt.gap),
@@ -807,7 +815,8 @@ class _LocalNotebookState extends State<LocalNotebook>
           ],
         ),
       ],
-      if (page != _Page.detail || entry == null) control(LocalPt.back, back),
+      if (page != _Page.history && (page != _Page.detail || entry == null))
+        control(LocalPt.back, back),
     ];
   }
 
@@ -876,7 +885,7 @@ class _LocalNotebookState extends State<LocalNotebook>
                 absorbing: loading,
                 child: SingleChildScrollView(
                   key: ValueKey((page, book.ready, loading && !keepingPage)),
-                  padding: page == _Page.journey
+                  padding: page == _Page.journey || page == _Page.history
                       ? const EdgeInsets.fromLTRB(20, 14, 20, 24)
                       : page == _Page.explore
                       ? const EdgeInsets.fromLTRB(16, 18, 16, 24)

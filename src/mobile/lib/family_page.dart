@@ -20,6 +20,7 @@ import 'today_controls.dart';
 import 'distribution.dart';
 import 'family.dart';
 import 'family_history.dart';
+import 'diary.dart';
 import 'plan_page.dart';
 import 'billing_pt.dart';
 import 'family_suggestion.dart';
@@ -160,6 +161,10 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   }
 
   void show(_View target) {
+    if (target == _View.list) {
+      diaryProfile = null;
+      diary = DiaryReading();
+    }
     if (target != _View.guide) {
       if (target != _View.journey || !fromJourney) {
         journeyReading = JourneyReading();
@@ -594,25 +599,37 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         show(_View.profiles);
       }),
   ];
-  Future<void> correct(Json child, Json e, bool remove) async {
+  bool currentRecord(Json family, Json child, Json e, {bool rating = false}) =>
+      mounted &&
+      active &&
+      view == _View.profiles &&
+      identical(client.snapshot, family) &&
+      client.selected == child['id'] &&
+      family.list('children').contains(child) &&
+      child.list('events').contains(e) &&
+      (e['mine'] == true || !rating && family['admin'] == true);
+
+  Future<void> correct(Json family, Json child, Json e, bool remove) async {
+    if (!currentRecord(family, child, e)) return;
     final history = SharedHistory(child);
     final event = history.events.singleWhere((p) => p.intent == e['intent']);
     final now = widget.feed.now();
     final date = remove
         ? null
         : await pickPracticeDate(context, now, original: event.day);
-    if (!mounted || !remove && date == null || client.snapshot == null) return;
+    if (!mounted ||
+        !remove && date == null ||
+        !currentRecord(family, child, e)) {
+      return;
+    }
     final after = ProgressSummary([
       for (final p in history.events)
         if (p != event) p else if (date != null) p.onDay(date, now),
     ], history.plan);
-    if (!await confirmAction(
-      context,
-      LocalPt.effects(history.progress, after, date),
-      remove ? LocalPt.confirmRemoval : LocalPt.confirmChange,
-    )) {
+    if (!await confirmCorrection(context, history.progress, after, date)) {
       return;
     }
+    if (!currentRecord(family, child, e)) return;
     await mutate('change', {
       'intent': e['intent'],
       'revision': e['revision'],
@@ -621,62 +638,83 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
     });
   }
 
-  Widget historyRow(Json f, Json child, Json e, bool first) {
-    final item = entries.where((item) => item.id == e['activity']).firstOrNull;
-    final extra = widget.feed
-        .authorized(additional: true)
-        .any(
-          (item) =>
-              item.id == e['activity'] && item.access == Access.subscription,
+  DiaryReading diary = DiaryReading();
+  (Object?, Object?, bool)? diaryProfile;
+  Widget familyDiary(Json f, Json child) {
+    final paid = client.entitled;
+    final profile = (f['id'], child['id'], paid);
+    if (diaryProfile != profile) {
+      diaryProfile = profile;
+      diary = DiaryReading();
+    }
+    final available = {
+      for (final item in entries)
+        if (item.available) item.id: item,
+    };
+    // Use only access metadata for the existing subscription message.
+    final locked = paid
+        ? <int>{}
+        : {
+            for (final item in widget.feed.authorized(additional: true))
+              if (item.access == Access.subscription) item.id,
+          };
+    return FamilyHistory(
+      key: ValueKey(profile),
+      reading: diary,
+      child: child,
+      extra: paid,
+      now: widget.feed.now(),
+      explore: busy ? null : () => run(() async => show(_View.choose)),
+      row: (e, event, first) {
+        final item = available[event.activity];
+        final a = e['assessment'] == null
+            ? null
+            : Assessment.decode(e['assessment']);
+        return DiaryEntry(
+          event: event,
+          first: first,
+          item: item,
+          reading: diary,
+          assessment: a,
+          busy: busy,
+          author: e['author'] ?? FamilyPt.former,
+          readLabel: item?.access == Access.subscription
+              ? BillingPt.item(LocalPt.reviewActivity)
+              : null,
+          read: item == null
+              ? null
+              : () => run(() async {
+                  if (identical(client.snapshot, f) &&
+                      client.selected == child['id']) {
+                    await guide(item, child);
+                  }
+                }),
+          locked: locked.contains(event.activity)
+              ? () => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [label(BillingPt.locked), ...fallback(child)],
+                )
+              : null,
+          assess: e['mine'] != true
+              ? null
+              : () => run(() async {
+                  if (!currentRecord(f, child, e, rating: true)) return;
+                  final rating = await editAssessment(context, a);
+                  if (rating != null &&
+                      currentRecord(f, child, e, rating: true)) {
+                    await mutate('change', {
+                      'intent': e['intent'],
+                      'revision': e['revision'],
+                      'action': 'assess',
+                      if (!rating.empty) 'assessment': rating.toJson(),
+                    });
+                  }
+                }),
+          correct: e['mine'] == true || f['admin'] == true
+              ? (remove) => run(() => correct(f, child, e, remove))
+              : null,
         );
-    final a = e['assessment'] == null
-        ? null
-        : Assessment.decode(e['assessment']);
-    return ExpansionTile(
-      key: ValueKey(e['intent']),
-      tilePadding: EdgeInsets.zero,
-      subtitle: Text(BillingPt.info(e['journey'], e['chapter'], first)),
-      title: Text(
-        FamilyPt.event(
-          e['title'],
-          LocalPt.date(DateTime.parse(e['day'])),
-          e['author'] ?? FamilyPt.former,
-        ),
-      ),
-      children: [
-        if (item != null)
-          button(
-            item.access == Access.subscription
-                ? BillingPt.item(LocalPt.read)
-                : LocalPt.read,
-            () => guide(item, child),
-          )
-        else if (extra && !client.entitled) ...[
-          label(BillingPt.locked),
-          ...fallback(child),
-        ] else
-          label(LocalPt.unavailable),
-        if (a != null) Text(LocalPt.answer(a)),
-        if (e['mine'])
-          button(
-            a == null ? LocalPt.evaluate : LocalPt.editAssessment,
-            () async {
-              final rating = await editAssessment(context, a);
-              if (rating != null) {
-                await mutate('change', {
-                  'intent': e['intent'],
-                  'revision': e['revision'],
-                  'action': 'assess',
-                  if (!rating.empty) 'assessment': rating.toJson(),
-                });
-              }
-            },
-          ),
-        if (e['mine'] || f['admin']) ...[
-          button(LocalPt.changeDate, () => correct(child, e, false)),
-          button(LocalPt.remove, () => correct(child, e, true)),
-        ],
-      ],
+      },
     );
   }
 
@@ -710,9 +748,18 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   String title(Entry e) =>
       e.access == Access.subscription ? BillingPt.item(e.name) : e.name;
   Future<void> guide(Entry item, Json child) async {
+    final family = client.currentId;
     if (!await client.allow(item) ||
         !entries.any((e) => e.id == item.id && e.version == item.version)) {
       message = BillingPt.locked;
+      return;
+    }
+    if (!mounted ||
+        !active ||
+        family != client.currentId ||
+        client.selected != child['id'] ||
+        client.snapshot?.list('children').any((c) => c['id'] == child['id']) !=
+            true) {
       return;
     }
     if (view == _View.journey) {
@@ -1059,14 +1106,8 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
         ],
         if (child != null) ...[
           gap,
-          heading(FamilyPt.history, 24),
-          FamilyHistory(
-            key: ValueKey((child['id'], client.entitled)),
-            child: child,
-            extra: client.entitled,
-            now: widget.feed.now(),
-            row: (e, first) => historyRow(f, child, e, first),
-          ),
+          label(FamilyPt.history),
+          familyDiary(f, child),
         ],
       ] else if (child != null) ...[
         if (view != _View.guide)
@@ -1223,10 +1264,20 @@ class _FamilyPageState extends State<FamilyPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final f = client.snapshot;
+    final returnToDiary =
+        view == _View.guide &&
+        diary.returnTo != null &&
+        f != null &&
+        diaryProfile == (f['id'], client.selected, client.entitled);
     return PopScope(
-      canPop: !fromJourney,
+      canPop: !fromJourney && !returnToDiary,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && fromJourney && !busy && !registering) closeGuide();
+        if (!popped &&
+            (fromJourney || returnToDiary) &&
+            !busy &&
+            !registering) {
+          closeGuide();
+        }
       },
       child: Scaffold(
         body: SafeArea(

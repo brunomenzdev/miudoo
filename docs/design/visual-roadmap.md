@@ -9,7 +9,7 @@
 | VIS-08 | Jornada | Ready for Review | VIS-01 | Capas ilustradas, capítulos conectados e progresso por vivência, com alternativas e repetições disponíveis. |
 | VIS-05 | Atividade | Ready for Review | VIS-01 | Expressão, áudio, instruções e cuidados têm leitura rápida. |
 | VIS-07 | Prática, confirmação e avaliação | Ready for Review | VIS-05 | Celebração acessível somente após gravação confirmada. |
-| VIS-09 | Histórico | Backlog | VIS-07, VIS-08 | Diário cronológico mostra vivências e repetições. |
+| VIS-09 | Histórico | Ready for Review | VIS-07, VIS-08 | Diário ilustrado agrupa vivências por data civil, distingue primeiras vezes e repetições e permite consultar, avaliar e corrigir registros conforme as permissões. |
 | VIS-11 | Perfil | Backlog | VIS-01 | Personalização e configurações são fáceis de localizar. |
 | VIS-06 | Ajustes, alternativas e retorno | Backlog | VIS-02, VIS-05 | Ajustar, trocar e retomar preserva o contexto. |
 | VIS-10 | Jardim | Backlog | VIS-08 | Progresso botânico preserva leitura textual e movimento reduzido. |

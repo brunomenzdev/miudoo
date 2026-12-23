@@ -202,13 +202,15 @@ abstract final class LocalPt {
       'Condução (privada) · ${difficulties[a.leading! - 1]}',
     if (a.participation != null)
       'Participação · ${[...difficulties, unknown][a.participation! - 1]}',
+    if (a.useful != null) '$useful ${yesNo[a.useful! ? 0 : 1]}',
+    if (a.fun != null) '$fun ${yesNo[a.fun! ? 0 : 1]}',
   ].join('\n');
   static const history = 'Histórico';
   static const emptyHistory =
       'Quando você confirmar uma vivência, ela aparecerá aqui.';
   static const previousDate = 'Escolher outra data';
   static const changeDate = 'Corrigir data';
-  static const remove = 'Excluir prática';
+  static const remove = 'Excluir registro';
   static const confirmRemoval = 'Confirmar exclusão';
   static const confirmChange = 'Confirmar nova data';
   static const cancel = 'Cancelar';
@@ -244,16 +246,48 @@ abstract final class LocalPt {
       '${day.day.toString().padLeft(2, "0")}/${day.month.toString().padLeft(2, "0")}/${day.year}';
   static String recordOn(String title, DateTime day) =>
       'Vocês realizaram “$title” em ${date(day)}?';
+  static const diaryIntro = 'As descobertas que vocês viveram juntos.';
+  static const diaryStart = 'A história de vocês começa aqui.';
+  static const diaryUnavailable =
+      'A atividade não está disponível no momento. Seu registro continua guardado.';
+  static const reviewActivity = 'Rever atividade';
+  static const fullSummary = 'Ver resumo completo';
+  static const older = 'Ver experiências anteriores';
+  static const clearFilters = 'Limpar filtros';
+  static const firstTime = 'Primeira vez';
+  static const repeated = 'Repetição';
   static String activity(Practice event, String? current) =>
-      event.title ?? current ?? 'Atividade ${event.activity}';
-  static String eventInfo(Practice event, bool first) =>
-      '${date(event.day)} · ${first ? "Primeira vez" : "Repetição"} · Você${event.variation ? " · Variação" : ""}\n${event.journey} · Capítulo ${event.chapter + 1}';
-  static String effects(
-    ProgressSummary before,
-    ProgressSummary after,
-    DateTime? day,
-  ) =>
-      '${day == null ? "Excluir esta prática?" : "Alterar para ${date(day)}?"}\nO jardim e as conquistas serão recalculados.\nAntes · ${total(before.garden)}\nDepois · ${total(after.garden)}\n${totals(after)}\nConquistas: ${before.awards.length} → ${after.awards.length}';
+      event.title ?? current ?? 'Atividade registrada';
+  static String metric(int index, int n) => [
+    n == 1 ? 'experiência' : 'experiências',
+    n == 1 ? 'atividade' : 'atividades diferentes',
+    n == 1 ? 'dia juntos' : 'dias juntos',
+  ][index];
+  static String memory(Practice event, bool first, bool rated) => [
+    first ? firstTime : repeated,
+    if (event.variation) 'Variação',
+    if (rated) 'Com avaliação',
+  ].join(' · ');
+  static String recordedBy(String name) => 'Registro de $name';
+  static String memoryDetail(Practice event) =>
+      '${date(event.day)} · Capítulo ${event.chapter + 1}';
+  static String diaryDay(DateTime day, DateTime now) {
+    if (day == now) return today;
+    if (day == now.subtract(const Duration(days: 1))) return yesterday;
+    return '${day.day} de ${months[day.month - 1].toLowerCase()}${day.year == now.year ? "" : " de ${day.year}"}';
+  }
+
+  static String diaryDate(DateTime day, DateTime now) =>
+      '${diaryDay(day, now)}, ${date(day)}';
+  static String correctionTitle(DateTime? day) =>
+      day == null ? 'Excluir este registro?' : 'Alterar para ${date(day)}?';
+  static const recalculation = 'O jardim e as conquistas serão recalculados.';
+  static String beforeCorrection(ProgressSummary p) =>
+      'Antes · ${total(p.garden)}';
+  static String afterCorrection(ProgressSummary p) =>
+      'Depois · ${total(p.garden)}';
+  static String changedAwards(ProgressSummary before, ProgressSummary after) =>
+      'Conquistas: ${before.awards.length} → ${after.awards.length}';
   static const notice = 'Miudoo English · Teste interno';
   static const welcome = 'Bem-vindo ao Miudoo!';
   static const welcomeHint =

@@ -1,3 +1,5 @@
+import 'package:caderno/diary.dart';
+
 import 'dart:io';
 
 import 'package:caderno/catalog.dart';
@@ -76,16 +78,18 @@ void main() {
       ],
       'goals': [],
     };
+    final reading = DiaryReading();
     Future<void> display(bool extra) async {
       await t.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
               child: FamilyHistory(
+                reading: reading,
                 child: child,
                 extra: extra,
                 now: now,
-                row: (e, first) => Text('row-${e["intent"]}'),
+                row: (e, event, first) => Text('row-${e["intent"]}'),
               ),
             ),
           ),
@@ -95,6 +99,10 @@ void main() {
     }
 
     await display(true);
+    await t.tap(find.text(BillingPt.filter));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text(BillingPt.periods[1]));
+    await t.pumpAndSettle();
     await t.tap(find.text(BillingPt.periods[1]));
     await t.pumpAndSettle();
     expect(find.text('row-d'), findsNothing);

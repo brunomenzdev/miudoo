@@ -43,6 +43,9 @@ void main() {
       const key = ValueKey('journey-screen');
       await t.pumpWidget(
         MaterialApp(
+          locale: const Locale('pt', 'BR'),
+          supportedLocales: const [Locale('pt', 'BR')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: notebookTheme(),
           debugShowCheckedModeBanner: false,
           builder: (_, child) => RepaintBoundary(key: key, child: child),
@@ -107,6 +110,25 @@ void main() {
       await capture('complete');
       await tap(LocalPt.history);
       expect(book.events, hasLength(2));
+      expect(find.text(LocalPt.remove), findsNothing);
+      await tap(first.name);
+      await tap(LocalPt.reviewActivity);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text(first.name).hitTestable(), findsOneWidget);
+      await tap(LocalPt.changeDate);
+      await tap('16');
+      await tap('OK');
+      await tap(LocalPt.confirmChange);
+      expect(
+        book.events.singleWhere((e) => e.intent == 'first').day,
+        DateTime.utc(2026, 12, 16),
+      );
+      expect(find.text(LocalPt.yesterday), findsOneWidget);
+      await tap(LocalPt.remove);
+      await tap(LocalPt.cancel);
+      expect(book.events, hasLength(2));
+      expect(book.summary.garden.flowered(first.journey), isTrue);
     },
   );
 }

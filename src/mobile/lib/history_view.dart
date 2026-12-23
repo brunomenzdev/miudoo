@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
 import 'field.dart';
+import 'diary.dart';
+import 'history_window.dart';
 import 'local_book.dart';
 import 'local_pt.dart';
 import 'practice.dart';
@@ -45,10 +47,62 @@ Future<bool> confirmAction(
       false;
 }
 
+Future<bool> confirmCorrection(
+  BuildContext context,
+  ProgressSummary before,
+  ProgressSummary after,
+  DateTime? date,
+) async {
+  final remove = date == null;
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: paper,
+          scrollable: true,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: heading(LocalPt.correctionTitle(date), 22),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(LocalPt.recalculation),
+              gap,
+              Text(LocalPt.beforeCorrection(before)),
+              const SizedBox(height: 8),
+              label(LocalPt.afterCorrection(after)),
+              gap,
+              Text(LocalPt.totals(after)),
+              gap,
+              Text(LocalPt.changedAwards(before, after)),
+            ],
+          ),
+          actions: [
+            control(LocalPt.cancel, () => Navigator.pop(context, false)),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: remove ? rust : green,
+                minimumSize: const Size(48, 48),
+              ),
+              icon: Icon(remove ? Icons.delete_outline : Icons.event_available),
+              label: Text(
+                remove ? LocalPt.confirmRemoval : LocalPt.confirmChange,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+}
+
 class HistoryView extends StatelessWidget {
   const HistoryView({
     super.key,
     required this.book,
+    required this.reading,
+    required this.explore,
     required this.now,
     required this.entries,
     required this.open,
@@ -56,6 +110,8 @@ class HistoryView extends StatelessWidget {
     required this.assess,
   });
   final LocalBook book;
+  final DiaryReading reading;
+  final VoidCallback explore;
   final DateTime Function() now;
   final List<Entry> entries;
   final ValueChanged<Entry> open;
@@ -70,73 +126,63 @@ class HistoryView extends StatelessWidget {
     final date = remove
         ? null
         : await pickPracticeDate(context, now(), original: event.day);
-    if (!context.mounted || !remove && date == null) return;
+    if (!context.mounted ||
+        !book.events.contains(event) ||
+        !remove && date == null) {
+      return;
+    }
     final preview = ProgressSummary(
       book.preview(event, date, now()),
       book.plan,
     );
-    final yes = await confirmAction(
-      context,
-      LocalPt.effects(book.summary, preview, date),
-      remove ? LocalPt.confirmRemoval : LocalPt.confirmChange,
-    );
-    if (yes && context.mounted) correct(event, date);
+    final yes = await confirmCorrection(context, book.summary, preview, date);
+    if (yes && context.mounted && book.events.contains(event)) {
+      correct(event, date);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final ordered = book.events.toList()
-      ..sort((a, b) {
-        final date = a.day.compareTo(b.day);
-        if (date != 0) return date;
-        final recorded = a.recorded.compareTo(b.recorded);
-        return recorded != 0 ? recorded : a.intent.compareTo(b.intent);
-      });
-    final first = <int, Practice>{};
-    for (final event in ordered) {
-      first.putIfAbsent(event.activity, () => event);
-    }
-    final byId = {for (final item in entries) item.id: item};
+    final today = now();
+    final data = HistoryWindow(book.events, book.plan, today, HistorySpan.all);
+    final byId = {
+      for (final item in entries)
+        if (item.available) item.id: item,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading(LocalPt.history),
-        gap,
-        if (ordered.isEmpty)
-          const Text(LocalPt.emptyHistory)
-        else ...[
-          Text(LocalPt.total(book.summary.garden)),
-          gap,
-          Text(LocalPt.totals(book.summary)),
-          space,
-        ],
-        for (final event in ordered.reversed) ...[
-          line(true),
-          gap,
-          heading(LocalPt.activity(event, byId[event.activity]?.name), 24),
-          gap,
-          Text(LocalPt.eventInfo(event, first[event.activity] == event)),
-          if (book.ratings[event.intent] case final assessment?)
-            Text(LocalPt.answer(assessment)),
-          control(
-            book.ratings.containsKey(event.intent)
-                ? LocalPt.editAssessment
-                : LocalPt.evaluate,
-            () async {
-              final answer = await editAssessment(
-                context,
-                book.ratings[event.intent],
+        DiaryHeader(empty: data.rows.isEmpty, explore: explore),
+        if (data.rows.isNotEmpty) ...[
+          DiarySummary(book.summary),
+          DiaryTimeline(
+            reading: reading,
+            rows: data.rows.reversed.toList(),
+            now: today,
+            row: (event) {
+              final item = byId[event.activity];
+              final rating = book.ratings[event.intent];
+              return DiaryEntry(
+                event: event,
+                first: data.first.contains(event.intent),
+                item: item,
+                reading: reading,
+                assessment: rating,
+                read: item == null ? null : () => open(item),
+                assess: event.author != 'adult'
+                    ? null
+                    : () async {
+                        final answer = await editAssessment(context, rating);
+                        if (context.mounted &&
+                            answer != null &&
+                            book.events.contains(event)) {
+                          assess(event, answer);
+                        }
+                      },
+                correct: (remove) => change(context, event, remove: remove),
               );
-              if (context.mounted && answer != null) assess(event, answer);
             },
           ),
-          if (byId[event.activity] case final item?)
-            control(LocalPt.read, () => open(item))
-          else
-            label(LocalPt.unavailable),
-          control(LocalPt.changeDate, () => change(context, event)),
-          control(LocalPt.remove, () => change(context, event, remove: true)),
-          gap,
         ],
       ],
     );
