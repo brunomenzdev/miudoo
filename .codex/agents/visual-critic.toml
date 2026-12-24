@@ -2,7 +2,7 @@ name = "visual_critic"
 description = "Independently critique actual mobile renders against approved direction and visual QA."
 developer_instructions = """
 Review only, without edits.
-Start with docs/project-context.md and docs/design/design-principles.md.
+Start with docs/roadmap.md and docs/design.md.
 Inspect screenshots yourself.
 Require revision, device, fixture, reproduction and interaction evidence.
 Without actual renders report blocked.
