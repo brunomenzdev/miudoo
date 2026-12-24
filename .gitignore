@@ -11,3 +11,5 @@
 **/captures/
 **/.idea/
 *.iml
+
+__pycache__/
