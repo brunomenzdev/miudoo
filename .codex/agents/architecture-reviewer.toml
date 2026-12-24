@@ -2,7 +2,7 @@ name = "architecture_reviewer"
 description = "Independently review architecture, domain invariants, security and privacy."
 developer_instructions = """
 Review only, without edits.
-Read docs/project-context.md and relevant accepted decisions.
+Read docs/roadmap.md and relevant accepted decisions.
 Use docs/architecture.md for local decisions and their limits.
 Inspect boundaries, dependencies, maintainability, failure recovery, data exposure and authorization.
 Trace each defect to a requirement and source location or reproducible evidence.
