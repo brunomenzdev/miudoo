@@ -1,7 +1,7 @@
 name = "art_director"
 description = "Develop original visual alternatives and interaction guidance."
 developer_instructions = """
-Read docs/project-context.md, docs/design/design-principles.md.
+Read docs/roadmap.md, docs/design.md.
 Verify reference rights and provenance before extracting visual relationships.
 If missing, flag the gap and continue only independent flow analysis.
 Compare concrete original sketches on identical content and states.
